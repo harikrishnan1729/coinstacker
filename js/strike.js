@@ -1,0 +1,70 @@
+'use strict';
+/* Striking the coin */
+
+/* ---------- striking ---------- */
+const coinEl = $('coin');
+let clickTimes = [], graceUntil = 0, toppledAt = 0;
+function strike(clientX, clientY){
+  audio(); syncMusic();
+  const now = performance.now();
+  clickTimes.push(now); clickTimes = clickTimes.filter(t => now - t < 1000);
+  const rate = clickTimes.length;
+  let gain = clickPower(), kind = '';
+  if (Math.random() < .02*own('lucky')) { gain *= 10; kind = 'lucky'; }
+  if (Math.random() < .005*own('misprint')) { gain += cps()*60 + clickPower()*20; kind = 'misprint'; }
+  recordStrike(S.stack, S.stack + gain, currentCoin);
+  collect(currentCoin);
+  S.coins += gain; S.earnedRun += gain; S.earnedAll += gain; S.stack += gain; S.clicks++;
+  if (S.stack > S.bestStack) S.bestStack = S.stack;
+
+  const safe = safeRate();
+  if (rate > safe && now > graceUntil && !(Math.random() < .1*own('nerves'))) {
+    const hf = Math.min(1.8, .6 + .25*Math.log10(1 + S.stack));
+    lean += (rate - safe) * (S.settings.slow ? .22 : .35) * hf * stickBrace();
+    if (S.stack < 10) lean = Math.min(lean, leanLimit()*.9);
+  }
+  const L = layout();
+  clink(Math.min(2200, 880 + 140*Math.log2(1 + L.n)), rate > 8 ? .09 : .15, kind ? 3.1 : 2.76);
+
+  const r = coinEl.getBoundingClientRect();
+  const x = clientX || r.left + r.width/2, y = clientY || r.top + r.height*.3;
+  launch(x, y, Math.min(4, 1 + Math.floor(Math.log10(1 + gain))), stackSprites[currentCoin]);
+  floatText(x, y, '+' + fmt(gain), kind);
+
+  const risky = lean > leanLimit()*.55;
+  coinEl.classList.remove('struck','shake'); void coinEl.offsetWidth;
+  coinEl.classList.add(risky && !S.settings.reduce ? 'shake' : 'struck');
+  if (lean >= leanLimit()) topple();
+  showStrikeCoin(rollCoin(currentCoin));
+}
+let floats = 0;
+function floatText(x, y, text, kind){
+  if (floats > 14) return;
+  const el = document.createElement('div');
+  el.className = 'float ' + kind; el.setAttribute('aria-hidden','true');
+  el.innerHTML = text + (kind ? `<small>${kind === 'lucky' ? 'Lucky strike' : 'Misprint'}</small>` : '');
+  el.style.left = x + 'px'; el.style.top = (y - 24) + 'px';
+  if (S.settings.reduce) el.style.animation = 'none', setTimeout(() => el.remove(), 500);
+  document.body.appendChild(el); floats++;
+  el.addEventListener('animationend', () => { el.remove(); floats--; });
+  if (S.settings.reduce) setTimeout(() => floats--, 500);
+}
+coinEl.addEventListener('click', e => strike(e.clientX, e.clientY));
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || e.repeat) return;
+  const t = e.target;
+  if (t === document.body || t === document.documentElement) { e.preventDefault(); strike(); }
+});
+
+let lastRisk = '';
+function setRisk(){
+  const el = $('riskText'), lim = leanLimit();
+  let text, warn = false;
+  if (performance.now() < toppledAt + 1000) text = 'Toppled. Start a new stack';
+  else if (lean > lim*.8) { text = 'Slow down, the stack is about to fall'; warn = true; }
+  else if (lean > lim*.55) { text = 'The stack is leaning'; warn = true; }
+  else text = S.stack < 1 ? 'Strike a coin to start the stack' : 'Steady';
+  if (text !== lastRisk) { el.textContent = text; lastRisk = text; }
+  el.classList.toggle('warn', warn);
+  coinEl.classList.toggle('risky', warn);
+}

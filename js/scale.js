@@ -1,0 +1,125 @@
+'use strict';
+/* Height scale and support sticks drawing */
+
+/* ---------- height scale: a measuring tape along the left edge of the stack, counted in coins ---------- */
+// Real coins run from about 1.5 to 2.8 mm thick; the scale counts every coin as 2 mm.
+const COIN_MM = 2;
+const metresOf = coins => coins * COIN_MM / 1000;
+function fmtMeters(m, dec){ return m.toLocaleString('en-US', {minimumFractionDigits: dec, maximumFractionDigits: dec}); }
+function niceStep(raw){
+  const p = Math.pow(10, Math.floor(Math.log10(Math.max(1e-6, raw))));
+  for (const m of [1, 2, 5, 10]) if (m * p >= raw - 1e-12) return m * p;
+  return 10 * p;
+}
+// Coins per second added to the stack (smoothed). The labelled step starts at 0.1 m and grows with it.
+let stackRate = 0, prevStackSeen = 0, labelStep = .1;
+function drawScale(c, L, angle, first, end){
+  if (L.n < 1) return;
+  const sprite = stackSpriteHeight(), x0 = 9, depth = coinContactDepth(sprite);
+  const yAt = m => m <= 0 ? stackCoinY(L.floorY, 0, sprite) + T : stackCoinY(L.floorY, Math.max(0, projectedLevels(m * 1000 / COIN_MM) - 1), sprite);
+  // the ruler is fixed to the wall and spans everything on screen, so the marks above the stack are there waiting for it
+  const levelAt = y => (L.floorY + TABLE_SEAT - depth - y) / T;
+  const mMin = metresOf(coinAtLevel(Math.max(0, levelAt(H + 20)))), mMax = metresOf(coinAtLevel(Math.max(1, levelAt(-20))));
+  const mTop = metresOf(L.total), topY = yAt(mTop);
+  // labelled step: 0.1 m to begin with, wider as the stack grows faster; never closer than about 34 px
+  const spanPx = Math.max(60, Math.abs(yAt(mMin) - yAt(mMax)));
+  const wanted = Math.max(.1, niceStep(metresOf(stackRate) * 8), niceStep(Math.max(1e-4, mMax - mMin) * 34 / spanPx));
+  if (wanted > labelStep) labelStep = wanted;
+  else if (wanted < labelStep / 2.6) labelStep = Math.max(.1, wanted);
+  const step = Math.max(labelStep, niceStep(Math.max(1e-4, mMax - mMin) * 34 / spanPx));
+  // unlabelled ticks in between, about 14 px apart at the finest, that divide the labelled step evenly
+  const fine = Math.max(1e-4, mMax - mMin) * 14 / spanPx;
+  let unit = step;
+  for (const k of [100, 50, 20, 10, 5, 2, 1]) if (step / k >= fine - 1e-12){ unit = step / k; break; }
+  const perMajor = Math.max(1, Math.round(step / unit));
+  const dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  const ticks = [];
+  for (let k = Math.max(0, Math.floor(mMin / unit)); k * unit <= mMax + 1e-9 && ticks.length < 300; k++){
+    const m = k * unit;
+    ticks.push({m, major: k % perMajor === 0, y: yAt(m)});
+  }
+  const inView = y => y > -14 && y < H + 14;
+  c.save();
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const line = (draw, width, color) => { c.lineWidth = width; c.strokeStyle = color; draw(); c.stroke(); };
+  // the rule down the left edge of the scene
+  const rule = () => { c.beginPath(); c.moveTo(x0, Math.min(H + 10, yAt(0))); c.lineTo(x0, -10); };
+  line(rule, 4, 'rgba(24,12,5,.85)'); line(rule, 1.6, '#f3dfb0');
+  // tick marks pointing into the scene, longer at the labelled values
+  const marks = major => () => { c.beginPath(); for (const t of ticks) if (t.major === major && inView(t.y)){ c.moveTo(x0, t.y); c.lineTo(x0 + (major ? 11 : 6), t.y); } };
+  line(marks(false), 3.4, 'rgba(24,12,5,.85)'); line(marks(true), 4, 'rgba(24,12,5,.85)');
+  line(marks(false), 1.3, '#d9bf8a'); line(marks(true), 1.8, '#f3dfb0');
+  // numbers only on the labelled values, in metres
+  c.font = '13px Pixelta, "Stack Arcade Counter", monospace'; c.textAlign = 'left'; c.textBaseline = 'middle';
+  c.lineWidth = 3.2; c.strokeStyle = 'rgba(24,12,5,.92)'; c.fillStyle = '#f6e4b8';
+  for (const t of ticks){
+    if (!t.major || !inView(t.y) || Math.abs(t.y - topY) < 15 || t.y < 7 || t.y > H - 5) continue;
+    const label = t.m === 0 ? '0 m' : fmtMeters(t.m, dec) + ' m';
+    c.strokeText(label, x0 + 16, t.y); c.fillText(label, x0 + 16, t.y);
+  }
+  // the current top of the stack, with a guide line across to the coins
+  if (inView(topY)){
+    const label = fmtMeters(mTop, mTop < 10 ? 2 : mTop < 100 ? 1 : 0) + ' m';
+    c.font = '14px Pixelta, "Stack Arcade Counter", monospace';
+    const w = c.measureText(label).width + 12, x = x0 + 14;
+    const pose = towerPose(Math.max(0, projectedLevels(L.total) - 1), L, angle), guideEnd = pose.x - pose.width / 2 - 4;
+    if (guideEnd > x + w + 6){
+      c.setLineDash([3, 4]);
+      const guide = () => { c.beginPath(); c.moveTo(x + w + 2, topY); c.lineTo(guideEnd, topY); };
+      line(guide, 3, 'rgba(24,12,5,.7)'); line(guide, 1.3, '#ffd36b');
+      c.setLineDash([]);
+    }
+    line(() => { c.beginPath(); c.moveTo(x0 - 5, topY); c.lineTo(x0 + 13, topY); }, 3.2, 'rgba(24,12,5,.9)');
+    line(() => { c.beginPath(); c.moveTo(x0 - 5, topY); c.lineTo(x0 + 13, topY); }, 1.8, '#ffd36b');
+    c.fillStyle = 'rgba(36,21,15,.94)'; c.strokeStyle = '#d9a93f'; c.lineWidth = 1.2;
+    c.beginPath(); c.roundRect(x, topY - 9, w, 18, 3); c.fill(); c.stroke();
+    c.fillStyle = '#ffd36b'; c.fillText(label, x + 6, topY + .5);
+  }
+  c.restore();
+}
+// Draw the purchased braces in the same world coordinates as the stack.
+function drawSupportSticks(context, stackLayout){
+  if (!own('sticks') || stackLayout.n < 1) return;
+  const halfWidth = coinWidth() / 2;
+  const thickness = Math.max(4, Math.min(8, coinWidth() * .045));
+  const topY = stackCoinY(stackLayout.floorY, stackLayout.n - 1, stackSpriteHeight())
+    - stackSpriteHeight() / 2 - 7;
+  const bottomY = stackLayout.floorY;
+  const visibleTop = Math.max(-20, topY);
+  const visibleBottom = Math.min(H + 20, bottomY);
+  if (visibleBottom <= visibleTop) return;
+  context.save();
+  context.lineJoin = 'round';
+  for (const side of [-1, 1]){
+    const x = stackLayout.cxm + side * (halfWidth + thickness * .7 + 4);
+    const wood = context.createLinearGradient(x - thickness, 0, x + thickness, 0);
+    wood.addColorStop(0, '#62351c');
+    wood.addColorStop(.3, '#d29248');
+    wood.addColorStop(.6, '#ad662e');
+    wood.addColorStop(1, '#603119');
+    context.fillStyle = wood;
+    context.strokeStyle = '#422516';
+    context.lineWidth = 1.5;
+    context.fillRect(x - thickness/2, visibleTop, thickness, visibleBottom - visibleTop);
+    context.strokeRect(x - thickness/2, visibleTop, thickness, visibleBottom - visibleTop);
+    context.strokeStyle = '#ecc17b';
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(x - thickness*.22, visibleTop + 2);
+    context.lineTo(x - thickness*.22, visibleBottom - 2);
+    context.stroke();
+    // Grain is anchored to the tabletop so it follows vertical camera movement.
+    context.strokeStyle = '#78431f';
+    for (let y = visibleTop + ((bottomY - visibleTop) % 47); y < visibleBottom; y += 47){
+      context.beginPath();
+      context.moveTo(x + thickness*.18, y);
+      context.lineTo(x + thickness*.05, Math.min(y + 15, visibleBottom));
+      context.stroke();
+    }
+    if (bottomY <= H){
+      context.fillStyle = '#54311e';
+      context.fillRect(x - thickness, bottomY - 3, thickness * 2, 3);
+    }
+  }
+  context.restore();
+}

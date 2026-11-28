@@ -1,0 +1,10 @@
+# Pixelitta and Pixelta are licensed for personal use and must not be redistributed.
+# Put your own copies in assets/fonts/ to see them locally; they are never committed.
+assets/fonts/Pixelitta-Regular.ttf
+assets/fonts/Pixelta.ttf
+
+# local scratch
+_test-*.html
+.DS_Store
+Thumbs.db
+.claude/

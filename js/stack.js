@@ -1,0 +1,206 @@
+'use strict';
+/* Stack layout, camera, wobble and sway */
+
+const struckBatches = [];
+
+function recordStrike(before, after, type){
+  const first = Math.floor(before), end = Math.floor(after);
+  if (end > first) struckBatches.push({first, end, type});
+}
+
+function stackSprite(disc, layout){
+  // A compressed disc stands for a batch. Its color comes from the newest coin in it.
+  const index = disc === layout.n - 1 ? layout.total - 1
+    : Math.min(coinAtLevel(disc + 1), layout.total) - 1;
+  let first = 0, last = struckBatches.length - 1;
+  while (first <= last){
+    const middle = (first + last) >>> 1;
+    const batch = struckBatches[middle];
+    if (index < batch.first) last = middle - 1;
+    else if (index >= batch.end) first = middle + 1;
+    else return stackSprites[batch.type];
+  }
+  let hash = Math.imul(index ^ (index >>> 16), 0x45d9f3b);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b) >>> 0;
+  return stackSprites[chooseAtHeight(index, -1, (hash >>> 16)/65536, (hash & 65535)/65536)];
+}
+
+function resize(){
+  const r = cv.getBoundingClientRect();
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = r.width; H = r.height;
+  tabletop.style.setProperty('--loft-height', `${-roofHeight()}px`);
+  frameFarmhouse();
+  syncFarmhouse();
+  updateCamera(0);
+  cvRect = null;
+  cv.width = W*dpr; cv.height = H*dpr;
+  cx2.setTransform(dpr,0,0,dpr,0,0);
+  cx2.imageSmoothingEnabled = true;
+  ghost.width = W*dpr; ghost.height = H*dpr;
+  scaleCv.width = W*dpr; scaleCv.height = H*dpr; sx.setTransform(dpr,0,0,dpr,0,0);
+  gx.setTransform(dpr,0,0,dpr,0,0);
+  gx.imageSmoothingEnabled = true;
+  for (const [cnv, ctx] of [[treesBack, tbx], [treesFront, tfx]]) { cnv.width = W*dpr; cnv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+  fx.width = innerWidth*dpr; fx.height = innerHeight*dpr;
+  fxc.setTransform(dpr,0,0,dpr,0,0);
+  fxc.imageSmoothingEnabled = true;
+}
+// Only the portion inside the camera is drawn. Beyond this many coins, each disc
+// gradually represents more coins so exceptionally large idle stacks remain navigable.
+const FULL_SIZE_COINS = 1200;
+const SCALE_CURVE = 180;
+const RAFTER_COIN_COUNT = 740;
+const ROOF_COIN_COUNT = 820;
+function roofHeight(){
+  return stackCoinY(tableLevel(), ROOF_COIN_COUNT - 1, stackSpriteHeight());
+}
+function projectedLevels(total){
+  return total <= FULL_SIZE_COINS ? total : FULL_SIZE_COINS + Math.ceil(SCALE_CURVE * Math.log1p((total - FULL_SIZE_COINS) / SCALE_CURVE));
+}
+function coinAtLevel(level){
+  return level <= FULL_SIZE_COINS ? level : FULL_SIZE_COINS + Math.floor(SCALE_CURVE * Math.expm1((level - FULL_SIZE_COINS) / SCALE_CURVE));
+}
+function layout(){
+  const total = Math.floor(S.stack);
+  return {floorY: tableLevel() + cameraLift, n: projectedLevels(total), total, cxm: coinAxis()};
+}
+let lean = 0, shownLean = 0, drops = [], collapse = null, dropAcc = 0;
+
+function visibleDiscs(layout){
+  const first = Math.max(0, Math.min(layout.n, Math.floor((layout.floorY - H - EH * 2) / T)));
+  const end = Math.min(layout.n, Math.max(first, Math.ceil((layout.floorY + EH * 2) / T)));
+  return {first, end};
+}
+
+function towerOffset(height, totalHeight, angle){
+  // Limit sideways drift so even a tall, leaning stack can pass between the rafters.
+  const fraction = totalHeight > 0 ? height / totalHeight : 0;
+  return Math.tanh(Math.tan(angle) * height * fraction / 21) * 21;
+}
+
+const PORTRAIT_WIDTH = 724;
+const PORTRAIT_HEIGHT = 2172;
+const TABLE_PIXEL = 2006;
+const RAFTER_PIXEL = 495;
+const OPENING_PIXEL = 266;
+const OPENING_X = PORTRAIT_WIDTH - 106;
+const FARMHOUSE_ZOOM = 3.42;
+const TABLE_SEAT = 4;
+
+function tableLevel(){ return Math.round(H * .78); }
+function coinWidth(){ return Math.min(DW + 2, W * .43); }
+function coinAxis(){ return W / 2; }
+function stackSpriteHeight(){ return coinWidth() * (EH + T + 2) / (DW + 2); }
+
+function coinContactDepth(height){
+  // The painted bottom edge sits at 27.5 in a 30-unit sprite with transparent padding.
+  return height * (27.5 / 30 - .5);
+}
+
+function stackCoinY(surface, index, height){
+  return surface + TABLE_SEAT - Math.max(0, index) * T - coinContactDepth(height);
+}
+
+function stackTop(layout, angle){
+  const index = layout.n - 1;
+  const pose = towerPose(index, layout, angle);
+  return {...pose, y: stackCoinY(layout.floorY, index, pose.height)};
+}
+
+function stackCameraTarget(total = S.stack){
+  const height = projectedLevels(Math.floor(total)) * T;
+  const exitFraming = H * .05 * smoothstep((total - (ROOF_COIN_COUNT - 32)) / 32);
+  return Math.max(height * .30, height - H * .33) + exitFraming;
+}
+
+function smoothstep(value){
+  const t = Math.max(0, Math.min(1, value));
+  return t * t * (3 - 2 * t);
+}
+
+function farmhouseScale(){ return W / PORTRAIT_WIDTH * FARMHOUSE_ZOOM; }
+
+function frameFarmhouse(){
+  const scale = farmhouseScale();
+  // Frame the opening over the center of the stack once, even at ground level.
+  tabletop.style.setProperty('--farmhouse-width', `${PORTRAIT_WIDTH * scale}px`);
+  farmhouseX = coinAxis() - OPENING_X * scale;
+  tabletop.style.setProperty('--farmhouse-x', `${farmhouseX}px`);
+}
+
+let exteriorTreeLimit = 0;
+function syncFarmhouse(){
+  const pictureScale = farmhouseScale();
+  const tableY = tableLevel();
+  const atticLift = stackCameraTarget(RAFTER_COIN_COUNT);
+  const exitLift = stackCameraTarget(ROOF_COIN_COUNT);
+  const startMoving = Math.min(H * .22, atticLift * .15);
+  const exitLock = Math.max(atticLift + 1, exitLift - H * .26);
+  const atticProgress = Math.max(0, Math.min(1, (cameraLift - startMoving) / Math.max(1, atticLift - startMoving)));
+  const exitProgress = Math.max(0, Math.min(1, (cameraLift - atticLift) / Math.max(1, exitLock - atticLift)));
+  const tabletopY = tableY - TABLE_PIXEL * pictureScale;
+  const atticY = stackCoinY(tableY, RAFTER_COIN_COUNT - 1, stackSpriteHeight()) - RAFTER_PIXEL * pictureScale;
+  const roofY = roofHeight() - OPENING_PIXEL * pictureScale;
+  const pictureY = cameraLift + tabletopY + (atticY - tabletopY) * atticProgress + (roofY - atticY) * exitProgress;
+  exteriorTreeLimit = pictureY - 47 * pictureScale;
+  const layerTransform = `translate(${farmhouseX}px, ${pictureY}px) scaleX(-1)`;
+  for (const layer of farmhouseLayers) layer.style.transform = layerTransform;
+  if (tablePropsEl) tablePropsEl.style.top = `${pictureY + TABLE_PIXEL * pictureScale}px`;
+  if (floorEl) floorEl.style.top = `${pictureY + PORTRAIT_HEIGHT * pictureScale - 1}px`;
+}
+
+// The taller the stack, the less steady it sits, but only slightly: a faint snaking misalignment and a slow
+// tremble that build with height and are strongest at the top, topping out near 2% of a coin's width.
+let towerTime = 0;
+// Smoothed clicks per second: the faster you strike, the more the stack shakes.
+let wobbleLevel = 0;
+function instability(index, layout){
+  const build = Math.pow(Math.min(1, (layout.total || 0) / 1300), .8);
+  const along = layout.n > 1 ? Math.pow(Math.min(1, index / (layout.n - 1)), 1.35) : 0;
+  const steady = stickSteady();
+  const placing = Math.min(wobbleLevel, 14) * handsSteady();
+  const amp = coinWidth() * .02 * build * along * steady * (1 + .4 * placing);
+  const snake = (Math.sin(index * .043 + 1.3) + .7 * Math.sin(index * .017 + 4.1) + .5 * Math.sin(index * .0071 + 2.2)) / 2.2;
+  const tremble = S.settings.reduce ? 0 : Math.sin(towerTime * .9 + index * .012) * .6 + Math.sin(towerTime * 2.3 + index * .03) * .25;
+  let out = amp < .01 ? 0 : amp * (snake * .6 + tremble);
+  if (!S.settings.reduce && wobbleLevel > .05 && along > 0){
+    // quick shake that scales with clicks per second, at every height, strongest at the top
+    const shake = coinWidth() * .0045 * placing * along * steady * (.25 + .75 * build);
+    out += shake * (Math.sin(towerTime * 7.3 + index * .05) * .7 + Math.sin(towerTime * 11.9 + index * .09) * .3);
+  }
+  return out;
+}
+function towerPose(index, layout, angle){
+  const level = Math.max(0, index + 1);
+  const roofApproach = smoothstep((level - RAFTER_COIN_COUNT) / (ROOF_COIN_COUNT - RAFTER_COIN_COUNT - 35));
+  const width = coinWidth();
+  const drift = (towerOffset(index * T, layout.n * T, angle) + instability(index, layout)) * (1 - roofApproach * .88);
+  return {x: layout.cxm + drift, width, height: stackSpriteHeight()};
+}
+
+function positionCamera(lift){
+  if (lift === cameraLift) return;
+  cameraLift = lift;
+  syncFarmhouse();
+  tabletop.style.backgroundPosition = `center ${(lift * .35 % 1280).toFixed(2)}px, center`;
+}
+
+function updateCamera(dt){
+  if (collapse && collapse.age < 1.15) return;
+  const target = stackCameraTarget();
+  if (S.settings.reduce){ positionCamera(target); return; }
+  // Keep the top in view even after a single strike adds a large batch.
+  const lagLimit = .28 - .19 * smoothstep((S.stack - (ROOF_COIN_COUNT - 45)) / 45);
+  const startingLift = Math.max(cameraLift, target - H * lagLimit);
+  const eased = startingLift + (target - startingLift) * -Math.expm1(-2.6 * dt);
+  positionCamera(Math.abs(target - eased) < .05 ? target : eased);
+}
+
+function swayDeg(t){
+  const amp = ((S.settings.reduce ? .15 : .4) + .3*Math.log10(1 + S.stack)) * (1 + (S.settings.reduce ? 0 : .18 * Math.min(wobbleLevel, 14) * handsSteady())) * stickSteady();
+  return shownLean + Math.sin(t*1.7)*amp + Math.sin(t*2.9)*amp*.25;
+}
+function topPoint(t){
+  return stackTop(layout(), swayDeg(t) * Math.PI / 180);
+}
