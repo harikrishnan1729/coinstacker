@@ -6,7 +6,6 @@
 function setText(el, v){ v = String(v); if (el.__v !== v){ el.__v = v; el.textContent = v; } }
 function setHTML(el, v){ if (el.__h !== v){ el.__h = v; el.innerHTML = v; } }
 function setTransform(el, v){ if (el.__tf !== v){ el.__tf = v; el.style.transform = v; } }
-const metaEls = {};
 function ui(full){
   const c = cps(), L = layout();
   setText($('coinsNum'), fmt(S.coins));
@@ -33,10 +32,6 @@ function ui(full){
     }
     setText(t.price, maxed ? 'Max' : fmt(p));
     setTransform(t.bar, `scaleX(${maxed ? 1 : Math.min(1, S.coins/p)})`);
-  }
-  for (const sec of SECTIONS){
-    const n = UPGRADES.filter(u => sec.cats.includes(u.cat) && S.coins >= price(u) && own(u.id) < u.max).length;
-    setText(metaEls[sec.id] || (metaEls[sec.id] = document.querySelector(`[data-meta="${sec.id}"]`)), `${n} affordable`);
   }
   const g = ingotsFor();
   setHTML($('prestigeText'), g ? `Melt down for <b>${g} ${g === 1 ? 'ingot' : 'ingots'}</b>, +${g*2}% to all output for good` : `Earn 1M coins this run to melt down for ingots. You have <b>${S.ingots}</b>`);

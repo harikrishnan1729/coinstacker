@@ -22,8 +22,7 @@ function buildStore(){
     const g = document.createElement('div'); g.className = 'group';
     const id = 'grid-' + key;
     g.dataset.group = key;
-    g.innerHTML = `<div class="sub-head"><span class="mark ${cat.shape}" style="background:${cat.color}" aria-hidden="true"></span><span class="name">${cat.name}</span></div>` +
-      `<div class="grid" id="${id}"></div>`;
+    g.innerHTML = `<div class="grid" id="${id}"></div>`;
     const grid = g.querySelector('.grid');
     for (const u of UPGRADES.filter(x => x.cat === key)){
       const b = document.createElement('button');

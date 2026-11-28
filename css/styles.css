@@ -542,7 +542,7 @@ select{background:#543925}
 .workshop .tabletop::before{content:none}
 /* The stack scene footer holds the stack height box, full width */
 .stack-foot{padding:8px 12px}
-.stack-foot .foot-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:10px}
+.stack-foot .foot-row{display:grid;grid-template-columns:minmax(112px,.8fr) minmax(0,1.5fr);align-items:stretch;gap:10px}
 .stack-foot .stack-box{position:static;left:auto;top:auto;min-width:0;flex:1 1 0;width:auto;max-width:none;min-width:0;display:flex;flex-direction:column;justify-content:center;margin:0;padding:4px 10px 5px;text-align:center;z-index:auto;border-width:1px;box-shadow:2px 2px 0 #26180c77}
 .stack-foot .stack-box .label{font-size:9px;line-height:11px;letter-spacing:1.2px}
 .stack-foot .stack-box .stack-height,.stack-foot .stack-box .stack-sub{justify-content:center;margin-top:1px}
@@ -645,19 +645,15 @@ select{background:#543925}
 .shop-section:first-child{border-top:0}
 .shop-head{flex:none;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:7px 12px 3px}
 .shop-head h3{margin:0;font:400 22px/24px var(--display);color:#ffe7b3;text-shadow:1px 2px #4b2b18}
-.shop-meta{font:400 14px/16px var(--sans);color:#e2bf87;white-space:nowrap}
 .shop-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 10px 8px;scrollbar-width:thin;scrollbar-color:#b98a4a #2e1e16}
 .shop-scroll .group{margin:0}
 .shop-scroll .group + .group{margin-top:8px}
-.sub-head{display:flex;align-items:center;gap:8px;padding:4px 2px 0;font:400 14px/16px var(--sans);color:#d8b982}
 .panel.store .grid{padding-top:2px}
 /* Scrolling still works with the wheel, touch, trackpad and keys, but no scroll bars are drawn */
 *{scrollbar-width:none !important}
 *::-webkit-scrollbar{display:none;width:0;height:0}
 /* Keep the two columns lined up: same label rows, and headers that wrap together */
 .shop-section{container-type:inline-size}
-.sub-head{height:22px;box-sizing:border-box}
-@container (max-width:250px){.shop-head{display:block}.shop-head .shop-meta{display:block;font-size:13px}}
 /* Tools on the left, Enhancements on the right, side by side */
 .shop{flex-direction:row}
 .shop-section{border-top:0;border-left:2px solid #7d5435}
@@ -785,3 +781,7 @@ select{background:#6b4c2c}
 .coin-tip{background:#3b2817f2}
 .cc-count{background:#3b2817}
 .apprentice-icon{width:32px;height:32px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:6px}
+
+/* Balance box: coin piles sit over its corners */
+.mint .balance-box{position:relative;aspect-ratio:3.2/1;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.mint .balance-box::after{content:"";position:absolute;inset:-9px -7px;background:url("../assets/img/coin-corners.webp") center/100% 100% no-repeat;pointer-events:none;z-index:2}

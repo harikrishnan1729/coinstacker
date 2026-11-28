@@ -35,7 +35,8 @@ function strike(clientX, clientY){
   coinEl.classList.remove('struck','shake'); void coinEl.offsetWidth;
   coinEl.classList.add(risky && !S.settings.reduce ? 'shake' : 'struck');
   if (lean >= leanLimit()) topple();
-  showStrikeCoin(rollCoin(currentCoin));
+  // the same coin keeps coming; a different one appears only now and then
+  if (Math.random() < COIN_CHANGE_CHANCE) showStrikeCoin(rollCoin(currentCoin));
 }
 let floats = 0;
 function floatText(x, y, text, kind){

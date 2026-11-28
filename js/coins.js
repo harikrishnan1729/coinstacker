@@ -72,6 +72,8 @@ function illustratedFace(photo){
   return canvas;
 }
 let currentCoin = -1;
+// Chance, per strike, that the coin you are striking changes into a different one.
+const COIN_CHANGE_CHANCE = .07;
 function rollCoin(previous = -1){
   return chooseAtHeight(S.stack, previous, Math.random(), Math.random());
 }
