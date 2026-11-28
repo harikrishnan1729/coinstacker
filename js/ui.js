@@ -22,10 +22,10 @@ function ui(full){
   $('lean').classList.toggle('warn', lean > lim*.55);
   setRisk(false);
   for (const u of UPGRADES){
-    const t = tiles[u.id], n = own(u.id), p = price(u), maxed = n >= u.max, can = !maxed && S.coins >= p;
+    const t = tiles[u.id], n = own(u.id), p = price(u), maxed = n >= u.max, can = !maxed && !needsHelper(u) && S.coins >= p;
     t.el.classList.toggle('can', can); t.el.classList.toggle('maxed', maxed);
     if (t.blocked !== !can){ t.blocked = !can; t.el.setAttribute('aria-disabled', String(!can)); }
-    setHTML(t.owned, u.id === 'sticks' ? (n ? `Lv ${n}` : '0') : (t.row ? String(n) : `${n}<small>/${u.max}</small>`));
+    setHTML(t.owned, t.row ? String(n) : `${n}<small>/${u.max}</small>`);
     if (u.id === 'sticks') {
       setText(t.el.querySelector('.tile-name'), 'Support sticks');
       t.el.title = n ? `Buy another pair (you have ${n})` : 'Buy a pair of support sticks';
@@ -39,7 +39,7 @@ function ui(full){
   if (full){
     for (const u of UPGRADES){
       const n = own(u.id), p = price(u);
-      tiles[u.id].el.setAttribute('aria-label', `${u.name}, ${CATS[u.cat].name}. ${u.desc}. ${effectText(u)}. ${u.id === 'sticks' ? (n ? `One pair, level ${n} of ${u.max}` : 'No supports purchased') : `Owned ${n} of ${u.max}`}. ${n >= u.max ? 'Fully bought' : `Price ${fmt(p)} coins, ${S.coins >= p ? 'affordable' : `${fmt(p - S.coins)} more needed`}`}`);
+      tiles[u.id].el.setAttribute('aria-label', `${u.name}, ${CATS[u.cat].name}. ${u.desc}. ${effectText(u)}. Owned ${n} of ${u.max}. ${n >= u.max ? 'Fully bought' : needsHelper(u) ? `Price ${fmt(p)} coins, hire a helper first` : `Price ${fmt(p)} coins, ${S.coins >= p ? 'affordable' : `${fmt(p - S.coins)} more needed`}`}`);
     }
     const autos = UPGRADES.filter(u => u.cps && own(u.id));
     $('crew').innerHTML = autos.length ? autos.map(u => `<li>${svg(u.icon)}<span>${u.name}</span><span class="num">${fmtRate(u.cps*own(u.id)*globalMult())}/s</span><span class="num n">${own(u.id)}</span></li>`).join('')
@@ -56,7 +56,7 @@ function syncAch(){
   if (sig !== achSig) { achSig = sig; renderAch(); }
 }
 
-const TEST_ROOF_COINS = 900, TEST_TREE_COINS = 1100;
+const TEST_ROOF_COINS = Math.round(coinsAtM(3.8)), TEST_TREE_COINS = 1100;
 function placeTestStack(count){
   S.stack = count;
   prevStackSeen = count; stackRate = 0;
@@ -75,3 +75,5 @@ function placeTestStack(count){
 }
 $('testRoofBtn').addEventListener('click', () => placeTestStack(TEST_ROOF_COINS));
 $('testTreesBtn').addEventListener('click', () => placeTestStack(TEST_TREE_COINS));
+$('testBirdsBtn').addEventListener('click', () => placeTestStack(TEST_BIRD_COINS));
+$('testSpaceBtn').addEventListener('click', () => placeTestStack(TEST_SPACE_COINS));

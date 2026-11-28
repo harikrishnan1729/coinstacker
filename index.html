@@ -19,9 +19,12 @@
     </p>
     <div class="top-right">
       <span class="test-mode" title="Progress resets on refresh">Test mode</span>
-      <button class="btn test-roof" id="testRoofBtn" type="button" title="Place a practice stack of 900 coins">Test roof · 900</button>
-      <button class="btn test-roof" id="testTreesBtn" type="button" title="Place a practice stack of 1,100 coins">Test trees · 1100</button>
+      <button class="btn test-roof" id="testRoofBtn" type="button" title="Place a practice stack at the roof, 3.8 m up">Test roof · 3.8 m</button>
+      <button class="btn test-roof" id="testTreesBtn" type="button" title="Place a practice stack among the tree tops, 4.7 m up">Test trees · 4.7 m</button>
+      <button class="btn test-roof" id="testBirdsBtn" type="button" title="Place a practice stack among the birds, 150 m up">Test birds · 150 m</button>
+      <button class="btn test-roof" id="testSpaceBtn" type="button" title="Place a practice stack out in space, 100 km up">Test space · 100 km</button>
       <button class="btn icon" id="muteBtn" type="button" aria-pressed="false" aria-label="Mute all sound"></button>
+      <button class="btn icon" id="rankBtn" type="button" aria-label="Global ranking" title="Global ranking"><svg class="i globe" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b1a0d" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1z"/><path fill="#4aa3e0" d="M4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM2 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1z"/><path fill="#6fbf5a" d="M4 2h1v1h-1zM5 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1z"/></svg></button>
       <button class="btn" id="recordsBtn" type="button">Records</button>
       <button class="btn icon" id="settingsBtn" type="button" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
     </div>
@@ -38,6 +41,7 @@
     <!-- Tabletop: original illustration with a transparent stack canvas. -->
     <section class="panel workshop" aria-label="Coin stack">
       <div class="tabletop">
+        <canvas class="tree-layer sky-fx" id="skyFx" aria-hidden="true"></canvas>
         <div class="farmhouse-floor" aria-hidden="true"></div>
         <canvas class="tree-layer tree-back" id="treesBack" aria-hidden="true"></canvas>
         <div class="farmhouse-picture farmhouse-exterior" aria-hidden="true"></div>
@@ -239,7 +243,8 @@
         <h3>Leaderboards</h3>
         <div class="lb-controls">
           <div class="tabs" role="tablist" aria-label="Ranking">
-            <button role="tab" aria-selected="true" data-kind="stack">Highest stack</button>
+            <button role="tab" aria-selected="true" data-kind="rating">Rating</button>
+            <button role="tab" aria-selected="false" data-kind="stack">Highest stack</button>
             <button role="tab" aria-selected="false" data-kind="coins">Most coins</button>
           </div>
           <div class="tabs" role="tablist" aria-label="Players">
@@ -247,6 +252,8 @@
             <button role="tab" aria-selected="false" data-scope="friends">Friends</button>
           </div>
         </div>
+        <form class="rank-me" id="rankMe"><label for="playerName">Your name</label><input id="playerName" maxlength="16" autocomplete="off" placeholder="Pick a name to be ranked"><button class="btn" type="submit">Save</button></form>
+        <p class="rank-formula" id="rankFormula"></p>
         <dl class="global" aria-label="All players">
           <div><dt>Coins stacked</dt><dd>—</dd></div>
           <div><dt>Stacks toppled</dt><dd>—</dd></div>
@@ -277,6 +284,21 @@
   <div class="dlg-actions"><button class="btn" type="button" data-close>Done</button></div>
 </dialog>
 
+<dialog id="welcome" aria-labelledby="welcomeTitle">
+  <form id="welcomeForm" method="dialog">
+    <h2 id="welcomeTitle">Welcome, stacker</h2>
+    <p>Pick a name for the global ranking. Other stackers will see it.</p>
+    <input id="welcomeName" maxlength="16" autocomplete="off" required placeholder="Your name" aria-label="Your name">
+    <div class="dlg-actions"><button class="btn accent" type="submit">Start stacking</button></div>
+  </form>
+</dialog>
+
+<dialog id="rankDlg" class="rank-dlg" aria-labelledby="rankDlgTitle">
+  <h2 id="rankDlgTitle">Global ranking</h2>
+  <div id="rankList"></div>
+  <div class="dlg-actions"><button class="btn" type="button" data-close>Close</button></div>
+</dialog>
+
 <dialog id="melt" aria-labelledby="meltTitle">
   <h2 id="meltTitle">Melt down this run</h2>
   <p id="meltText"></p>
@@ -295,8 +317,9 @@
 <script src="js/sprites.js"></script>
 <script src="js/collection.js"></script>
 <script src="js/stack.js"></script>
-<script src="js/trees.js"></script>
 <script src="js/scale.js"></script>
+<script src="js/trees.js"></script>
+<script src="js/sky.js"></script>
 <script src="js/render.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/strike.js"></script>

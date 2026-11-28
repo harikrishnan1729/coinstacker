@@ -62,10 +62,10 @@ function upgradeTip(u){
   const n = own(u.id), p = price(u), maxed = n >= u.max, cat = CATS[u.cat], need = Math.max(0, p - S.coins);
   return {
     name: u.name, color: cat.color,
-    meta: u.id === 'sticks' ? (n ? `One pair · level ${n} of ${u.max}` : 'One pair of supports') : `${cat.name} · owned ${n} of ${u.max}`,
+    meta: `${cat.name} · owned ${n} of ${u.max}`,
     lines: [u.desc, effectText(u),
-      maxed ? 'Fully upgraded' : `Price ${fmt(p)} · next ${fmt(Math.ceil(u.base * Math.pow(cat.growth, n + 1)))}`,
-      !maxed && need ? `${fmt(need)} more needed` : '']
+      maxed ? 'Fully bought' : `Price ${fmt(p)} · next ${fmt(Math.ceil(u.base * Math.pow(cat.growth, n + 1)))}`,
+      needsHelper(u) ? 'Hire a helper first: helpers do the buying' : (!maxed && need ? `${fmt(need)} more needed` : '')]
   };
 }
 // The description now appears as a hover card on the tile (and on keyboard focus).
@@ -77,7 +77,7 @@ function showDetail(u){
 function buy(u){
   const p = price(u), n = own(u.id);
   if (n >= u.max) return;
-  if (S.coins < p) { clink(320, .06, 2.1, .08); showDetail(u); return; }
+  if (needsHelper(u) || S.coins < p) { clink(320, .06, 2.1, .08); showDetail(u); return; }
   S.coins -= p; S.owned[u.id] = n + 1;
   const ratio = {auto:2.76, mult:2.4, chance:3.2}[u.cat];
   clink(520 + u.index*70, .16, ratio, .22);

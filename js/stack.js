@@ -11,7 +11,7 @@ function recordStrike(before, after, type){
 function stackSprite(disc, layout){
   // A compressed disc stands for a batch. Its color comes from the newest coin in it.
   const index = disc === layout.n - 1 ? layout.total - 1
-    : Math.min(coinAtLevel(disc + 1), layout.total) - 1;
+    : Math.min(Math.floor(coinAtLevel(disc + 1, layout.total)), layout.total) - 1;
   let first = 0, last = struckBatches.length - 1;
   while (first <= last){
     const middle = (first + last) >>> 1;
@@ -41,7 +41,7 @@ function resize(){
   scaleCv.width = W*dpr; scaleCv.height = H*dpr; sx.setTransform(dpr,0,0,dpr,0,0);
   gx.setTransform(dpr,0,0,dpr,0,0);
   gx.imageSmoothingEnabled = true;
-  for (const [cnv, ctx] of [[treesBack, tbx], [treesFront, tfx]]) { cnv.width = W*dpr; cnv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+  for (const [cnv, ctx] of [[treesBack, tbx], [treesFront, tfx], [skyFx, skx]]) { cnv.width = W*dpr; cnv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
   fx.width = innerWidth*dpr; fx.height = innerHeight*dpr;
   fxc.setTransform(dpr,0,0,dpr,0,0);
   fxc.imageSmoothingEnabled = true;
@@ -55,12 +55,23 @@ const ROOF_COIN_COUNT = 820;
 function roofHeight(){
   return stackCoinY(tableLevel(), ROOF_COIN_COUNT - 1, stackSpriteHeight());
 }
+// Squashing is measured down from the top: the newest FULL_SIZE_COINS coins are always drawn full size, so every
+// coin you place shows even at 100 km, and only the coins far below the top are squeezed together.
+const squash = d => d <= FULL_SIZE_COINS ? d : FULL_SIZE_COINS + SCALE_CURVE * Math.log1p((d - FULL_SIZE_COINS) / SCALE_CURVE);
+const unsquash = x => x <= FULL_SIZE_COINS ? x : FULL_SIZE_COINS + SCALE_CURVE * Math.expm1((x - FULL_SIZE_COINS) / SCALE_CURVE);
 function projectedLevels(total){
-  return total <= FULL_SIZE_COINS ? total : FULL_SIZE_COINS + Math.ceil(SCALE_CURVE * Math.log1p((total - FULL_SIZE_COINS) / SCALE_CURVE));
+  return total <= FULL_SIZE_COINS ? total : Math.ceil(squash(total));
 }
-function coinAtLevel(level){
-  return level <= FULL_SIZE_COINS ? level : FULL_SIZE_COINS + Math.floor(SCALE_CURVE * Math.expm1((level - FULL_SIZE_COINS) / SCALE_CURVE));
+// The level (in disc heights above the table) where coin number `coin` sits. Above the top it carries on 1:1.
+function levelOfCoin(coin, total = Math.floor(S.stack)){
+  return projectedLevels(total) - squash(total - coin);
 }
+// The inverse: how many coins lie below a given level.
+function coinAtLevel(level, total = Math.floor(S.stack)){
+  return total - unsquash(projectedLevels(total) - level);
+}
+// Pixels climbed so far, counting every coin at full size. Moves the sky one coin per coin, even far up.
+const climbedPx = () => (cameraLift + T * Math.max(0, Math.floor(S.stack) - projectedLevels(Math.floor(S.stack))));
 function layout(){
   const total = Math.floor(S.stack);
   return {floorY: tableLevel() + cameraLift, n: projectedLevels(total), total, cxm: coinAxis()};
@@ -160,7 +171,7 @@ function instability(index, layout){
   const along = layout.n > 1 ? Math.pow(Math.min(1, index / (layout.n - 1)), 1.35) : 0;
   const steady = stickSteady();
   const placing = Math.min(wobbleLevel, 14) * handsSteady();
-  const amp = coinWidth() * .02 * build * along * steady * (1 + .4 * placing);
+  const amp = coinWidth() * .02 * build * along * steady * (1 + .4 * placing) * wobbleGrowth(12);
   const snake = (Math.sin(index * .043 + 1.3) + .7 * Math.sin(index * .017 + 4.1) + .5 * Math.sin(index * .0071 + 2.2)) / 2.2;
   const tremble = S.settings.reduce ? 0 : Math.sin(towerTime * .9 + index * .012) * .6 + Math.sin(towerTime * 2.3 + index * .03) * .25;
   let out = amp < .01 ? 0 : amp * (snake * .6 + tremble);
@@ -183,7 +194,6 @@ function positionCamera(lift){
   if (lift === cameraLift) return;
   cameraLift = lift;
   syncFarmhouse();
-  tabletop.style.backgroundPosition = `center ${(lift * .35 % 1280).toFixed(2)}px, center`;
 }
 
 function updateCamera(dt){
@@ -198,7 +208,7 @@ function updateCamera(dt){
 }
 
 function swayDeg(t){
-  const amp = ((S.settings.reduce ? .15 : .4) + .3*Math.log10(1 + S.stack)) * (1 + (S.settings.reduce ? 0 : .18 * Math.min(wobbleLevel, 14) * handsSteady())) * stickSteady();
+  const amp = ((S.settings.reduce ? .15 : .4) + .3*Math.log10(1 + S.stack)) * (1 + (S.settings.reduce ? 0 : .18 * Math.min(wobbleLevel, 14) * handsSteady())) * stickSteady() * wobbleGrowth(4);
   return shownLean + Math.sin(t*1.7)*amp + Math.sin(t*2.9)*amp*.25;
 }
 function topPoint(t){

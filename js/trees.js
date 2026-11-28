@@ -33,7 +33,7 @@ function drawTreeTops(L){
     c.clip();
     const visible = list.map(([coins, dx, rr], i) => ({
       x: L.cxm + dx * cw,
-      y: stackCoinY(L.floorY, projectedLevels(coins) - 1, stackSpriteHeight()),
+      y: stackCoinY(L.floorY, levelOfCoin(coins, L.total) - 1, stackSpriteHeight()),
       width: rr * cw * (front ? 3.9 : 4.3),
       image: oakCrowns[(i + Number(front)) % oakCrowns.length]
     })).sort((a, b) => a.width - b.width);

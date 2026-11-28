@@ -8,3 +8,4 @@ _test-*.html
 .DS_Store
 Thumbs.db
 .claude/
+server/players.json

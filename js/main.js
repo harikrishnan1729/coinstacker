@@ -37,5 +37,6 @@ showStrikeCoin(rollCoin());
 buildStore(); showDetail(null); applySettings();
 new ResizeObserver(resize).observe($('stage'));
 addEventListener('resize', resize);
-resize(); ui(true); renderLb();
+resize(); ui(true);
+try { renderLb(); } catch (e) { console.warn('leaderboard skipped', e); }
 requestAnimationFrame(frame);

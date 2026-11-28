@@ -8,6 +8,7 @@ function drawStack(t, dt){
   sx.clearRect(0,0,W,H);
   const L = layout(), floorY = L.floorY, cxm = L.cxm;
   drawTreeTops(L);
+  drawSkyFx(L, t);
   drawCollapse(c, L, dt);
   // Contact and cast shadows anchor the stack to the illustrated tabletop.
   if (L.n && floorY < H + EH){

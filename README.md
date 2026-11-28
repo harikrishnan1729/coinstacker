@@ -18,10 +18,10 @@ Progress is not saved yet. Reloading starts a new game.
 
 - Click the coin (or press **Space**) to add it to the stack. The balance box shows coins you can spend. The stack height box shows how tall the tower is.
 - Click too fast and the tower leans. The more clicks per second, the more it wobbles, and a taller tower wobbles more. Past the lean limit it topples and you start again from zero.
-- **Tools** (Apprentice, Support sticks) and **Enhancements** (Steady hands) cost coins. A grey button means you can't afford it yet. Hover for the description.
+- Hire a **Helper** first (700 coins). Helpers buy tools and enchantments for you, so **Support sticks** and **Steady hands** stay locked until you have one. A grey button means you can't buy it yet. Hover for its description.
 - Rare coins start appearing as the stack grows. The **Collection** shows what you have found, rarest first.
 - A ruler on the left edge measures the stack in metres, with a labelled step that widens as you stack faster.
-- The **Test roof** and **Test trees** buttons in the header jump the stack to 900 and 1,100 coins for quick checks.
+- The **Test roof** and **Test trees** buttons in the header jump the stack to real heights for quick checks: roof (3.8 m), trees (4.7 m), birds (150 m) and space (100 km).
 
 ## Project layout
 

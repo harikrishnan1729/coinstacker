@@ -33,15 +33,15 @@ const CATS = {
   chance:{name:'Chance bonuses', color:'var(--pale)', shape:'diamond', growth:1.7}
 };
 const ALL_UPGRADES = [
-  {id:'apprentice', cat:'auto', name:'Apprentice', icon:'palms', base:15, max:100, cps:.2, desc:'Places coins on the stack by hand, slowly and carefully'},
-  {id:'sticks', cat:'auto', name:'Support sticks', icon:'layers', base:200, max:10, effect:'8% less wobble and 5% less lean each', desc:'Wooden props braced against the stack. Buy up to 10 pairs; each pair costs more than the last'},
+  {id:'apprentice', cat:'auto', name:'Helper', icon:'palms', base:700, max:100, cps:3, desc:'Silent hands that stack for a small payout, and do your buying'},
+  {id:'sticks', cat:'auto', name:'Support sticks', icon:'layers', base:200, max:10, effect:'8% less wobble and 5% less lean each', desc:'Plain wooden props, the old way to steady a stack. Weak, but they help a little'},
   {id:'handpress', cat:'auto', name:'Hand press', icon:'hammer', base:1100, max:80, cps:6, desc:'Strikes blanks one at a time'},
   {id:'steampress', cat:'auto', name:'Steam press', icon:'factory', base:12000, max:80, cps:40, desc:'Keeps striking while you rest'},
   {id:'mill', cat:'auto', name:'Rolling mill', icon:'cylinder', base:130000, max:60, cps:220, desc:'Rolls metal into blanks by the sheet'},
   {id:'line', cat:'auto', name:'Minting line', icon:'cog', base:1.4e6, max:60, cps:1200, desc:'A full line from blank to finished coin'},
   {id:'night', cat:'auto', name:'Night shift', icon:'moon', base:2e7, max:50, cps:7000, desc:'Keeps every press running until morning'},
   {id:'vault', cat:'auto', name:'Vault', icon:'landmark', base:3.3e8, max:50, cps:45000, desc:'Lends its reserve to your stack'},
-  {id:'hands', cat:'mult', name:'Steady hands', icon:'pointer', base:50, max:25, effect:'1% less wobble when placing a coin, each', desc:'Practiced hands set every coin down more gently'},
+  {id:'hands', cat:'mult', name:'Steady hands', icon:'pointer', base:50, max:25, effect:'1% less wobble when placing a coin, each', desc:'A charm that sets the palms firm. Steadier hands, and they stay that way for good'},
   {id:'base', cat:'mult', name:'Wider base', icon:'base', base:300, max:10, effect:'+1 safe click per second', desc:'The stack takes one more click per second before it leans'},
   {id:'ledger', cat:'mult', name:'Ledger', icon:'book', base:500, max:20, effect:'+5% all output', desc:'Careful books add 5% to everything you earn'},
   {id:'assay', cat:'mult', name:'Assay scale', icon:'scale', base:5000, max:10, effect:'+1% of per second on each click', desc:'Each click also earns a share of your per second output'},

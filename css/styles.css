@@ -672,7 +672,7 @@ html,body,button,input,select,textarea,option,dialog,kbd,label,summary{font-fami
 
 /* Collection: the coins found so far, rarest first, laid out as round medallions */
 .collection{flex:1 1 0;min-height:132px;container-type:inline-size;display:flex;flex-direction:column;border-top:2px solid #7d5435;background:#2e1e16;padding:8px 12px 10px}
-.collection-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 2px 6px}
+.collection-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 6px}
 .collection-head h3{margin:0;font:400 26px/28px Pixelitta,"Stack Arcade Display",Georgia,serif;color:#ffe7b3;text-shadow:1px 2px #4b2b18}
 .collection-count{font:400 16px/18px Pixelta,"Stack Arcade Counter",var(--mono);color:#e2bf87;white-space:nowrap}
 .collection-list{--cs:min(66px,19.5cqw);list-style:none;margin:0;padding:6px 2px 2px;flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,var(--cs));justify-content:space-evenly;align-content:space-evenly;gap:10px 8px;overflow:auto;scrollbar-width:thin;scrollbar-color:#8d603b #2e1e16}
@@ -781,7 +781,18 @@ select{background:#6b4c2c}
 .coin-tip{background:#3b2817f2}
 .cc-count{background:#3b2817}
 .apprentice-icon{width:32px;height:32px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:6px}
+/* Alignment: headings line up with the tiles below them */
+.shop-head{padding-left:8px;padding-right:8px}
 
-/* Balance box: coin piles sit over its corners */
-.mint .balance-box{position:relative;aspect-ratio:3.2/1;display:flex;flex-direction:column;justify-content:center;align-items:center}
-.mint .balance-box::after{content:"";position:absolute;inset:-9px -7px;background:url("../assets/img/coin-corners.webp") center/100% 100% no-repeat;pointer-events:none;z-index:2}
+/* Rankings */
+.rank-me{display:flex;gap:6px;align-items:center;margin:0 0 6px}
+.rank-me label{font-size:12px;color:var(--t2)}
+.rank-me input{flex:1;min-width:0;height:26px;padding:0 8px;border:1px solid #7d5435;border-radius:3px;background:#2e1e16;color:#ffe7b3;font:inherit}
+.rank-formula{margin:0 0 8px;font-size:12px;line-height:1.4;color:var(--t2)}
+.rank-formula b{color:#ffd36b}
+.rank-you{margin:0 0 6px;font-size:13px;color:#ffd36b}
+.runs li.me{color:#ffd36b}
+.sky-fx{z-index:-3}
+svg.i.globe{width:22px;height:22px;image-rendering:pixelated;stroke:none}
+.btn svg.i.globe{color:inherit}
+#welcome input{width:100%;box-sizing:border-box;height:34px;padding:0 10px;margin-bottom:14px;border:1px solid #7d5435;border-radius:3px;background:#2e1e16;color:#ffe7b3;font:inherit;font-size:15px}

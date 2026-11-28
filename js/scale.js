@@ -2,10 +2,18 @@
 /* Height scale and support sticks drawing */
 
 /* ---------- height scale: a measuring tape along the left edge of the stack, counted in coins ---------- */
-// Real coins run from about 1.5 to 2.8 mm thick; the scale counts every coin as 2 mm.
-const COIN_MM = 2;
+// Real-world heights: the roof opening, 820 coins up, is 3.5 m (an ordinary roof is 3 to 4 m), so a coin counts as
+// 3500 / 820 = 4.27 mm. Trees, birds and space below are placed by metres, not coin counts.
+const COIN_MM = 3500 / 820;
+const coinsAtM = m => m * 1000 / COIN_MM;
 const metresOf = coins => coins * COIN_MM / 1000;
 function fmtMeters(m, dec){ return m.toLocaleString('en-US', {minimumFractionDigits: dec, maximumFractionDigits: dec}); }
+// Lengths read in metres up to a kilometre, then in km.
+// km once the step is 10 m or more; finer steps up high stay in metres so neighbouring marks differ.
+function fmtLen(m, dec){
+  if (m >= 1000 && dec <= -1) return fmtMeters(m / 1000, Math.max(0, dec + 3)) + ' km';
+  return fmtMeters(m, Math.max(0, dec)) + ' m';
+}
 function niceStep(raw){
   const p = Math.pow(10, Math.floor(Math.log10(Math.max(1e-6, raw))));
   for (const m of [1, 2, 5, 10]) if (m * p >= raw - 1e-12) return m * p;
@@ -16,10 +24,10 @@ let stackRate = 0, prevStackSeen = 0, labelStep = .1;
 function drawScale(c, L, angle, first, end){
   if (L.n < 1) return;
   const sprite = stackSpriteHeight(), x0 = 9, depth = coinContactDepth(sprite);
-  const yAt = m => m <= 0 ? stackCoinY(L.floorY, 0, sprite) + T : stackCoinY(L.floorY, Math.max(0, projectedLevels(m * 1000 / COIN_MM) - 1), sprite);
+  const yAt = m => m <= 0 ? stackCoinY(L.floorY, 0, sprite) + T : stackCoinY(L.floorY, Math.max(0, levelOfCoin(coinsAtM(m), L.total) - 1), sprite);
   // the ruler is fixed to the wall and spans everything on screen, so the marks above the stack are there waiting for it
   const levelAt = y => (L.floorY + TABLE_SEAT - depth - y) / T;
-  const mMin = metresOf(coinAtLevel(Math.max(0, levelAt(H + 20)))), mMax = metresOf(coinAtLevel(Math.max(1, levelAt(-20))));
+  const mMin = Math.max(0, metresOf(coinAtLevel(Math.max(0, levelAt(H + 20)), L.total))), mMax = metresOf(coinAtLevel(Math.max(1, levelAt(-20)), L.total));
   const mTop = metresOf(L.total), topY = yAt(mTop);
   // labelled step: 0.1 m to begin with, wider as the stack grows faster; never closer than about 34 px
   const spanPx = Math.max(60, Math.abs(yAt(mMin) - yAt(mMax)));
@@ -32,7 +40,7 @@ function drawScale(c, L, angle, first, end){
   let unit = step;
   for (const k of [100, 50, 20, 10, 5, 2, 1]) if (step / k >= fine - 1e-12){ unit = step / k; break; }
   const perMajor = Math.max(1, Math.round(step / unit));
-  const dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  const dec = -Math.floor(Math.log10(step) + 1e-9);
   const ticks = [];
   for (let k = Math.max(0, Math.floor(mMin / unit)); k * unit <= mMax + 1e-9 && ticks.length < 300; k++){
     const m = k * unit;
@@ -54,12 +62,12 @@ function drawScale(c, L, angle, first, end){
   c.lineWidth = 3.2; c.strokeStyle = 'rgba(24,12,5,.92)'; c.fillStyle = '#f6e4b8';
   for (const t of ticks){
     if (!t.major || !inView(t.y) || Math.abs(t.y - topY) < 15 || t.y < 7 || t.y > H - 5) continue;
-    const label = t.m === 0 ? '0 m' : fmtMeters(t.m, dec) + ' m';
+    const label = t.m === 0 ? '0 m' : fmtLen(t.m, dec);
     c.strokeText(label, x0 + 16, t.y); c.fillText(label, x0 + 16, t.y);
   }
   // the current top of the stack, with a guide line across to the coins
   if (inView(topY)){
-    const label = fmtMeters(mTop, mTop < 10 ? 2 : mTop < 100 ? 1 : 0) + ' m';
+    const label = fmtLen(mTop, 2);
     c.font = '14px Pixelta, "Stack Arcade Counter", monospace';
     const w = c.measureText(label).width + 12, x = x0 + 14;
     const pose = towerPose(Math.max(0, projectedLevels(L.total) - 1), L, angle), guideEnd = pose.x - pose.width / 2 - 4;

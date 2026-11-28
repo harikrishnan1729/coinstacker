@@ -27,7 +27,7 @@ function showRecordView(){
   recordCards.forEach((card, i) => { card.hidden = i !== Number($('recordView').value); });
 }
 $('recordView').addEventListener('change', showRecordView);
-$('recordsBtn').addEventListener('click', () => { showRecordView(); $('records').showModal(); });
+$('recordsBtn').addEventListener('click', () => { showRecordView(); $('records').showModal(); renderLb(); if (Cloud.endpoint && Cloud.name) submitRating(); });
 let achievementPage = 0;
 const achievementsPerPage = 2;
 const achievementPages = Math.ceil(ACH.length / achievementsPerPage);
@@ -38,7 +38,7 @@ function changeAchievementPage(step){
 $('achPrev').addEventListener('click', () => changeAchievementPage(-1));
 $('achNext').addEventListener('click', () => changeAchievementPage(1));
 
-let lbKind = 'stack', lbScope = 'global';
+let lbKind = 'rating', lbScope = 'global';
 document.querySelectorAll('[data-kind],[data-scope]').forEach(b => b.addEventListener('click', () => {
   const list = b.parentElement.querySelectorAll('button');
   list.forEach(x => x.setAttribute('aria-selected', x === b));
@@ -48,12 +48,21 @@ document.querySelectorAll('[data-kind],[data-scope]').forEach(b => b.addEventLis
 async function renderLb(){
   const remote = await Cloud.leaderboard(lbKind, lbScope);
   const el = $('lb');
+  const mins = Math.max(0, S.time / 60);
+  $('rankFormula').innerHTML = `Your rating <b class="num">${myRating().toLocaleString('en-US')}</b> = 100·log(coins) + 80·log(coins per minute) + 25·log(best stack). Earn more, and earn it faster.`;
+  if (document.activeElement !== $('playerName')) $('playerName').value = Cloud.name;
   const title = lbScope === 'friends' ? 'Friend rankings are not connected yet' : 'Global rankings are not connected yet';
-  const local = lbKind === 'stack'
+  const local = lbKind === 'rating'
+    ? [`<li><span>This device</span><span class="num">${myRating().toLocaleString('en-US')}</span></li>`]
+    : lbKind === 'stack'
     ? S.runs.map(r => `<li><span>${new Date(r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span><span class="num">${fmt(r.stack)}</span></li>`)
     : S.coinRuns.concat([{coins:Math.floor(S.earnedRun), at:Date.now(), current:true}]).sort((a,b) => b.coins - a.coins).slice(0,5)
         .map(r => `<li><span>${r.current ? 'This run' : new Date(r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span><span class="num">${fmt(r.coins)}</span></li>`);
-  if (remote) { el.innerHTML = '<ol class="runs">' + remote.map(r => `<li><span>${r.name}</span><span class="num">${fmt(r.value)}</span></li>`).join('') + '</ol>'; return; }
+  if (remote) {
+    const rows = (remote.top || remote).map((r, i) => `<li class="${r.id === Cloud.id ? 'me' : ''}"><span>${r.rank || i + 1}. ${String(r.name).replace(/[<>&]/g, '')}</span><span class="num">${lbKind === 'rating' ? r.value.toLocaleString('en-US') : fmt(r.value)}</span></li>`).join('');
+    const you = remote.you ? `<p class="rank-you">You are ranked <b>#${remote.you.rank}</b> of ${remote.total}</p>` : '';
+    el.innerHTML = you + '<ol class="runs">' + rows + '</ol>'; return;
+  }
   el.innerHTML = `<div class="empty-state"><b>${title}</b>Rankings appear here once the game has a server. Your best ${lbKind === 'stack' ? 'stacks' : 'runs'} from this session are below</div>
     <ol class="runs">${local.length ? local.join('') : '<li class="none">Nothing yet. A stack is recorded when it topples</li>'}</ol>`;
 }
@@ -85,3 +94,41 @@ $('ach').addEventListener('click', e => {
   announce(`Claimed ${fmt(a.reward)} coins for ${a.name}`);
   renderAch(); ui(true);
 });
+
+if ($('rankMe')) $('rankMe').addEventListener('submit', e => {
+  e.preventDefault();
+  Cloud.name = $('playerName').value.trim().replace(/[<>&]/g, '').slice(0, 16);
+  submitRating(); renderLb();
+});
+/* Send the rating to the server now and then, and when the Records window opens */
+let lastSent = 0;
+function submitRating(){
+  lastSent = Date.now();
+  return Cloud.submit({coins: Math.floor(S.earnedAll), seconds: Math.floor(S.time), best: Math.floor(S.bestStack), rating: myRating()});
+}
+setInterval(() => { if (Cloud.endpoint && Date.now() - lastSent > 60000) submitRating(); }, 15000);
+
+/* Globe button: straight to the Rating tab. First visit asks for a name. */
+async function openRanking(){
+  $('rankList').innerHTML = '<p>Loading</p>';
+  $('rankDlg').showModal();
+  const remote = await Cloud.leaderboard('rating', 'global');
+  const mine = `<li class="me"><span>${Cloud.name || 'You'} (this device)</span><span class="num">${myRating().toLocaleString('en-US')}</span></li>`;
+  if (!remote){
+    $('rankList').innerHTML = `<div class="empty-state"><b>Global rankings are not connected yet</b>The list appears here once the game has a server.</div><ol class="runs">${mine}</ol>`;
+    return;
+  }
+  const rows = (remote.top || remote).map((r, i) => `<li class="${r.id === Cloud.id ? 'me' : ''}"><span>${r.rank || i + 1}. ${String(r.name).replace(/[<>&]/g, '')}</span><span class="num">${r.value.toLocaleString('en-US')}</span></li>`).join('');
+  const you = remote.you ? `<p class="rank-you">You are ranked <b>#${remote.you.rank}</b> of ${remote.total}</p>` : '';
+  $('rankList').innerHTML = you + `<ol class="runs">${rows || mine}</ol>`;
+}
+try {
+$('rankBtn').addEventListener('click', openRanking);
+$('welcomeForm').addEventListener('submit', () => {
+  const name = $('welcomeName').value.trim().replace(/[<>&]/g, '').slice(0, 16);
+  if (!name) return;
+  Cloud.name = name; submitRating();
+});
+$('welcome').addEventListener('cancel', e => e.preventDefault());   // a name is needed first
+if (!Cloud.name) $('welcome').showModal();
+} catch (e) { console.warn('ranking setup skipped', e); }   // never let this stop the game from starting
