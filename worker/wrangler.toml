@@ -8,4 +8,4 @@ ORIGIN = "https://harikrishnan1729.github.io"   # the site allowed to call this;
 [[d1_databases]]
 binding = "DB"
 database_name = "coinstacker"
-database_id = "PASTE-THE-ID-FROM-wrangler-d1-create"
+database_id = "9d6485c3-4ffa-4992-b829-8c901d5653b6"
