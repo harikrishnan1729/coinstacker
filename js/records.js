@@ -4,7 +4,7 @@
 /* ---------- melt down (prestige) ---------- */
 $('meltBtn').addEventListener('click', () => {
   const g = ingotsFor();
-  $('meltText').textContent = `You get ${g} ${g === 1 ? 'ingot' : 'ingots'}, each adding 2% to everything you earn for good. Coins, the stack and every upgrade go back to zero.`;
+  $('meltText').textContent = `You get ${g} ${g === 1 ? 'ingot' : 'ingots'}, each adding ${INGOT_BONUS*100}% to everything you earn for good. Coins, the stack and every upgrade go back to zero.`;
   $('melt').showModal();
 });
 $('meltConfirm').addEventListener('click', () => {

@@ -193,7 +193,7 @@ function topple(){
   S.coins = 0;
   S.earnedRun = 0;
   S.owned = {};
-  S.ingots = 0;
+  // ingots from melting down are kept: they are for good
   dropAcc = wobbleLevel = stackRate = prevStackSeen = 0;
   showStrikeCoin(rollCoin());
   renderCollection();

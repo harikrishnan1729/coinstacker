@@ -6,7 +6,9 @@ const tiles = {};
 // Upgrade icons supplied as pictures; an upgrade listed here shows its icon beside the name.
 const ICON_IMAGES = {
   apprentice: 'assets/icons/apprentice.png',
-  sticks: 'assets/icons/support-sticks.png'
+  sticks: 'assets/icons/support-sticks.png',
+  gloves: 'assets/icons/gloves.png',
+  fairy: 'assets/icons/fairy.png'
 };
 // Tools earn coins by themselves; enhancements make every strike and the whole stack worth more.
 const SECTIONS = [
@@ -55,16 +57,18 @@ function buildStore(){
 }
 let detailId = null;
 function effectText(u){
-  if (u.cps) return `+${fmtRate(u.cps*globalMult())} per second each`;
+  if (u.cps) return `+${fmtRate(u.cps*toolMult(u.id)*globalMult())} per second each` + (u.effect ? '. ' + u.effect : '');
   return u.effect;
 }
 function upgradeTip(u){
+  if (isMystery(u)) return {name: '???', color: CATS[u.cat].color, meta: 'Locked',
+    lines: [u.boosts ? `Own ${u.req} ${TOOL_PLURALS[u.boosts].toLowerCase()} to reveal it` : 'Keep stacking to reveal it', `Price ${fmt(price(u))}`]};
   const n = own(u.id), p = price(u), maxed = n >= u.max, cat = CATS[u.cat], need = Math.max(0, p - S.coins);
   return {
     name: u.name, color: cat.color,
     meta: `${cat.name} · owned ${n} of ${u.max}`,
     lines: [u.desc, effectText(u),
-      maxed ? 'Fully bought' : `Price ${fmt(p)} · next ${fmt(Math.ceil(u.base * Math.pow(cat.growth, n + 1)))}`,
+      maxed ? 'Fully bought' : (FREE_TEST ? 'Free while testing' : u.max === 1 ? `Price ${fmt(p)}` : `Price ${fmt(p)} · next ${fmt(priceAt(u, n + 1))}`),
       needsHelper(u) ? 'Hire a helper first: helpers do the buying' : (!maxed && need ? `${fmt(need)} more needed` : '')]
   };
 }
@@ -74,10 +78,35 @@ function showDetail(u){
   if (!u){ if (typeof tipFor === 'string' && tipFor[0] === 'u') hideTipKey(tipFor); return; }
   placeTip(tiles[u.id].el, upgradeTip(u), 'u' + u.id);
 }
+// What the store shows. Tools appear as you get close to affording them (Cookie Clicker style), the first two
+// from the start; a tool's upgrades appear once you own enough of that tool, and leave the store once bought.
+function shownInStore(u){
+  const n = own(u.id);
+  if (u.boosts) return !n && own(u.boosts) >= u.req;
+  if (n) return true;
+  if (u.cps) return u.index < 2 || S.earnedRun >= u.base * .35 || TOOLS.findIndex(t => t[0] === u.id) <= toolsReached() + 1;
+  if (u.reveal) return S.earnedRun >= u.base * .35;
+  return true;
+}
+// Locked but coming soon: shown as "???" with a dark silhouette and its price, like Cookie Clicker.
+// The two tools after the ones on show, and for each tool you own, its next "twice as fast" upgrade.
+function mysteryInStore(u){
+  if (own(u.id) || shownInStore(u)) return false;
+  if (u.cps) return TOOLS.findIndex(t => t[0] === u.id) <= toolsReached() + 3;
+  if (u.reveal) return true;
+  if (u.boosts){
+    const next = UPGRADES.filter(x => x.boosts === u.boosts && own(x.boosts) < x.req).sort((a, b) => a.req - b.req)[0];
+    return own(u.boosts) > 0 && next === u;
+  }
+  return false;
+}
+const isMystery = u => tiles[u.id] && tiles[u.id].mystery;
+// the furthest tool tier owned so far this run
+const toolsReached = () => TOOLS.reduce((m, t, i) => own(t[0]) ? i : m, -1);
 function buy(u){
   const p = price(u), n = own(u.id);
   if (n >= u.max) return;
-  if (needsHelper(u) || S.coins < p) { clink(320, .06, 2.1, .08); showDetail(u); return; }
+  if (isMystery(u) || needsHelper(u) || S.coins < p) { clink(320, .06, 2.1, .08); showDetail(u); return; }
   S.coins -= p; S.owned[u.id] = n + 1;
   const ratio = {auto:2.76, mult:2.4, chance:3.2}[u.cat];
   clink(520 + u.index*70, .16, ratio, .22);

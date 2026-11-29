@@ -212,7 +212,7 @@ dialog p{margin:0 0 16px;color:var(--t2);font-size:13px}
 /* floats and fx */
 #fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
 .float{position:fixed;z-index:41;pointer-events:none;font:500 16px/1 var(--mono);color:var(--t1);animation:floatUp .7s var(--ease) forwards;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-.float.lucky,.float.misprint{color:var(--brass)}
+.float.lucky,.float.misprint,.float.shine{color:var(--brass)}
 .float small{display:block;font:400 11px/14px var(--sans);color:var(--t2)}
 
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -796,3 +796,49 @@ select{background:#6b4c2c}
 svg.i.globe{width:22px;height:22px;image-rendering:pixelated;stroke:none}
 .btn svg.i.globe{color:inherit}
 #welcome input{width:100%;box-sizing:border-box;height:34px;padding:0 10px;margin-bottom:14px;border:1px solid #7d5435;border-radius:3px;background:#2e1e16;color:#ffe7b3;font:inherit;font-size:15px}
+
+/* Natural alternating wood and quieter framing. */
+.mint{background:#203c49 url("../assets/img/wood-blue.png") center top / 640px 640px repeat}
+.mint,.store,.stack{border-color:#967345;box-shadow:inset 0 0 0 1px #332519}
+.mint::before,.mint::after{display:none}
+.mint .balance-box{background:#30271feF;box-shadow:none;border-color:#8d7550}
+.workshop .tabletop{
+ background-image:url("../assets/img/natural-sky.png");
+ background-size:cover;background-position:center!important;background-repeat:no-repeat;
+}
+
+/* Shining coin: turns up somewhere on screen now and then; catch it for a reward */
+.shine{position:fixed;z-index:60;width:76px;height:76px;margin:-38px 0 0 -38px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;
+  filter:drop-shadow(0 0 10px #ffd36b) drop-shadow(0 0 22px rgba(255,200,80,.65));animation:shine-in .5s ease-out both,shine-bob 2.4s ease-in-out .5s infinite}
+.shine::before{content:"";position:absolute;inset:-26px;border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(rgba(255,226,140,.55) 0 8deg,rgba(255,226,140,0) 8deg 24deg);
+  -webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:shine-spin 9s linear infinite}
+.shine canvas{position:relative;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b8,#e7ba61 45%,#8d6028)}
+.shine:hover{filter:drop-shadow(0 0 14px #ffe58f) drop-shadow(0 0 30px rgba(255,210,90,.85))}
+@keyframes shine-in{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes shine-bob{50%{transform:translateY(-6px) rotate(6deg)}}
+@keyframes shine-spin{to{transform:rotate(360deg)}}
+body.reduce .shine,body.reduce .shine::before{animation:none}
+.buff-note{margin:0;min-height:0;color:#ffd36b;font-size:13px}
+.buff-note:empty{display:none}
+.tile[hidden]{display:none!important}
+
+/* Locked items: "???" with a dark silhouette, like Cookie Clicker */
+.panel.store .tile.mystery{opacity:.78;cursor:default}
+.panel.store .tile.mystery .tile-name{font-size:20px;letter-spacing:1px;color:#cfc2a8}
+.panel.store .tile.mystery .icon{filter:brightness(0) opacity(.75)!important}
+.panel.store .tile.mystery .tile-price{color:#d8644c}
+.panel.store .tile.mystery .owned{visibility:hidden}
+
+/* Helpers hanging on ropes from the top of the stack scene */
+.helpers-hanging{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}
+.hang{position:absolute;top:0;left:calc(var(--x) * 100%);width:calc(var(--s) * 128px);margin-left:calc(var(--s) * -128px * .523);
+  transform-origin:var(--rope-x) 0;animation:hang-drop .9s cubic-bezier(.3,1.4,.5,1) both,hang-sway var(--sway) ease-in-out var(--delay) infinite}
+.hang.flip{margin-left:calc(var(--s) * -128px * .477)}
+.hang .rope{height:var(--drop);width:calc(var(--s) * 3px + 1px);margin-left:calc(var(--rope-x) - 1px);
+  background:repeating-linear-gradient(160deg,#b07a3a 0 3px,#7d4f22 3px 5px);box-shadow:0 0 0 1px rgba(40,22,8,.35)}
+.hang img{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 4px rgba(30,18,8,.35))}
+.hang.flip img{transform:scaleX(-1)}
+@keyframes hang-drop{from{translate:0 -110%}to{translate:0 0}}
+@keyframes hang-sway{0%,100%{rotate:-2.4deg}50%{rotate:2.4deg}}
+body.reduce .hang{animation:none}

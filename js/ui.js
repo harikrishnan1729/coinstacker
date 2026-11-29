@@ -22,30 +22,37 @@ function ui(full){
   $('lean').classList.toggle('warn', lean > lim*.55);
   setRisk(false);
   for (const u of UPGRADES){
-    const t = tiles[u.id], n = own(u.id), p = price(u), maxed = n >= u.max, can = !maxed && !needsHelper(u) && S.coins >= p;
+    const t = tiles[u.id], n = own(u.id), p = price(u), maxed = n >= u.max;
+    const show = shownInStore(u), mystery = !show && mysteryInStore(u);
+    const can = !maxed && !mystery && !needsHelper(u) && S.coins >= p;
     t.el.classList.toggle('can', can); t.el.classList.toggle('maxed', maxed);
+    if (t.el.hidden === (show || mystery)) t.el.hidden = !(show || mystery);
+    if (t.mystery !== mystery){ t.mystery = mystery; t.el.classList.toggle('mystery', mystery); }
+    if (u.id !== 'sticks') setText(t.el.querySelector('.tile-name'), mystery ? '???' : u.name);
     if (t.blocked !== !can){ t.blocked = !can; t.el.setAttribute('aria-disabled', String(!can)); }
     setHTML(t.owned, t.row ? String(n) : `${n}<small>/${u.max}</small>`);
     if (u.id === 'sticks') {
       setText(t.el.querySelector('.tile-name'), 'Support sticks');
       t.el.title = n ? `Buy another pair (you have ${n})` : 'Buy a pair of support sticks';
     }
-    setText(t.price, maxed ? 'Max' : fmt(p));
-    setTransform(t.bar, `scaleX(${maxed ? 1 : Math.min(1, S.coins/p)})`);
+    setText(t.price, maxed ? 'Max' : p ? fmt(p) : 'Free');
+    setTransform(t.bar, `scaleX(${maxed ? 1 : (p ? Math.min(1, S.coins/p) : 1)})`);
   }
   const g = ingotsFor();
-  setHTML($('prestigeText'), g ? `Melt down for <b>${g} ${g === 1 ? 'ingot' : 'ingots'}</b>, +${g*2}% to all output for good` : `Earn 1M coins this run to melt down for ingots. You have <b>${S.ingots}</b>`);
+  setHTML($('prestigeText'), g ? `Melt down for <b>${g} ${g === 1 ? 'ingot' : 'ingots'}</b>, +${g*INGOT_BONUS*100}% to all output for good` : `Earn ${fmt(MELT_FROM)} coins this run to melt down for ingots. You have <b>${S.ingots}</b>`);
   $('meltBtn').disabled = !g;
   if (full){
     for (const u of UPGRADES){
       const n = own(u.id), p = price(u);
+      if (tiles[u.id].mystery){ tiles[u.id].el.setAttribute('aria-label', `Locked item, price ${fmt(p)} coins`); continue; }
       tiles[u.id].el.setAttribute('aria-label', `${u.name}, ${CATS[u.cat].name}. ${u.desc}. ${effectText(u)}. Owned ${n} of ${u.max}. ${n >= u.max ? 'Fully bought' : needsHelper(u) ? `Price ${fmt(p)} coins, hire a helper first` : `Price ${fmt(p)} coins, ${S.coins >= p ? 'affordable' : `${fmt(p - S.coins)} more needed`}`}`);
     }
     const autos = UPGRADES.filter(u => u.cps && own(u.id));
-    $('crew').innerHTML = autos.length ? autos.map(u => `<li>${svg(u.icon)}<span>${u.name}</span><span class="num">${fmtRate(u.cps*own(u.id)*globalMult())}/s</span><span class="num n">${own(u.id)}</span></li>`).join('')
+    $('crew').innerHTML = autos.length ? autos.map(u => `<li>${svg(u.icon)}<span>${u.name}</span><span class="num">${fmtRate(u.cps*own(u.id)*toolMult(u.id)*globalMult())}/s</span><span class="num n">${own(u.id)}</span></li>`).join('')
       : '<li class="empty">No auto-stackers yet. Buy one in the store</li>';
     cv.setAttribute('aria-label', S.stack >= 1 ? `Stack of ${fmt(S.stack)} coins, about ${fmtMeters(metresOf(S.stack), 2)} metres tall, leaning ${shownLean.toFixed(1)} degrees of ${lim} allowed` : 'Empty stack');
     renderStats();
+    if (typeof syncHangingHelpers === 'function') syncHangingHelpers();
     if (detailId) showDetail(U[detailId]);
     syncAch();
   }

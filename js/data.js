@@ -32,26 +32,58 @@ const CATS = {
   mult:  {name:'Multipliers', color:'var(--steel)', shape:'square', growth:1.6},
   chance:{name:'Chance bonuses', color:'var(--pale)', shape:'diamond', growth:1.7}
 };
+/* Economy, tuned on Cookie Clicker's numbers (see README):
+   - tools cost 15% more for each one you own, so the next one is always a little further off
+   - each tier costs roughly 13 to 19 times the one before and pays itself back about twice as slowly,
+     so a new tier arrives about twice as late as the last: ~1, 2, 9, 24, 46, 90 minutes for a keen player
+   - every tool has four "twice as fast" upgrades, unlocked at 1, 5, 25 and 50 owned, priced at 10, 50, 500
+     and 50,000 times the tool's base price: big doublings, but each one is earned and costs more than the last */
+// Only this many helpers can be hired in a run; each one hangs in the stack scene.
+const MAX_HELPERS = 12;
+const TOOLS = [
+  // id, name, icon, base price, coins per second, description
+  ['apprentice', 'Helper', 'palms', 15, .1, 'Silent hands that stack for a small payout, and do your buying'],
+  ['fairy', 'Coin fairy', 'pointer', 100, 1, 'A small winged thing that sets coins down for you, with a keen eye for the rare ones'],
+  ['handpress', 'Hand press', 'hammer', 1500, 8, 'Strikes blanks one at a time'],
+  ['steampress', 'Steam press', 'factory', 20000, 50, 'Keeps striking while you rest'],
+  ['mill', 'Rolling mill', 'cylinder', 3e5, 300, 'Rolls metal into blanks by the sheet'],
+  ['line', 'Minting line', 'cog', 5e6, 2000, 'A full line from blank to finished coin'],
+  ['night', 'Night shift', 'moon', 8e7, 12000, 'Keeps every press running until morning'],
+  ['vault', 'Vault', 'landmark', 1.5e9, 80000, 'Lends its reserve to your stack']
+];
+// Four upgrades per tool, each making that tool twice as fast: [owned needed, price as a multiple of base]
+const TOOL_TIERS = [[1, 10], [5, 50], [25, 500], [50, 50000]];
+const TOOL_UPGRADE_NAMES = {
+  apprentice: ['Patient hands', 'Quiet hands', 'Tireless hands', 'Bound hands'],
+  fairy: ['Fairy dust', 'Moonlit wings', 'Fairy ring', 'Fairy court'],
+  handpress: ['Oiled lever', 'Iron dies', 'Twin dies', 'Press guild'],
+  steampress: ['Copper boiler', 'Pressure valve', 'Coal cart', 'Engine house'],
+  mill: ['Steel rollers', 'Water wheel', 'Ingot chute', 'Mill town'],
+  line: ['Conveyor belt', "Inspector's eye", 'Second line', 'Minting hall'],
+  night: ['Lantern oil', 'Strong coffee', 'Double shift', 'Sleepless town'],
+  vault: ['Iron door', 'Deep cellar', "Lenders' guild", 'Bottomless vault']
+};
+const TOOL_PLURALS = {apprentice:'Helpers', fairy:'Coin fairies', handpress:'Hand presses', steampress:'Steam presses', mill:'Rolling mills', line:'Minting lines', night:'Night shifts', vault:'Vaults'};
 const ALL_UPGRADES = [
-  {id:'apprentice', cat:'auto', name:'Helper', icon:'palms', base:700, max:100, cps:3, desc:'Silent hands that stack for a small payout, and do your buying'},
-  {id:'sticks', cat:'auto', name:'Support sticks', icon:'layers', base:200, max:10, effect:'8% less wobble and 5% less lean each', desc:'Plain wooden props, the old way to steady a stack. Weak, but they help a little'},
-  {id:'handpress', cat:'auto', name:'Hand press', icon:'hammer', base:1100, max:80, cps:6, desc:'Strikes blanks one at a time'},
-  {id:'steampress', cat:'auto', name:'Steam press', icon:'factory', base:12000, max:80, cps:40, desc:'Keeps striking while you rest'},
-  {id:'mill', cat:'auto', name:'Rolling mill', icon:'cylinder', base:130000, max:60, cps:220, desc:'Rolls metal into blanks by the sheet'},
-  {id:'line', cat:'auto', name:'Minting line', icon:'cog', base:1.4e6, max:60, cps:1200, desc:'A full line from blank to finished coin'},
-  {id:'night', cat:'auto', name:'Night shift', icon:'moon', base:2e7, max:50, cps:7000, desc:'Keeps every press running until morning'},
-  {id:'vault', cat:'auto', name:'Vault', icon:'landmark', base:3.3e8, max:50, cps:45000, desc:'Lends its reserve to your stack'},
-  {id:'hands', cat:'mult', name:'Steady hands', icon:'pointer', base:50, max:25, effect:'1% less wobble when placing a coin, each', desc:'A charm that sets the palms firm. Steadier hands, and they stay that way for good'},
+  ...TOOLS.map(([id, name, icon, base, cps, desc]) => ({id, cat:'auto', name, icon, base, max: id === 'apprentice' ? MAX_HELPERS : 999, cps, desc,
+    effect: id === 'apprentice' ? `Up to ${MAX_HELPERS} helpers in all` : id === 'fairy' ? '+10% chance of rare coins each, up to 20 fairies' : ''})),
+  {id:'gloves', cat:'auto', name:'Gloves', icon:'pointer', base:300, max:1, effect:'Each click places 3 coins', desc:'Golden gloves, worn once. Every strike lands thrice over'},
+  {id:'sticks', cat:'auto', name:'Support sticks', icon:'layers', base:250, growth:1.6, max:10, effect:'8% less wobble and 5% less lean each', desc:'Plain wooden props, the old way to steady a stack. Weak, but they help a little'},
+  {id:'hands', cat:'mult', name:'Steady hands', icon:'pointer', base:50, growth:1.8, max:3, effect:'+1 safe click per second and 3% less wobble, each (7 a second always topples)', desc:'A charm that sets the palms firm. Steadier hands, and they stay that way for good'},
+  {id:'lucky', cat:'chance', name:'Lucky strike', icon:'zap', base:2000, growth:1.7, max:10, effect:'+2% chance of a ×10 click', desc:'Some clicks strike ten coins at once', reveal:true},
+  {id:'assay', cat:'mult', name:'Assay scale', icon:'scale', base:5e4, growth:100, max:3, effect:'Each click also earns 1% of your per second', desc:'Weighs every strike against the work of your tools', reveal:true},
+  ...TOOLS.flatMap(([tool, toolName, icon, base]) => TOOL_TIERS.map(([req0, m], i) => { const req = tool === 'apprentice' ? [1, 5, 10, MAX_HELPERS][i] : req0; return {
+    id: tool + '_x' + (i + 1), cat:'mult', name: TOOL_UPGRADE_NAMES[tool][i], icon, base: base * m, max:1,
+    boosts: tool, req, effect: `${TOOL_PLURALS[tool]} work twice as fast`, desc: `Unlocked by owning ${req} ${(req === 1 ? toolName : TOOL_PLURALS[tool]).toLowerCase()}`
+  }; })),
+  // kept for later, not in the store
   {id:'base', cat:'mult', name:'Wider base', icon:'base', base:300, max:10, effect:'+1 safe click per second', desc:'The stack takes one more click per second before it leans'},
   {id:'ledger', cat:'mult', name:'Ledger', icon:'book', base:500, max:20, effect:'+5% all output', desc:'Careful books add 5% to everything you earn'},
-  {id:'assay', cat:'mult', name:'Assay scale', icon:'scale', base:5000, max:10, effect:'+1% of per second on each click', desc:'Each click also earns a share of your per second output'},
   {id:'mark', cat:'mult', name:'Mint mark', icon:'stamp', base:20000, max:10, effect:'+25% click power', desc:'Stamped coins are worth a quarter more'},
-  {id:'lucky', cat:'chance', name:'Lucky strike', icon:'zap', base:1000, max:10, effect:'+2% chance of a ×10 click', desc:'Some clicks strike ten coins at once'},
   {id:'nerves', cat:'chance', name:'Steady nerves', icon:'shield', base:3000, max:5, effect:'+10% chance a fast click adds no lean', desc:'Some rushed clicks land clean'},
   {id:'misprint', cat:'chance', name:'Misprint', icon:'dice', base:8000, max:10, effect:'+0.5% chance per click', desc:'A rare flawed coin is worth a minute of output'}
 ];
-// The store currently offers two tools and one enhancement; add ids here to bring others back.
-const STORE_IDS = ['apprentice', 'sticks', 'hands'];
+const STORE_IDS = ALL_UPGRADES.filter(u => !['base', 'ledger', 'mark', 'nerves', 'misprint'].includes(u.id)).map(u => u.id);
 const UPGRADES = ALL_UPGRADES.filter(u => STORE_IDS.includes(u.id));
 const U = Object.fromEntries(UPGRADES.map((u,i) => [u.id, Object.assign(u,{index:i})]));
 const ACH = [
@@ -62,5 +94,6 @@ const ACH = [
   {id:'pocket', name:'Pocket money', desc:'Earn 1,000 coins in total', target:1000, val:s=>s.earnedAll, reward:200},
   {id:'crew', name:'Crew of ten', desc:'Own 10 auto-stackers', target:10, val:()=>autoCount(), reward:1000},
   {id:'million', name:'Millionaire', desc:'Earn 1 million coins in total', target:1e6, val:s=>s.earnedAll, reward:50000},
-  {id:'melt', name:'Back to the furnace', desc:'Melt down once', target:1, val:s=>s.meltdowns, reward:10000}
+  {id:'melt', name:'Back to the furnace', desc:'Melt down once', target:1, val:s=>s.meltdowns, reward:10000},
+  {id:'shine', name:'Glint in the dust', desc:'Catch a shining coin', target:1, val:s=>s.shines, reward:500}
 ];

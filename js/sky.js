@@ -22,15 +22,33 @@ function spawnFlock(){
     speed: 28 + Math.random() * 50, flap: 5 + Math.random() * 3, phase: Math.random() * 9, birds: 1 + Math.floor(Math.random() * 6)});
 }
 function drawBird(c, x, y, s, flapPhase){
-  const f = Math.sin(flapPhase), tip = y - s * .55 * f;
+  // Broad wings taper toward their tips, with short glide pauses between strokes.
+  const flap = Math.sin(flapPhase) * Math.max(0, Math.sin(flapPhase * .24));
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = '#36454d';
   c.beginPath();
-  c.moveTo(x - s, tip + s * .1);
-  c.quadraticCurveTo(x - s * .45, y - s * .5 * f - s * .25, x, y);
-  c.quadraticCurveTo(x + s * .45, y - s * .5 * f - s * .25, x + s, tip + s * .1);
-  c.stroke();
+  c.ellipse(0, 0, s * .14, s * .38, -.2, 0, Math.PI * 2);
+  c.fill();
+  for (const side of [-1, 1]){
+    c.beginPath();
+    c.moveTo(0, -s * .15);
+    c.quadraticCurveTo(side * s * .45, -s * (.25 + flap * .7), side * s, -s * flap);
+    c.lineTo(side * s * .68, s * (.13 - flap * .45));
+    c.quadraticCurveTo(side * s * .25, s * .12, 0, s * .2);
+    c.closePath();
+    c.fill();
+  }
+  c.beginPath();
+  c.moveTo(-s * .09, s * .2);
+  c.lineTo(-s * .2, s * .58);
+  c.lineTo(s * .18, s * .52);
+  c.lineTo(s * .08, s * .2);
+  c.fill();
+  c.restore();
 }
 function drawBirds(c, t, dt, climbed, density){
-  if (density > .05 && flocks.length < 4 && (nextFlockIn -= dt) <= 0){ spawnFlock(); nextFlockIn = 1.2 + Math.random() * 3; }
+  if (density > .05 && flocks.length < 4 && (nextFlockIn -= dt) <= 0){ spawnFlock(); nextFlockIn = 5 + Math.random() * 7; }
   const cw = coinWidth();
   c.save();
   c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#26324a';
@@ -39,7 +57,7 @@ function drawBirds(c, t, dt, climbed, density){
     const f = flocks[i];
     f.x += f.dir * f.speed * dt;
     f.y += climbed * .3;                     // far away: they slip down slowly as you rise
-    const s = cw * .2 * f.size, lead = f.x;
+    const s = cw * .09 * f.size, lead = f.x;
     if ((f.dir > 0 && lead - f.birds * s * 2 > W + 40) || (f.dir < 0 && lead + f.birds * s * 2 < -40) || f.y > H + 40){ flocks.splice(i, 1); continue; }
     c.lineWidth = Math.max(1.2, s * .17);
     for (let k = 0; k < f.birds; k++){
@@ -59,60 +77,24 @@ function drawClearSky(c, amount){
   g.addColorStop(0, '#1f6fc4'); g.addColorStop(.3, '#3b8fdc'); g.addColorStop(.62, '#6fb4ec'); g.addColorStop(.86, '#a9d5f4'); g.addColorStop(1, '#d6ecf8');
   c.globalAlpha = amount; c.fillStyle = g; c.fillRect(0, 0, W, H);
 }
-function drawSpace(c, t, amount, bodies, climbTotal){
-  const g = c.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#01020a'); g.addColorStop(.55, '#070a24'); g.addColorStop(1, '#1a1850');
-  c.globalAlpha = amount; c.fillStyle = g; c.fillRect(0, 0, W, H);
-  // a faint nebula
-  const n = c.createRadialGradient(W * .72, H * .3, 10, W * .72, H * .3, W * .7);
-  n.addColorStop(0, 'rgba(120,70,190,.22)'); n.addColorStop(.5, 'rgba(60,70,170,.1)'); n.addColorStop(1, 'rgba(0,0,0,0)');
-  c.fillStyle = n; c.fillRect(0, 0, W, H);
-  // the thin blue line of the atmosphere glowing below you
-  const glow = c.createLinearGradient(0, H, 0, H * .62);
-  glow.addColorStop(0, 'rgba(110,175,255,.55)'); glow.addColorStop(.35, 'rgba(70,120,230,.18)'); glow.addColorStop(1, 'rgba(40,60,160,0)');
-  c.globalAlpha = amount; c.fillStyle = glow; c.fillRect(0, H * .62, W, H * .38);
-  // stars drift slowly down as you climb; nearer ones move faster
-  const star = amount * amount;
-  c.fillStyle = '#fff';
-  for (const s of STARS){
-    const y = ((s.y * H + climbTotal * s.depth * .05) % H + H) % H;
-    const tw = S.settings.reduce ? 1 : .65 + .35 * Math.sin(t * 2.2 + s.tw);
-    c.globalAlpha = star * tw * (.5 + s.depth);
-    c.fillRect(s.x * W, y, s.r, s.r);
-  }
-  if (bodies > 0){
-    const k = Math.min(W, H);
-    // moon, far enough away to sit still in the sky
-    { const x = W * .76, y = H * .2, r = k * .1;
-      c.globalAlpha = bodies;
-      const m = c.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r);
-      m.addColorStop(0, '#fbf6e6'); m.addColorStop(.7, '#d8d2bd'); m.addColorStop(1, '#9d98a0');
-      c.fillStyle = m; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
-      c.fillStyle = 'rgba(120,115,125,.35)';
-      for (const [dx, dy, rr] of [[-.3, -.15, .2], [.25, .2, .26], [.05, -.45, .12], [-.1, .45, .15], [.45, -.2, .1]]){ c.beginPath(); c.arc(x + dx * r, y + dy * r, rr * r, 0, 6.2832); c.fill(); } }
-    // a ringed planet, smaller and further off
-    { const x = W * .36, y = H * .1, r = k * .055;
-      c.globalAlpha = bodies * .9;
-      const p = c.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r);
-      p.addColorStop(0, '#f0b27a'); p.addColorStop(.6, '#c4693f'); p.addColorStop(1, '#6b2f26');
-      c.lineWidth = r * .14; c.strokeStyle = 'rgba(235,205,160,.75)';
-      c.beginPath(); c.ellipse(x, y, r * 1.9, r * .5, -.35, Math.PI, Math.PI * 2); c.stroke();   // back half of the ring
-      c.fillStyle = p; c.beginPath(); c.arc(x, y, r, 0, 6.2832); c.fill();
-      c.beginPath(); c.ellipse(x, y, r * 1.9, r * .5, -.35, 0, Math.PI); c.stroke(); }            // front half
-  }
-  // an occasional shooting star
-  if (!S.settings.reduce){
-    const k = (t % 7) / 1.1;
-    if (k < 1){
-      const sx0 = W * (.15 + .5 * ((Math.floor(t / 7) * .37) % 1)), sy0 = H * .12 + k * 20;
-      const x = sx0 + k * W * .35, y = sy0 + k * H * .3, tail = c.createLinearGradient(x, y, x - 70, y - 24);
-      tail.addColorStop(0, 'rgba(255,255,255,.9)'); tail.addColorStop(1, 'rgba(255,255,255,0)');
-      c.globalAlpha = amount * (1 - k); c.strokeStyle = tail; c.lineWidth = 1.6;
-      c.beginPath(); c.moveTo(x, y); c.lineTo(x - 70, y - 24); c.stroke();
-    }
+function drawSpace(c, t, amount){
+  const dark = c.createLinearGradient(0, 0, 0, H);
+  dark.addColorStop(0, '#02040a');
+  dark.addColorStop(.82, '#050b16');
+  dark.addColorStop(1, '#142b42');
+  c.globalAlpha = amount;
+  c.fillStyle = dark;
+  c.fillRect(0, 0, W, H);
+  // Distant stars stay fixed and have restrained brightness and color variation.
+  for (const star of STARS){
+    c.globalAlpha = amount * amount * (.16 + star.depth);
+    c.fillStyle = star.tw > 4 ? '#cad9ed' : '#ece7d9';
+    c.beginPath();
+    c.arc(star.x * W, star.y * H, star.r * .48, 0, Math.PI * 2);
+    c.fill();
   }
 }
-
+ 
 let skyShown = false, skyLastT = 0, skyLastClimb = 0, skyPos = '';
 function drawSkyFx(L, t){
   // the painted clouds scroll one coin per coin climbed, even far up where the stack below is squeezed
@@ -133,9 +115,8 @@ function drawSkyFx(L, t){
   skx.clearRect(0, 0, W, H);
   const clear = smooth01((m - SKY_CLOUDS_TOP_M * .6) / (SKY_CLOUDS_TOP_M * .8));
   const space = smooth01((m - SKY_DARK_FROM_M) / (SKY_SPACE_M - SKY_DARK_FROM_M));
-  const bodies = smooth01((m - SKY_SPACE_M * .6) / (SKY_SPACE_M * .4));
   if (clear > 0 && space < 1) drawClearSky(skx, clear);
-  if (space > 0) drawSpace(skx, t, space, bodies, climb);
+  if (space > 0) drawSpace(skx, t, space);
   if (birds > 0 || flocks.length) drawBirds(skx, t, dt, climbed, birds);
   skx.globalAlpha = 1;
 }

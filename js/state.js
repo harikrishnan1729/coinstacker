@@ -5,7 +5,7 @@
 const prefersReduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const defaults = () => ({
   collection:{}, coins:0, earnedRun:0, earnedAll:0, stack:0, bestStack:0, toppled:0, clicks:0, time:0,
-  owned:{}, ingots:0, meltdowns:0, claimed:{}, runs:[], coinRuns:[], savedAt:0, muted:false,
+  owned:{}, ingots:0, meltdowns:0, shines:0, claimed:{}, runs:[], coinRuns:[], savedAt:0, muted:false,
   settings:{sfx:true, music:false, big:false, slow:false, reduce:prefersReduce}
 });
 const S = defaults();
@@ -30,24 +30,42 @@ const Cloud = {
 
 /* ---------- formulas ---------- */
 const own = id => S.owned[id] || 0;
-const price = u => Math.ceil(u.base * Math.pow(CATS[u.cat].growth, own(u.id)));
+// Test mode: everything in the store is free. Set to false to charge real prices again.
+const FREE_TEST = false;
+const growthOf = u => u.growth || CATS[u.cat].growth;
+const priceAt = (u, n) => Math.ceil(u.base * Math.pow(growthOf(u), n));
+const price = u => FREE_TEST ? 0 : priceAt(u, own(u.id));
 const autoCount = () => UPGRADES.filter(u => u.cps).reduce((a,u) => a + own(u.id), 0);
-const handsSteady = () => 1 - .01 * own('hands');                      // wobble from placing a coin left after steady hands
+const handsSteady = () => 1 - .03 * own('hands');                      // wobble from placing a coin left after steady hands
 // Helpers buy tools and enchantments for you, so nothing else can be bought until one is hired.
 const needsHelper = u => u.id !== 'apprentice' && own('apprentice') < 1;
 const stickSteady = () => Math.max(.2, 1 - .08 * own('sticks'));   // wobble left after the support sticks
 const stickBrace = () => Math.max(.5, 1 - .05 * own('sticks'));    // lean left after the support sticks
 // Without upgrades the wobble grows exponentially with height, doubling about every 1.2 m.
 // Each support stick adds 0.6 m and each steady-hands charm 0.1 m to that doubling distance, so upgrades tame it.
-const wobbleDoubling = () => 1.2 + .6 * own('sticks') + .1 * own('hands');
+const wobbleDoubling = () => 1.2 + .6 * own('sticks') + .2 * own('hands');
 const wobbleGrowth = cap => Math.min(cap, Math.pow(2, metresOf(S.stack) / wobbleDoubling()));
-const globalMult = () => (1 + .05*own('ledger')) * (1 + .02*S.ingots);
-const stackBonus = () => 1 + .1*Math.log2(1 + S.stack/10);
-const baseCps = () => UPGRADES.reduce((a,u) => a + (u.cps ? u.cps*own(u.id) : 0), 0);
-const cps = () => baseCps() * globalMult() * stackBonus();
-const clickPower = () => ((1 + .25*own('mark')) * globalMult() + baseCps()*globalMult()*.01*own('assay')) * stackBonus();
+// Ingots from melting down: each adds 10% to everything, for good (toppling does not take them).
+const INGOT_BONUS = .1;
+const globalMult = () => (1 + .05*own('ledger')) * (1 + INGOT_BONUS*S.ingots) * buffMult();
+const stackBonus = () => 1 + .06*Math.log2(1 + S.stack/10);
+// each owned "twice as fast" upgrade doubles its tool
+const toolMult = id => UPGRADES.reduce((m, u) => u.boosts === id && own(u.id) ? m * 2 : m, 1);
+const baseCps = () => UPGRADES.reduce((a,u) => a + (u.cps ? u.cps*own(u.id)*toolMult(u.id) : 0), 0);
+// Shining coins: a Gold rush (x7 per second for 77 s) or a Golden touch (x77 per click for 13 s)
+const buffs = {rushUntil: 0, touchUntil: 0};
+const buffMult = () => 1;   // all-output buffs would go here
+const rushMult = () => performance.now() < buffs.rushUntil ? 7 : 1;
+const touchMult = () => performance.now() < buffs.touchUntil ? 77 : 1;
+const cps = () => baseCps() * globalMult() * stackBonus() * rushMult();
+const rareBoost = () => 1 + .1 * Math.min(20, own('fairy'));   // each coin fairy: rare coins 10% more often, up to 20 fairies
+const glovesMult = () => own('gloves') ? 3 : 1;            // gloves: three coins per click
+const clickPower = () => (glovesMult() * (1 + .25*own('mark')) * globalMult() + baseCps()*globalMult()*.01*own('assay')) * stackBonus() * touchMult();
 const leanLimit = () => S.settings.slow ? 16 : 12;
-const safeRate = () => 6 + own('base') + (S.settings.slow ? 3 : 0);
+const hasStackProtection = () => ['sticks', 'hands', 'base', 'nerves'].some(id => own(id) > 0);
+// Clicking faster than this many times a second topples the stack at once.
+const TOPPLE_CLICK_RATE = 7;
+const safeRate = () => 4 + own('base') + own('hands') + (S.settings.slow ? 3 : 0);
 /* Ranking rating. How much you have earned counts, and so does how quickly you got it.
      rating = 100 * log10(1 + coins)                       size of the fortune
             +  80 * log10(1 + coins / (minutes + 10))      efficiency: coins per minute, with a 10 minute grace
@@ -56,7 +74,9 @@ const safeRate = () => 6 + own('base') + (S.settings.slow ? 3 : 0);
 const ratingOf = (coins, seconds, best) => Math.round(
   100 * Math.log10(1 + coins) + 80 * Math.log10(1 + coins / (seconds / 60 + 10)) + 25 * Math.log10(1 + best));
 const myRating = () => ratingOf(S.earnedAll, S.time, S.bestStack);
-const ingotsFor = () => Math.floor(Math.sqrt(S.earnedRun / 1e6));
+// Melting down: ingots grow with the cube root of a run's earnings, the first at 100M coins (about an hour in)
+const MELT_FROM = 1e8;
+const ingotsFor = () => Math.floor(Math.cbrt(S.earnedRun / MELT_FROM));
 
 /* ---------- formatting ---------- */
 const BIG = [[1e15,'Q'],[1e12,'T'],[1e9,'B'],[1e6,'M']];

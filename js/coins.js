@@ -79,7 +79,7 @@ function rollCoin(previous = -1){
 }
 function chooseAtHeight(height, previous, chance, choice){
   const pool = WORLD_COINS.map((coin,i)=>i).filter(i=>i!==previous && WORLD_COINS[i].unlock<=height);
-  const probability = Math.min(.18, .025 + (height-250)*.00012);
+  const probability = Math.min(.95, Math.min(.18, .025 + (height-250)*.00012) * rareBoost());
   if(pool.length && chance<probability) return pool[Math.floor(choice*pool.length)];
   const skip = previous>=0 && previous<ordinaryCount;
   const pick = Math.floor(choice*(ordinaryCount-Number(skip)));
