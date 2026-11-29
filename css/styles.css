@@ -890,3 +890,70 @@ button.collection-head:hover .collection-title{color:#fff3d0}
 .collection-head.fresh{animation:collFresh 1.4s ease-out 1}
 @keyframes collFresh{30%{filter:drop-shadow(0 0 8px #ffd36b)}}
 body.reduce .collection-head.fresh{animation:none}
+
+/* Test mode switch in the header; lit when on */
+.top-right .test-toggle{margin:0;height:32px;padding:0 10px;font-size:12px;white-space:nowrap;color:var(--brass)}
+.top-right .test-toggle[aria-pressed="true"]{background:#d9a93f;color:#2b1a0d;border-color:#ffd36b}
+.top-right .test-roof[hidden]{display:none}
+@media(max-width:600px){.top-right .test-toggle{height:29px;padding:0 6px;font-size:11px}}
+
+/* Tall barn (test mode off): the painting is cut below its top storey's beam and lifted; the bench and window part
+   stays on the table, and repeated storeys of wall fill the height in between. */
+.barn-part{position:absolute;left:0;top:0;width:var(--farmhouse-width,100%);z-index:-2;pointer-events:none;will-change:transform;display:none}
+.tall-barn .barn-part{display:block}
+.tall-barn .barn-part[hidden]{display:none}
+.barn-lower{aspect-ratio:724/2172;background:url("../assets/img/farmhouse.png") center / 100% 100% no-repeat;clip-path:inset(72.08% 0 0 0)}
+.barn-wall{background:url("../assets/img/barn-band.png") 0 0 / 100% auto repeat-y}
+.tall-barn .farmhouse-exterior{clip-path:inset(0 0 27.88% 0)}
+/* With the jump buttons showing, the header buttons wrap onto a second line on narrow screens */
+.top-right{flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
+.top{height:auto;min-height:46px}.top-in{min-height:46px;padding-top:4px;padding-bottom:4px}
+
+/* Helper upgrade: the arrow button on the right side of the Helper button */
+.tile-wrap{position:relative;min-width:0;container-type:inline-size}
+.tile-wrap > .tile{width:100%}
+.panel.store .tile.has-up{padding-right:52px}
+.tile-up{position:absolute;right:8px;top:50%;width:40px;height:50px;transform:translateY(-50%);z-index:1;padding:0;cursor:pointer;
+  display:grid;place-items:center;border:0;background:transparent;box-shadow:none;transition:filter .2s ease,transform .12s ease}
+.tile-up[hidden]{display:none}
+.tile-up img{width:36px;height:36px;margin-top:-11px;object-fit:contain;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(46,26,8,.45))}
+.tile-up .lv{position:absolute;left:-4px;right:-4px;bottom:0;font:400 10px/11px var(--sans);color:#6b4a18;text-align:center;pointer-events:none}
+.tile-up:not(.can):not(.maxed){cursor:default;filter:grayscale(.85) brightness(.85)}
+.tile-up:not(.can):not(.maxed) .lv{color:#cdb47a}
+.tile-up.can img{filter:drop-shadow(0 1px 1px rgba(46,26,8,.45)) drop-shadow(0 0 4px rgba(255,205,80,.9))}
+.tile-up.can:hover{filter:brightness(1.1)}
+.tile-up.can:active{transform:translateY(-50%) scale(.9)}
+.tile-up.maxed{filter:sepia(.4) brightness(.8)}
+.tile-up.bought{animation:up-bought .35s ease}
+@keyframes up-bought{40%{transform:translateY(-65%) scale(1.12)}}
+.tile-up:focus-visible{outline:2px solid #ffe7b3;outline-offset:2px;border-radius:3px}
+
+/* Golden fireflies circling the coin, one for each coin fairy */
+.coin{position:relative}
+.fireflies{position:absolute;inset:0;pointer-events:none;z-index:2}
+.firefly{position:absolute;inset:0;transform:rotate(var(--tilt))}
+.ff-x,.ff-y{position:absolute;inset:0}
+.ff-x{animation:ff-x var(--half) ease-in-out var(--dx) infinite alternate}
+.ff-y{animation:ff-y var(--half) ease-in-out var(--dy) infinite alternate}
+.ff-y::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;
+  background:radial-gradient(circle,#fffde8 0 32%,#ffd54a 58%,rgba(255,190,40,0) 74%);
+  box-shadow:0 0 8px 3px rgba(255,220,100,.95),0 0 22px 9px rgba(255,180,40,.45);
+  animation:ff-glow var(--blink) ease-in-out infinite alternate}
+@keyframes ff-x{from{transform:translateX(calc(-1 * var(--rx)))}to{transform:translateX(var(--rx))}}
+@keyframes ff-y{from{transform:translateY(calc(-1 * var(--ry)))}to{transform:translateY(var(--ry))}}
+@keyframes ff-glow{from{opacity:.45;transform:scale(.75)}to{opacity:1;transform:scale(1.15)}}
+body.reduce .ff-x,body.reduce .ff-y{animation-duration:calc(var(--half) * 4)}
+body.reduce .ff-y::after{animation:none}
+/* narrow columns: a smaller arrow, name and count; the Helper picture stays the size of the other pictures */
+@container (max-width:250px){
+  .panel.store .tile.has-up{padding-right:40px;column-gap:6px}
+  .tile-up{width:32px;right:5px}
+  .tile-up img{width:29px;height:29px;margin-top:-10px}
+  .panel.store .tile.has-up .owned{font-size:22px}
+  .panel.store .tile.has-up .tile-name{font-size:17px;line-height:19px}
+}
+@container (max-width:200px){
+  .panel.store .tile.has-up{padding-left:7px}
+  .panel.store .tile.has-up .owned{font-size:18px}
+  .panel.store .tile.has-up .tile-name{font-size:15px;line-height:17px}
+}

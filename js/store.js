@@ -26,7 +26,7 @@ function buildStore(){
     g.dataset.group = key;
     g.innerHTML = `<div class="grid" id="${id}"></div>`;
     const grid = g.querySelector('.grid');
-    for (const u of UPGRADES.filter(x => x.cat === key)){
+    for (const u of UPGRADES.filter(x => x.cat === key && !x.inline)){
       const b = document.createElement('button');
       const row = true;
       b.type = 'button'; b.className = 'tile'; b.dataset.id = u.id;
@@ -41,11 +41,27 @@ function buildStore(){
       b.addEventListener('focus', () => showDetail(u));
       b.addEventListener('mouseleave', () => showDetail(null));
       b.addEventListener('blur', () => showDetail(null));
-      grid.appendChild(b);
       tiles[u.id] = {el:b, row, owned:b.querySelector('.owned'), price:b.querySelector('.p'), bar:b.querySelector('.bar i')};
+      // an upgrade that lives on this tile: a small button on its right side
+      const inner = UPGRADES.find(x => x.inline === u.id);
+      if (inner){
+        const wrap = document.createElement('div'); wrap.className = 'tile-wrap';
+        const up = document.createElement('button');
+        up.type = 'button'; up.className = 'tile-up'; up.dataset.id = inner.id;
+        up.innerHTML = '<img alt="" src="assets/icons/helper-up.png" draggable="false"><span class="lv"></span>';
+        up.addEventListener('click', () => buy(inner));
+        up.addEventListener('mouseenter', () => showDetail(inner));
+        up.addEventListener('focus', () => showDetail(inner));
+        up.addEventListener('mouseleave', () => showDetail(null));
+        up.addEventListener('blur', () => showDetail(null));
+        b.classList.add('has-up');
+        wrap.append(b, up);
+        grid.appendChild(wrap);
+        tiles[inner.id] = {el:up, inline:true, level:up.querySelector('.lv')};
+      } else grid.appendChild(b);
     }
     grid.addEventListener('keydown', e => {
-      const list = [...grid.children], i = list.indexOf(document.activeElement);
+      const list = [...grid.querySelectorAll('.tile, .tile-up')], i = list.indexOf(document.activeElement);
       const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
       const step = {ArrowRight:1, ArrowLeft:-1, ArrowDown:cols, ArrowUp:-cols}[e.key];
       if (i < 0 || !step) return;
@@ -57,7 +73,9 @@ function buildStore(){
 }
 let detailId = null;
 function effectText(u){
-  if (u.cps) return `+${fmtRate(u.cps*toolMult(u.id)*globalMult())} per second each` + (u.effect ? '. ' + u.effect : '');
+  if (u.cps) return `+${fmtRate(u.cps*toolMult(u.id)*globalMult()*fairyMult())} per second each` + (u.effect ? '. ' + u.effect : '');
+  const now = {gloves: glovesMult(), fairy: fairyMult(), helperup: Math.pow(HELPER_UP_STEP, own('helperup'))}[u.id];
+  if (now !== undefined && own(u.id)) return `${u.effect} (now ×${now < 10 ? now.toFixed(2) : fmt(now)})`;
   return u.effect;
 }
 function upgradeTip(u){
@@ -67,7 +85,7 @@ function upgradeTip(u){
   const n = own(u.id), p = price(u), maxed = n >= u.max, cat = CATS[u.cat], need = Math.max(0, p - S.coins);
   return {
     name: u.name, color: cat.color,
-    meta: `${cat.name} · owned ${n} of ${u.max}`,
+    meta: u.inline ? `Helper upgrade · level ${n} of ${u.max}` : `${cat.name} · owned ${n} of ${u.max}`,
     lines: [u.desc, effectText(u),
       maxed ? 'Fully bought' : (FREE_TEST ? 'Free while testing' : u.max === 1 ? `Price ${fmt(p)}` : `Price ${fmt(p)} · next ${fmt(priceAt(u, n + 1))}`),
       needsHelper(u) ? 'Hire a helper first: helpers do the buying' : (!maxed && need ? `${fmt(need)} more needed` : '')]
@@ -85,7 +103,7 @@ function shownInStore(u){
   const n = own(u.id);
   if (u.boosts) return !n && own(u.boosts) >= u.req;
   if (n) return true;
-  if (u.cps) return u.index < 2 || S.earnedRun >= u.base * .35 || TOOLS.findIndex(t => t[0] === u.id) <= toolsReached() + 1;
+  if (u.cps) return u.id === 'apprentice' || S.earnedRun >= u.base * .35 || TOOLS.findIndex(t => t[0] === u.id) <= toolsReached() + 1;
   if (u.reveal) return S.earnedRun >= u.base * .35;
   return true;
 }

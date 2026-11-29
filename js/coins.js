@@ -77,7 +77,10 @@ const COIN_CHANGE_CHANCE = .07;
 function rollCoin(previous = -1){
   return chooseAtHeight(S.stack, previous, Math.random(), Math.random());
 }
+// Unlock heights are written for the short (test mode) barn and grow with the barn's height.
+const unlockAt = coin => Math.round((coin.unlock || 0) * HEIGHT_SCALE);
 function chooseAtHeight(height, previous, chance, choice){
+  height /= HEIGHT_SCALE;
   const pool = WORLD_COINS.map((coin,i)=>i).filter(i=>i!==previous && WORLD_COINS[i].unlock<=height);
   const probability = Math.min(.95, Math.min(.18, .025 + (height-250)*.00012) * rareBoost());
   if(pool.length && chance<probability) return pool[Math.floor(choice*pool.length)];

@@ -4,8 +4,10 @@
      Windfall      45%  15% of your balance, at most 15 minutes of income, plus 13 coins
      Gold rush     45%  ×7 coins per second for 77 seconds
      Golden touch  10%  ×77 coins per click for 13 seconds
-   The first comes 2 to 3 minutes in; after that one every 4 to 10 minutes. You never know quite when. */
-const SHINE_FIRST = [120, 180], SHINE_EVERY = [240, 600], SHINE_STAYS = 13;
+   The first comes 2 to 3 minutes in; after that one every 4 to 10 minutes. You never know quite when.
+   (In test mode: 10 to 20 seconds, then every 30 to 60 seconds.) */
+// In test mode they come much sooner, so they are easy to try out.
+const SHINE_FIRST = TEST_MODE ? [10, 20] : [120, 180], SHINE_EVERY = TEST_MODE ? [30, 60] : [240, 600], SHINE_STAYS = 13;
 const shineEl = document.createElement('button');
 shineEl.type = 'button'; shineEl.className = 'shine'; shineEl.hidden = true;
 shineEl.setAttribute('aria-label', 'A shining coin. Catch it');

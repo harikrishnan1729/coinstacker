@@ -18,7 +18,7 @@
       Coin Stacker <span class="ver">v0.1.0</span>
     </p>
     <div class="top-right">
-      <span class="test-mode" title="Progress resets on refresh">Test mode</span>
+      <button class="btn test-toggle" id="testModeBtn" type="button" aria-pressed="false" title="Test mode: everything free, a short barn and jump buttons. Switching starts a new game">Test mode</button>
       <button class="btn test-roof" id="testRoofBtn" type="button" title="Place a practice stack at the roof, 3.8 m up">Test roof · 3.8 m</button>
       <button class="btn test-roof" id="testTreesBtn" type="button" title="Place a practice stack among the tree tops, 4.7 m up">Test trees · 4.7 m</button>
       <button class="btn test-roof" id="testBirdsBtn" type="button" title="Place a practice stack among the birds, 150 m up">Test birds · 150 m</button>
@@ -45,6 +45,8 @@
         <div class="farmhouse-floor" aria-hidden="true"></div>
         <canvas class="tree-layer tree-back" id="treesBack" aria-hidden="true"></canvas>
         <div class="farmhouse-picture farmhouse-exterior" aria-hidden="true"></div>
+        <div class="barn-part barn-lower" aria-hidden="true"></div>
+        <div class="barn-part barn-wall" aria-hidden="true"></div>
         <div class="farmhouse-picture skylight skylight-back" aria-hidden="true">
           <svg viewBox="0 0 724 2172" preserveAspectRatio="none">
             <defs>
@@ -332,6 +334,7 @@
 <script src="js/settings.js"></script>
 <script src="js/shine.js"></script>
 <script src="js/hang.js"></script>
+<script src="js/fireflies.js"></script>
 <script src="js/main.js"></script>
 
 

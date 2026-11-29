@@ -1,6 +1,19 @@
 'use strict';
 /* Icons, upgrade definitions and achievements */
 
+/* ---------- test mode ----------
+   The Test mode button in the header switches between two games (the choice is remembered and the page restarts):
+     test mode on   everything is free, the barn is its short self (skylight 820 coins up), jump-to-height buttons
+                    show and shining coins turn up every half minute or so
+     test mode off  the real game: real prices and a tall barn. Striking at the safe pace of 4 coins a second with
+                    no upgrades, it takes 45 minutes to reach the skylight.
+   The tall barn repeats one storey of the barn wall (a beam and the planks below it) BARN_STOREYS times. */
+const TEST_MODE = (() => { try { return localStorage.getItem('cs.testMode') === '1'; } catch (e) { return false; } })();
+const BARN_STOREYS = TEST_MODE ? 0 : 123;
+// Each storey is 276 rows of the 1,740-row climb from table to skylight in the painting (820 coins), about 130 coins.
+// HEIGHT_SCALE is how many times taller the barn is than in test mode; heights that belong to the barn scale with it.
+const HEIGHT_SCALE = 1 + BARN_STOREYS * 276 / 1740;
+
 /* ---------- icons (lucide-style, 24 grid, 1.5 stroke) ---------- */
 const ICON = {
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
@@ -33,7 +46,7 @@ const CATS = {
   chance:{name:'Chance bonuses', color:'var(--pale)', shape:'diamond', growth:1.7}
 };
 /* Economy, tuned on Cookie Clicker's numbers (see README):
-   - tools cost 15% more for each one you own, so the next one is always a little further off
+   - tools cost 15% more for each one you own (helpers, gloves and fairies have set price lists), so the next one is always a little further off
    - each tier costs roughly 13 to 19 times the one before and pays itself back about twice as slowly,
      so a new tier arrives about twice as late as the last: ~1, 2, 9, 24, 46, 90 minutes for a keen player
    - every tool has four "twice as fast" upgrades, unlocked at 1, 5, 25 and 50 owned, priced at 10, 50, 500
@@ -42,8 +55,7 @@ const CATS = {
 const MAX_HELPERS = 12;
 const TOOLS = [
   // id, name, icon, base price, coins per second, description
-  ['apprentice', 'Helper', 'palms', 15, .1, 'Silent hands that stack for a small payout, and do your buying'],
-  ['fairy', 'Coin fairy', 'pointer', 100, 1, 'A small winged thing that sets coins down for you, with a keen eye for the rare ones'],
+  ['apprentice', 'Helper', 'palms', 50, .5, 'Silent hands that stack for a small payout, and do your buying'],
   ['handpress', 'Hand press', 'hammer', 1500, 8, 'Strikes blanks one at a time'],
   ['steampress', 'Steam press', 'factory', 20000, 50, 'Keeps striking while you rest'],
   ['mill', 'Rolling mill', 'cylinder', 3e5, 300, 'Rolls metal into blanks by the sheet'],
@@ -63,16 +75,31 @@ const TOOL_UPGRADE_NAMES = {
   night: ['Lantern oil', 'Strong coffee', 'Double shift', 'Sleepless town'],
   vault: ['Iron door', 'Deep cellar', "Lenders' guild", 'Bottomless vault']
 };
+// Prices set by hand, one per purchase (the last repeats if more could be bought)
+const HELPER_PRICES = [50, 75, 150, 200, 500, 750, 2000, 6000, 15000, 30000, 65000, 140000];
+// Helper upgrade, the arrow on the Helper button: each level makes helpers place coins 50% faster
+const HELPER_UP_STEP = 1.5, HELPER_UP_PRICES = [100, 300, 1000, 3000, 10000, 30000, 1e5, 3e5, 1e6, 3e6];
+// Gloves: each pair adds 25% to the coins every click places (compounding). Priced like helpers, a little gentler.
+const GLOVES_STEP = 1.25, GLOVES_PRICES = [40, 90, 160, 300, 600, 1200, 2500, 7000, 18000, 40000, 85000, 180000];
+// Coin fairies: rare and dear. Each one multiplies coins per second by 1.5; each costs a hundred times the last.
+const FAIRY_STEP = 1.5, FAIRY_PRICES = [7777, 777777, 77777777, 7777777777, 777777777777, 77777777777777, 7777777777777777];
 const TOOL_PLURALS = {apprentice:'Helpers', fairy:'Coin fairies', handpress:'Hand presses', steampress:'Steam presses', mill:'Rolling mills', line:'Minting lines', night:'Night shifts', vault:'Vaults'};
 const ALL_UPGRADES = [
+  // the tools list runs Helper, Gloves, Support sticks, Coin fairy, then the presses and the rest.
+  // Gloves, sticks and the fairy show as ??? until you have earned a third of their price.
   ...TOOLS.map(([id, name, icon, base, cps, desc]) => ({id, cat:'auto', name, icon, base, max: id === 'apprentice' ? MAX_HELPERS : 999, cps, desc,
-    effect: id === 'apprentice' ? `Up to ${MAX_HELPERS} helpers in all` : id === 'fairy' ? '+10% chance of rare coins each, up to 20 fairies' : ''})),
-  {id:'gloves', cat:'auto', name:'Gloves', icon:'pointer', base:300, max:1, effect:'Each click places 3 coins', desc:'Golden gloves, worn once. Every strike lands thrice over'},
-  {id:'sticks', cat:'auto', name:'Support sticks', icon:'layers', base:250, growth:1.6, max:10, effect:'8% less wobble and 5% less lean each', desc:'Plain wooden props, the old way to steady a stack. Weak, but they help a little'},
+    prices: id === 'apprentice' ? HELPER_PRICES : undefined,
+    effect: id === 'apprentice' ? `Up to ${MAX_HELPERS} helpers in all` : ''})).flatMap(u => u.id !== 'apprentice' ? [u] : [u,
+    {id:'gloves', cat:'auto', name:'Gloves', icon:'pointer', base:GLOVES_PRICES[0], prices:GLOVES_PRICES, max:GLOVES_PRICES.length, reveal:true, effect:'+25% coins per click each pair', desc:'Golden gloves. Every pair you wear makes each strike land heavier'},
+    {id:'sticks', cat:'auto', name:'Support sticks', icon:'layers', base:250, growth:1.6, max:10, reveal:true, effect:'8% less wobble and 5% less lean each', desc:'Plain wooden props, the old way to steady a stack. Weak, but they help a little'},
+    {id:'fairy', cat:'auto', name:'Coin fairy', icon:'pointer', base:FAIRY_PRICES[0], prices:FAIRY_PRICES, max:FAIRY_PRICES.length, reveal:true, effect:'Coins per second ×1.5 each, and rare coins 10% more often', desc:'A rare winged thing. Few ever see one; those who do find their whole stack quickening'}]),
+  // the arrow on the Helper button: not a tile of its own
+  {id:'helperup', cat:'auto', name:'Faster helpers', icon:'pointer', base:HELPER_UP_PRICES[0], prices:HELPER_UP_PRICES, max:HELPER_UP_PRICES.length, inline:'apprentice',
+    effect:'Helpers place coins 50% faster each level', desc:'Teach your helpers a quicker hand'},
   {id:'hands', cat:'mult', name:'Steady hands', icon:'pointer', base:50, growth:1.8, max:3, effect:'+1 safe click per second and 3% less wobble, each (7 a second always topples)', desc:'A charm that sets the palms firm. Steadier hands, and they stay that way for good'},
   {id:'lucky', cat:'chance', name:'Lucky strike', icon:'zap', base:2000, growth:1.7, max:10, effect:'+2% chance of a ×10 click', desc:'Some clicks strike ten coins at once', reveal:true},
   {id:'assay', cat:'mult', name:'Assay scale', icon:'scale', base:5e4, growth:100, max:3, effect:'Each click also earns 1% of your per second', desc:'Weighs every strike against the work of your tools', reveal:true},
-  ...TOOLS.flatMap(([tool, toolName, icon, base]) => TOOL_TIERS.map(([req0, m], i) => { const req = tool === 'apprentice' ? [1, 5, 10, MAX_HELPERS][i] : req0; return {
+  ...TOOLS.filter(([tool]) => tool !== 'apprentice').flatMap(([tool, toolName, icon, base]) => TOOL_TIERS.map(([req, m], i) => { return {
     id: tool + '_x' + (i + 1), cat:'mult', name: TOOL_UPGRADE_NAMES[tool][i], icon, base: base * m, max:1,
     boosts: tool, req, effect: `${TOOL_PLURALS[tool]} work twice as fast`, desc: `Unlocked by owning ${req} ${(req === 1 ? toolName : TOOL_PLURALS[tool]).toLowerCase()}`
   }; })),

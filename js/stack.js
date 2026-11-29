@@ -48,10 +48,14 @@ function resize(){
 }
 // Only the portion inside the camera is drawn. Beyond this many coins, each disc
 // gradually represents more coins so exceptionally large idle stacks remain navigable.
-const FULL_SIZE_COINS = 1200;
+// The painting's own skylight is 820 coins up; out of test mode the barn is taller by BARN_STOREYS storeys.
+const PICTURE_ROOF_COINS = 820;
+const ROOF_COIN_COUNT = PICTURE_ROOF_COINS * HEIGHT_SCALE;
+const BARN_EXTRA_COINS = ROOF_COIN_COUNT - PICTURE_ROOF_COINS;   // added by the extra storeys
+const RAFTER_COIN_COUNT = ROOF_COIN_COUNT - 80;
+// Everything up to and through the tree tops is drawn full size.
+const FULL_SIZE_COINS = ROOF_COIN_COUNT + 380;
 const SCALE_CURVE = 180;
-const RAFTER_COIN_COUNT = 740;
-const ROOF_COIN_COUNT = 820;
 function roofHeight(){
   return stackCoinY(tableLevel(), ROOF_COIN_COUNT - 1, stackSpriteHeight());
 }
@@ -98,6 +102,9 @@ const OPENING_PIXEL = 266;
 const OPENING_X = PORTRAIT_WIDTH - 106;
 const FARMHOUSE_ZOOM = 3.42;
 const TABLE_SEAT = 4;
+// One storey of the barn wall, rows 1290 to 1566 of the painting (assets/img/barn-band.png): repeated to make the tall barn.
+const STOREY_TOP = 1290, STOREY_BOTTOM = 1566;
+const barnWallEl = document.querySelector('.barn-wall'), barnLowerEl = document.querySelector('.barn-lower');
 
 function tableLevel(){ return Math.round(H * .78); }
 function coinWidth(){ return Math.min(DW + 2, W * .43); }
@@ -131,9 +138,9 @@ function smoothstep(value){
   return t * t * (3 - 2 * t);
 }
 
-// The farmhouse painting is drawn at the coins' own scale: table to roof opening is exactly ROOF_COIN_COUNT coins.
+// The farmhouse painting is drawn at the coins' own scale: table to roof opening in the painting is 820 coins.
 // The whole house then moves rigidly with the stack, so the camera never seems to speed up or slow down.
-function farmhouseScale(){ return ROOF_COIN_COUNT * T / (TABLE_PIXEL - OPENING_PIXEL); }
+function farmhouseScale(){ return PICTURE_ROOF_COINS * T / (TABLE_PIXEL - OPENING_PIXEL); }
 
 function frameFarmhouse(){
   const scale = farmhouseScale();
@@ -141,6 +148,8 @@ function frameFarmhouse(){
   tabletop.style.setProperty('--farmhouse-width', `${PORTRAIT_WIDTH * scale}px`);
   farmhouseX = coinAxis() - OPENING_X * scale;
   tabletop.style.setProperty('--farmhouse-x', `${farmhouseX}px`);
+  barnWallEl.style.backgroundSize = `100% ${(STOREY_BOTTOM - STOREY_TOP) * scale}px`;
+  tabletop.classList.toggle('tall-barn', BARN_STOREYS > 0);
 }
 
 let exteriorTreeLimit = 0;
@@ -148,9 +157,24 @@ function syncFarmhouse(){
   const pictureScale = farmhouseScale();
   // fixed to the table, which moves with the camera
   const pictureY = cameraLift + tableLevel() - TABLE_PIXEL * pictureScale;
-  exteriorTreeLimit = pictureY - 47 * pictureScale;
-  const layerTransform = `translate(${farmhouseX}px, ${pictureY}px) scaleX(-1)`;
+  // In the tall barn the painting is cut below the top storey's beam and lifted by the extra storeys;
+  // its lower part (the bench and window) stays on the table and the repeated storeys fill the gap.
+  const extra = BARN_EXTRA_COINS * T, upperY = pictureY - extra;
+  exteriorTreeLimit = upperY - 47 * pictureScale;
+  const layerTransform = `translate(${farmhouseX}px, ${upperY}px) scaleX(-1)`;
   for (const layer of farmhouseLayers) layer.style.transform = layerTransform;
+  if (extra > 0){
+    barnLowerEl.style.transform = `translate(${farmhouseX}px, ${pictureY}px) scaleX(-1)`;
+    // only the part of the storeys that is on screen is laid out
+    const wallTop = upperY + STOREY_BOTTOM * pictureScale, wallBottom = wallTop + extra;
+    const top = Math.max(wallTop, -40), bottom = Math.min(wallBottom, H + 40);
+    barnWallEl.hidden = bottom <= top;
+    if (bottom > top){
+      barnWallEl.style.height = `${bottom - top}px`;
+      barnWallEl.style.transform = `translate(${farmhouseX}px, ${top}px) scaleX(-1)`;
+      barnWallEl.style.backgroundPosition = `0 ${wallTop - top}px`;
+    }
+  }
   if (tablePropsEl) tablePropsEl.style.top = `${pictureY + TABLE_PIXEL * pictureScale}px`;
   if (floorEl) floorEl.style.top = `${pictureY + PORTRAIT_HEIGHT * pictureScale - 1}px`;
 }
@@ -161,7 +185,7 @@ let towerTime = 0;
 // Smoothed clicks per second: the faster you strike, the more the stack shakes.
 let wobbleLevel = 0;
 function instability(index, layout){
-  const build = Math.pow(Math.min(1, (layout.total || 0) / 1300), .8);
+  const build = Math.pow(Math.min(1, (layout.total || 0) / (ROOF_COIN_COUNT + 480)), .8);
   const along = layout.n > 1 ? Math.pow(Math.min(1, index / (layout.n - 1)), 1.35) : 0;
   const steady = stickSteady();
   const placing = Math.min(wobbleLevel, 14) * handsSteady();

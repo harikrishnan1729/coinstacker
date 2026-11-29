@@ -32,7 +32,7 @@ function drawCollectionFace(index){
 let tipAnchor = null;
 function tipText(index){
   const coin = WORLD_COINS[index], n = S.collection[index] || 0, tier = coinTier(coin);
-  if (!n) return {name: 'Not found yet', meta: coin.unlock ? `${tier} · appears from ${coin.unlock} coins` : tier, desc: 'Keep striking coins to find it.', tier};
+  if (!n) return {name: 'Not found yet', meta: coin.unlock ? `${tier} · appears from ${fmt(unlockAt(coin))} coins` : tier, desc: 'Keep striking coins to find it.', tier};
   return {name: coin.name, meta: `${coin.value} · ${tier} · found ×${n}`, desc: COIN_BLURBS[index] || '', tier};
 }
 // One hover card serves the collection coins and the upgrade tiles: name, a meta line, then short lines of text.
@@ -110,7 +110,7 @@ function renderCollection(){
     row.count.textContent = n ? '×' + n : '';
     row.count.hidden = !n;
     row.btn.setAttribute('aria-label', n ? `${coin.name}, ${coin.value}, ${tier}, found ${n} ${n === 1 ? 'time' : 'times'}. ${COIN_BLURBS[index] || ''}`
-      : `${tier} coin, not found yet${coin.unlock ? `, appears from ${coin.unlock} coins` : ''}`);
+      : `${tier} coin, not found yet${coin.unlock ? `, appears from ${fmt(unlockAt(coin))} coins` : ''}`);
     if (tipFor === 'c' + index) showTip(index);
   }
   $('collectionFound').textContent = found;

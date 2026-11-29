@@ -18,24 +18,29 @@ Progress is not saved yet. Reloading starts a new game.
 
 - Click the coin (or press **Space**) to add it to the stack. The balance box shows coins you can spend. The stack height box shows how tall the tower is.
 - Click too fast and the tower leans. The more clicks per second, the more it wobbles, and a taller tower wobbles more. Past the lean limit it topples and you start again from zero.
-- Hire a **Helper** first (15 coins). Helpers buy tools and enchantments for you, so everything else stays locked until you have one. A grey button means you can't buy it yet. Hover for its description.
+- Hire a **Helper** first (50 coins). Helpers buy tools and enchantments for you, so everything else stays locked until you have one. A grey button means you can't buy it yet. Hover for its description.
 - Catch the **shining coin** when it turns up: a windfall, a Gold rush (×7 per second for 77 s) or a Golden touch (×77 per click for 13 s).
 - Rare coins start appearing as the stack grows. The **Collection** shows what you have found, rarest first.
 - A ruler on the left edge measures the stack in metres, with a labelled step that widens as you stack faster.
-- The **Test roof** and **Test trees** buttons in the header jump the stack to real heights for quick checks: roof (3.8 m), trees (4.7 m), birds (150 m) and space (100 km).
+- **Test mode** (the button in the header) switches between two games. Your choice is remembered, and switching starts a new game.
+  - **On:** everything is free and the barn is short (the skylight is 820 coins up). Shining coins turn up every 30 to 60 seconds. Jump buttons take the stack to the roof (3.8 m), trees (4.7 m), birds (150 m) and space (100 km).
+  - **Off:** the real game. The barn is 123 storeys taller, so the skylight is about 16,800 coins up. That is 45 minutes of striking at the safe pace of 4 a second with no upgrades. The skylight is still 3.5 m up (each coin is about 0.21 mm), so the trees, birds, space and rare-coin heights all scale with it.
 
 ## Economy
 
 Tuned on Cookie Clicker's numbers and checked with a pacing simulation:
 
-- Every tool costs 15% more for each one you own.
-- Each tool tier costs 13 to 19 times the one before and takes about twice as long to pay for itself (100 s, 190 s, 400 s, 1,000 s, 2,500 s ...). A keen player reaches a new tier about twice as late as the last: Coin fairy around 1 min, Hand press 2, Steam press 9, Rolling mill 24, Minting line 46, Night shift 90.
-- Each tool has four upgrades that make it twice as fast, unlocked at 1, 5, 25 and 50 owned, priced at 10, 50, 500 and 50,000 times its base price.
+- **Helpers** (up to 12, 0.5 coins a second each) have set prices: 50, 75, 150, 200, 500, 750, 2,000, 6,000, 15,000, 30,000, 65,000 and 140,000.
+- The **arrow** on the Helper button makes helpers place coins 50% faster per level (10 levels, 100 to 3M coins).
+- **Gloves** add 25% to the coins each click places, per pair (12 pairs, 40 to 180,000 coins: a gentler version of the helper prices).
+- **Coin fairies** are rare and dear: each multiplies coins per second by 1.5 and makes rare coins 10% more common. They cost 7,777, then a hundred times more each (777,777, 77.8M ...). Each fairy adds a golden firefly that loops around the coin you strike.
+- Every other tool costs 15% more for each one you own.
+- Each tool tier costs 13 to 19 times the one before and takes about twice as long to pay for itself (100 s, 190 s, 400 s, 1,000 s, 2,500 s ...). A keen player reaches Hand press around 3 min, Steam press 10, Rolling mill 22, Minting line 34 and Night shift 58, and the first coin fairies at about 6, 19, 43 and 107 min.
+- Each tool past the helper has four upgrades that make it twice as fast, unlocked at 1, 5, 25 and 50 owned, priced at 10, 50, 500 and 50,000 times its base price.
 - Tools show up in the store as you get close to affording them; the next two after that show as "???" with their price, like Cookie Clicker. Each tool's next upgrade shows as "???" until you own enough of it; upgrades leave the store once bought.
 - Clicking more than 7 times in a second topples the stack outright. Steady hands (up to 3) let you click faster before the stack starts to lean.
 - Every helper you hire hangs from a rope at the top of the stack scene (up to 12 on show).
 - Melting down needs 100M coins in one run (about an hour). Ingots grow with the cube root of the run's earnings and add 10% each, for good; a topple does not take them.
-- Set `FREE_TEST = true` in `js/state.js` to make everything free while testing.
 
 ## Project layout
 
@@ -61,6 +66,7 @@ js/                  the game, loaded in this order (see the script tags in inde
   records.js           melt down, panes, achievements, leaderboards
   shine.js             the shining coin and its rewards
   hang.js              helpers hanging from ropes in the stack scene
+  fireflies.js         a golden firefly round the coin for each coin fairy
   ui.js                interface refresh, test buttons
   settings.js          settings
   main.js              main loop and start-up
