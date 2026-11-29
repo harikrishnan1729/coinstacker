@@ -76,6 +76,10 @@ const ALL_UPGRADES = [
     id: tool + '_x' + (i + 1), cat:'mult', name: TOOL_UPGRADE_NAMES[tool][i], icon, base: base * m, max:1,
     boosts: tool, req, effect: `${TOOL_PLURALS[tool]} work twice as fast`, desc: `Unlocked by owning ${req} ${(req === 1 ? toolName : TOOL_PLURALS[tool]).toLowerCase()}`
   }; })),
+  // Empty slots for tools and enchantments still to come: always "???", never buyable. Fill one in by giving it
+  // a real id, name, price and effect (and drop the placeholder flag).
+  ...Array.from({length: 8}, (_, i) => ({id: 'slot_tool_' + (i + 1), cat:'auto', name:'Coming soon', icon:'pointer', base:0, max:1, placeholder:true, desc:'A tool still to be added'})),
+  ...Array.from({length: 8}, (_, i) => ({id: 'slot_ench_' + (i + 1), cat:'mult', name:'Coming soon', icon:'pointer', base:0, max:1, placeholder:true, desc:'An enchantment still to be added'})),
   // kept for later, not in the store
   {id:'base', cat:'mult', name:'Wider base', icon:'base', base:300, max:10, effect:'+1 safe click per second', desc:'The stack takes one more click per second before it leans'},
   {id:'ledger', cat:'mult', name:'Ledger', icon:'book', base:500, max:20, effect:'+5% all output', desc:'Careful books add 5% to everything you earn'},
@@ -86,6 +90,8 @@ const ALL_UPGRADES = [
 const STORE_IDS = ALL_UPGRADES.filter(u => !['base', 'ledger', 'mark', 'nerves', 'misprint'].includes(u.id)).map(u => u.id);
 const UPGRADES = ALL_UPGRADES.filter(u => STORE_IDS.includes(u.id));
 const U = Object.fromEntries(UPGRADES.map((u,i) => [u.id, Object.assign(u,{index:i})]));
+// Empty coin slots in the collection for coins still to be added
+const COIN_SLOTS = 16;
 const ACH = [
   {id:'ten', name:'First ten', desc:'Stack 10 coins', target:10, val:s=>s.bestStack, reward:50},
   {id:'hundred', name:'Steady tower', desc:'Stack 100 coins', target:100, val:s=>s.bestStack, reward:500},

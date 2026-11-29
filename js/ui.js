@@ -22,7 +22,12 @@ function ui(full){
   $('lean').classList.toggle('warn', lean > lim*.55);
   setRisk(false);
   for (const u of UPGRADES){
-    const t = tiles[u.id], n = own(u.id), p = price(u), maxed = n >= u.max;
+    const t = tiles[u.id];
+    if (u.placeholder){
+      if (!t.mystery){ t.mystery = true; t.el.hidden = false; t.el.classList.add('mystery', 'slot'); setText(t.el.querySelector('.tile-name'), '???'); setText(t.price, '?'); setTransform(t.bar, 'scaleX(0)'); t.el.setAttribute('aria-disabled', 'true'); }
+      continue;
+    }
+    const n = own(u.id), p = price(u), maxed = n >= u.max;
     const show = shownInStore(u), mystery = !show && mysteryInStore(u);
     const can = !maxed && !mystery && !needsHelper(u) && S.coins >= p;
     t.el.classList.toggle('can', can); t.el.classList.toggle('maxed', maxed);
@@ -44,6 +49,7 @@ function ui(full){
   if (full){
     for (const u of UPGRADES){
       const n = own(u.id), p = price(u);
+      if (u.placeholder){ tiles[u.id].el.setAttribute('aria-label', 'Locked slot, coming soon'); continue; }
       if (tiles[u.id].mystery){ tiles[u.id].el.setAttribute('aria-label', `Locked item, price ${fmt(p)} coins`); continue; }
       tiles[u.id].el.setAttribute('aria-label', `${u.name}, ${CATS[u.cat].name}. ${u.desc}. ${effectText(u)}. Owned ${n} of ${u.max}. ${n >= u.max ? 'Fully bought' : needsHelper(u) ? `Price ${fmt(p)} coins, hire a helper first` : `Price ${fmt(p)} coins, ${S.coins >= p ? 'affordable' : `${fmt(p - S.coins)} more needed`}`}`);
     }

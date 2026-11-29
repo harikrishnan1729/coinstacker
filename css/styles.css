@@ -842,3 +842,51 @@ body.reduce .shine,body.reduce .shine::before{animation:none}
 @keyframes hang-drop{from{translate:0 -110%}to{translate:0 0}}
 @keyframes hang-sway{0%,100%{rotate:-2.4deg}50%{rotate:2.4deg}}
 body.reduce .hang{animation:none}
+
+/* Tools and enchantments run edge to edge; headings line up with the text inside the tiles */
+.shop-scroll{padding-left:0!important;padding-right:0!important}
+.shop-head{padding-left:12px!important;padding-right:12px!important}
+
+/* Collection: real coin photographs laid on dark navy leather, like a coin tray */
+.collection{background:radial-gradient(ellipse 90% 70% at 45% 30%,rgba(70,100,150,.32),rgba(0,0,0,0) 70%),
+  radial-gradient(ellipse 120% 100% at 50% 50%,rgba(0,0,0,0) 55%,rgba(2,6,16,.55)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .7 0 0 0 0 .9 0 0 0 .16 0'/%3E%3C/filter%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.2 .62'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0/220px 220px,#16233d!important;
+  border-top-color:#0d1628!important;box-shadow:inset 0 2px 6px rgba(0,0,0,.55)}
+.collection-head h3{color:#f1e2bd;text-shadow:0 2px 3px rgba(0,0,0,.6)}
+.collection-count{color:#c9d3e4}
+.collection-list{--cs:min(74px,19.5cqw)!important}
+.cc-face{box-shadow:none!important;border-radius:0!important;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.7)) drop-shadow(4px 7px 6px rgba(0,0,0,.6))}
+.cc:not(.found) .cc-face{box-shadow:none!important;
+  filter:brightness(0) opacity(.5) drop-shadow(1px 2px 0 rgba(140,165,210,.22)) drop-shadow(-1px -1px 1px rgba(0,0,0,.6))!important}
+.cc-btn:hover,.cc-btn:focus-visible{transform:translateY(-3px) scale(1.06)}
+.cc-count{background:#0f1a2e!important;border-color:#c9a45a!important;color:#f1e2bd;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+
+/* A more photographic stack scene: soft window daylight, darker corners, fine grain and calmer colour,
+   on one still layer above the painting and the trees but below the coins (cheap: it never moves) */
+.scene-light{position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 115% 85% at 50% 42%,rgba(0,0,0,0) 52%,rgba(20,10,4,.5)),
+    linear-gradient(100deg,rgba(255,222,165,.26),rgba(255,222,165,.06) 38%,rgba(0,0,0,0) 60%,rgba(25,14,6,.18)),
+    linear-gradient(180deg,rgba(0,0,0,0) 70%,rgba(18,9,3,.28)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .4 0 0 0 .5 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0/180px 180px}
+.scene-light::after{content:"";position:absolute;inset:0;background:#6b6f74;mix-blend-mode:saturation;opacity:.2}
+
+/* Empty slots: store tiles and coin hollows for things still to come */
+.panel.store .tile.slot{opacity:.55}
+.cc.slot .cc-btn{cursor:default}
+.cc.slot .cc-btn:hover{transform:none}
+.cc-hollow{display:block;width:100%;height:100%;border-radius:50%;
+  background:radial-gradient(circle at 46% 42%,#101b30,#0a1222 72%);
+  box-shadow:inset 3px 4px 7px rgba(0,0,0,.75),inset -1px -1px 2px rgba(140,165,210,.12),0 1px 0 rgba(140,165,210,.14)}
+
+/* Collection folds to its heading; the heading is the button that opens it */
+button.collection-head{width:100%;padding:0;border:0;background:none;color:inherit;cursor:pointer;text-align:left;align-items:center}
+.collection-title{font:400 26px/28px Pixelitta,"Stack Arcade Display",Georgia,serif;color:#f1e2bd;text-shadow:0 2px 3px rgba(0,0,0,.6)}
+.collection-head .chev{width:20px;height:20px;margin-right:auto;fill:none;stroke:#f1e2bd;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg);transition:transform .2s ease}
+.collection.collapsed .chev{transform:none}
+button.collection-head:focus-visible{outline:2px solid #ffe7b3;outline-offset:3px}
+button.collection-head:hover .collection-title{color:#fff3d0}
+.collection.collapsed{flex:none!important;min-height:0!important;padding-bottom:8px}
+.collection.collapsed .collection-head{margin-bottom:0}
+.collection.collapsed .collection-list{display:none}
+.collection-head.fresh{animation:collFresh 1.4s ease-out 1}
+@keyframes collFresh{30%{filter:drop-shadow(0 0 8px #ffd36b)}}
+body.reduce .collection-head.fresh{animation:none}

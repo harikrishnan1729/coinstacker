@@ -149,6 +149,8 @@
             <use href="#looseCoin" transform="translate(54 72) scale(1.06)"/>
           </svg>
         </div>
+        <!-- Light over the painted scene (not the coins): window daylight, vignette, film grain, muted colour -->
+        <div class="scene-light" aria-hidden="true"></div>
         <div class="stage" id="stage">
           <canvas id="stackCanvas" role="img" aria-label="Empty stack"></canvas>
           <span class="denom" id="denom"></span>
@@ -210,11 +212,11 @@
           <div class="shop-scroll" id="enhScroll"></div>
         </section>
       </div>
-      <section class="collection" aria-labelledby="collectionTitle">
-        <div class="collection-head">
-          <h3 id="collectionTitle">Collection</h3>
+      <section class="collection collapsed" aria-labelledby="collectionTitle">
+        <button class="collection-head" id="collectionToggle" type="button" aria-expanded="false" aria-controls="collectionList">
+          <span class="collection-title" id="collectionTitle">Collection</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           <span class="collection-count"><span id="collectionFound">0</span> of <span id="collectionTotal">0</span> found</span>
-        </div>
+        </button>
         <ul class="collection-list" id="collectionList" aria-label="Coins, rarest first"></ul>
       </section>
       <div class="prestige">

@@ -22,12 +22,12 @@ const collectionRows = new Map();
 let tipEl = null, tipFor = -1;
 function drawCollectionFace(index){
   const row = collectionRows.get(index);
-  if (!row || !coinFaces[index]) return;
+  // the real photograph, in the coin's own shape (the pound keeps its twelve sides), not the painted face
+  const photo = coinPhotos[index], face = photo && photo.complete && photo.naturalWidth ? photo : coinFaces[index];
+  if (!row || !face) return;
   const c = row.face.getContext('2d');
   c.clearRect(0, 0, row.face.width, row.face.height);
-  c.save(); c.beginPath(); c.arc(row.face.width / 2, row.face.height / 2, row.face.width / 2, 0, Math.PI * 2); c.clip();
-  c.drawImage(coinFaces[index], 0, 0, row.face.width, row.face.height);
-  c.restore();
+  c.drawImage(face, 0, 0, row.face.width, row.face.height);
 }
 let tipAnchor = null;
 function tipText(index){
@@ -76,7 +76,7 @@ function buildCollection(){
     const coin = WORLD_COINS[index], tier = coinTier(coin);
     const li = document.createElement('li');
     li.className = 'cc'; li.dataset.tier = tier;
-    li.innerHTML = '<button class="cc-btn" type="button"><canvas class="cc-face" width="128" height="128" aria-hidden="true"></canvas><span class="cc-count"></span></button>';
+    li.innerHTML = '<button class="cc-btn" type="button"><canvas class="cc-face" width="192" height="192" aria-hidden="true"></canvas><span class="cc-count"></span></button>';
     list.appendChild(li);
     const btn = li.querySelector('button');
     collectionRows.set(index, {li, btn, face: li.querySelector('canvas'), count: li.querySelector('.cc-count')});
@@ -85,6 +85,17 @@ function buildCollection(){
     btn.addEventListener('focus', () => showTip(index));
     btn.addEventListener('blur', () => hideTip(index));
     drawCollectionFace(index);
+  }
+  // empty hollows for coins still to be added
+  for (let i = 0; i < COIN_SLOTS; i++){
+    const li = document.createElement('li');
+    li.className = 'cc slot';
+    li.innerHTML = '<button class="cc-btn" type="button" aria-label="Empty slot, a coin still to be added"><span class="cc-hollow" aria-hidden="true"></span></button>';
+    const btn = li.querySelector('button'), key = 'slot' + i;
+    const tip = () => placeTip(btn, {name: '???', meta: 'Coming soon', lines: ['A coin still to be added'], color: '#9aa8c0'}, key);
+    btn.addEventListener('pointerenter', tip); btn.addEventListener('focus', tip);
+    btn.addEventListener('pointerleave', () => hideTipKey(key)); btn.addEventListener('blur', () => hideTipKey(key));
+    list.appendChild(li);
   }
   list.addEventListener('scroll', () => hideTip());
   $('collectionTotal').textContent = WORLD_COINS.length;
@@ -112,6 +123,7 @@ function collect(index){
   if (first){
     const row = collectionRows.get(index);
     row.li.classList.remove('fresh'); void row.li.offsetWidth; row.li.classList.add('fresh');
+    const head = $('collectionToggle'); head.classList.remove('fresh'); void head.offsetWidth; head.classList.add('fresh');
     // keep the new coin inside the list's own scroll area without moving the page
     const list = $('collectionList'), top = row.li.offsetTop - list.offsetTop;
     if (top < list.scrollTop || top + row.li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = Math.max(0, top - 4);
@@ -119,6 +131,12 @@ function collect(index){
   }
 }
 buildCollection();
+// The collection starts folded to its heading; click the heading to open or close it.
+$('collectionToggle').addEventListener('click', () => {
+  const box = $('collectionToggle').closest('.collection'), open = box.classList.toggle('collapsed') === false;
+  $('collectionToggle').setAttribute('aria-expanded', String(open));
+  if (!open) hideTip();
+});
 
 coinPhotos.forEach((face, index) => {
   function refreshFace(){

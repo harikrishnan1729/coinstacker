@@ -120,9 +120,10 @@ function stackTop(layout, angle){
 }
 
 function stackCameraTarget(total = S.stack){
+  // One steady speed: the camera waits until the top is a third of the way down the view, then rises
+  // exactly one coin for every coin, with no speeding up or slowing down anywhere on the way.
   const height = projectedLevels(Math.floor(total)) * T;
-  const exitFraming = H * .05 * smoothstep((total - (ROOF_COIN_COUNT - 32)) / 32);
-  return Math.max(height * .30, height - H * .33) + exitFraming;
+  return Math.max(0, height - H * .33);
 }
 
 function smoothstep(value){
@@ -130,7 +131,9 @@ function smoothstep(value){
   return t * t * (3 - 2 * t);
 }
 
-function farmhouseScale(){ return W / PORTRAIT_WIDTH * FARMHOUSE_ZOOM; }
+// The farmhouse painting is drawn at the coins' own scale: table to roof opening is exactly ROOF_COIN_COUNT coins.
+// The whole house then moves rigidly with the stack, so the camera never seems to speed up or slow down.
+function farmhouseScale(){ return ROOF_COIN_COUNT * T / (TABLE_PIXEL - OPENING_PIXEL); }
 
 function frameFarmhouse(){
   const scale = farmhouseScale();
@@ -143,17 +146,8 @@ function frameFarmhouse(){
 let exteriorTreeLimit = 0;
 function syncFarmhouse(){
   const pictureScale = farmhouseScale();
-  const tableY = tableLevel();
-  const atticLift = stackCameraTarget(RAFTER_COIN_COUNT);
-  const exitLift = stackCameraTarget(ROOF_COIN_COUNT);
-  const startMoving = Math.min(H * .22, atticLift * .15);
-  const exitLock = Math.max(atticLift + 1, exitLift - H * .26);
-  const atticProgress = Math.max(0, Math.min(1, (cameraLift - startMoving) / Math.max(1, atticLift - startMoving)));
-  const exitProgress = Math.max(0, Math.min(1, (cameraLift - atticLift) / Math.max(1, exitLock - atticLift)));
-  const tabletopY = tableY - TABLE_PIXEL * pictureScale;
-  const atticY = stackCoinY(tableY, RAFTER_COIN_COUNT - 1, stackSpriteHeight()) - RAFTER_PIXEL * pictureScale;
-  const roofY = roofHeight() - OPENING_PIXEL * pictureScale;
-  const pictureY = cameraLift + tabletopY + (atticY - tabletopY) * atticProgress + (roofY - atticY) * exitProgress;
+  // fixed to the table, which moves with the camera
+  const pictureY = cameraLift + tableLevel() - TABLE_PIXEL * pictureScale;
   exteriorTreeLimit = pictureY - 47 * pictureScale;
   const layerTransform = `translate(${farmhouseX}px, ${pictureY}px) scaleX(-1)`;
   for (const layer of farmhouseLayers) layer.style.transform = layerTransform;
@@ -201,7 +195,7 @@ function updateCamera(dt){
   const target = stackCameraTarget();
   if (S.settings.reduce){ positionCamera(target); return; }
   // Keep the top in view even after a single strike adds a large batch.
-  const lagLimit = .28 - .19 * smoothstep((S.stack - (ROOF_COIN_COUNT - 45)) / 45);
+  const lagLimit = .28;
   const startingLift = Math.max(cameraLift, target - H * lagLimit);
   const eased = startingLift + (target - startingLift) * -Math.expm1(-2.6 * dt);
   positionCamera(Math.abs(target - eased) < .05 ? target : eased);

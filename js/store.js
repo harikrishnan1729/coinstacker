@@ -61,6 +61,7 @@ function effectText(u){
   return u.effect;
 }
 function upgradeTip(u){
+  if (u.placeholder) return {name: '???', color: CATS[u.cat].color, meta: 'Coming soon', lines: [u.desc]};
   if (isMystery(u)) return {name: '???', color: CATS[u.cat].color, meta: 'Locked',
     lines: [u.boosts ? `Own ${u.req} ${TOOL_PLURALS[u.boosts].toLowerCase()} to reveal it` : 'Keep stacking to reveal it', `Price ${fmt(price(u))}`]};
   const n = own(u.id), p = price(u), maxed = n >= u.max, cat = CATS[u.cat], need = Math.max(0, p - S.coins);
