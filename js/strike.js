@@ -9,6 +9,7 @@ function strike(clientX, clientY){
   const now = performance.now();
   clickTimes.push(now); clickTimes = clickTimes.filter(t => now - t < 1000);
   const rate = clickTimes.length;
+  if (own('musicbox')) { musicStrike(now); if (musicNotes > 0) clink([523,587,659,784,880][musicNotes % 5] * (musicNotes > 5 ? 2 : 1), .05, 2, .22); }
   let gain = clickPower(), kind = '';
   if (Math.random() < .02*own('lucky')) { gain *= 10; kind = 'lucky'; }
   if (Math.random() < .005*own('misprint')) { gain += cps()*60 + clickPower()*20; kind = 'misprint'; }

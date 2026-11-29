@@ -1,0 +1,11 @@
+name = "coinstacker-ranking"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+ORIGIN = "https://harikrishnan1729.github.io"   # the site allowed to call this; change if you host elsewhere
+
+[[d1_databases]]
+binding = "DB"
+database_name = "coinstacker"
+database_id = "PASTE-THE-ID-FROM-wrangler-d1-create"

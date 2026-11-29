@@ -8,6 +8,7 @@ const ICON_IMAGES = {
   apprentice: 'assets/icons/apprentice.png',
   sticks: 'assets/icons/support-sticks.png',
   gloves: 'assets/icons/gloves.png',
+  musicbox: 'assets/icons/music-box.png',
   fairy: 'assets/icons/fairy.png'
 };
 // Tools earn coins by themselves; enhancements make every strike and the whole stack worth more.
@@ -74,7 +75,7 @@ function buildStore(){
 let detailId = null;
 function effectText(u){
   if (u.cps) return `+${fmtRate(u.cps*toolMult(u.id)*globalMult()*fairyMult())} per second each` + (u.effect ? '. ' + u.effect : '');
-  const now = {gloves: glovesMult(), fairy: fairyMult(), helperup: Math.pow(HELPER_UP_STEP, own('helperup'))}[u.id];
+  const now = {gloves: glovesMult(), musicbox: musicMult(), fairy: fairyMult(), helperup: Math.pow(HELPER_UP_STEP, own('helperup'))}[u.id];
   if (now !== undefined && own(u.id)) return `${u.effect} (now ×${now < 10 ? now.toFixed(2) : fmt(now)})`;
   return u.effect;
 }

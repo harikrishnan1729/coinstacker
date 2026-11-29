@@ -21,18 +21,19 @@ http.createServer((req, res) => {
   if (req.method === 'GET' && url.pathname === '/leaderboard') {
     const kind = {rating:'rating', stack:'best', coins:'coins'}[url.searchParams.get('kind')] || 'rating';
     const id = url.searchParams.get('id');
-    const all = Object.entries(players).map(([pid, p]) => ({id:pid, name:p.name, value:p[kind]})).sort((a, b) => b.value - a.value);
+    const all = Object.entries(players).map(([pid, p]) => ({id:pid, name:p.name, country:p.country || '', value:p[kind]})).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
     all.forEach((r, i) => r.rank = i + 1);
-    const top = all.slice(0, 20).map(r => ({...r, id: r.id === id ? id : undefined}));
+    const row = r => ({rank:r.rank, name:r.name, country:r.country, value:r.value, me: r.id === id});   // never send other players' ids
     const me = all.find(r => r.id === id);
-    return send(res, 200, {top: top.map(r => ({...r, id: r.id || ''})), total: all.length, you: me ? {rank: me.rank} : null});
+    return send(res, 200, {top: all.slice(0, 100).map(row), total: all.length, you: me ? row(me) : null});
   }
   if (req.method === 'POST' && url.pathname === '/score') {
     let raw = ''; req.on('data', c => { raw += c; if (raw.length > 2000) req.destroy(); });
     req.on('end', () => {
       let d; try { d = JSON.parse(raw); } catch (e) { return send(res, 400, {error:'bad json'}); }
-      const ip = req.socket.remoteAddress;
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0].trim();
       if (Date.now() - (hits[ip] || 0) < 10000) return send(res, 429, {error:'slow down'}); hits[ip] = Date.now();
+      const country = (req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'] || d.country || '').toString().toUpperCase();
       const id = String(d.id || ''), name = String(d.name || '').replace(/[<>&]/g, '').trim().slice(0, 16);
       const coins = Math.floor(+d.coins), seconds = Math.floor(+d.seconds), best = Math.floor(+d.best);
       if (!/^[\w-]{8,64}$/.test(id) || !name || ![coins, seconds, best].every(n => Number.isFinite(n) && n >= 0)) return send(res, 400, {error:'bad data'});
@@ -40,7 +41,7 @@ http.createServer((req, res) => {
       const old = players[id];
       if (old && coins < old.coins) return send(res, 200, {ok:true, rating:old.rating});   // lifetime coins only go up
       const rating = ratingOf(coins, seconds, best);
-      players[id] = {name, coins, seconds, best: Math.max(best, old ? old.best : 0), rating: Math.max(rating, old ? old.rating : 0), at: Date.now()};
+      players[id] = {name, country: /^[A-Z]{2}$/.test(country) ? country : (old && old.country) || '', coins, seconds, best: Math.max(best, old ? old.best : 0), rating: Math.max(rating, old ? old.rating : 0), at: Date.now()};
       save(); send(res, 200, {ok:true, rating: players[id].rating});
     });
     return;

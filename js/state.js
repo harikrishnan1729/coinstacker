@@ -14,6 +14,8 @@ const S = defaults();
 const Cloud = {
   endpoint: window.COINSTACKER_SERVER || null,   // e.g. 'https://your-host.example', see server/README.md
   get id(){ try { let v = localStorage.getItem('cs.id'); if (!v){ v = crypto.randomUUID(); localStorage.setItem('cs.id', v); } return v; } catch (e) { return 'anon'; } },
+  // a guess from the browser's language (en-IN gives IN); the server uses its own view of where you are when it has one
+  get region(){ try { return (new Intl.Locale(navigator.language).maximize().region || '').toUpperCase(); } catch (e) { return ''; } },
   get name(){ try { return localStorage.getItem('cs.name') || ''; } catch (e) { return ''; } },
   set name(v){ try { localStorage.setItem('cs.name', v); } catch (e) {} },
   async leaderboard(kind, scope){
@@ -23,7 +25,7 @@ const Cloud = {
   },
   async submit(stats){
     if (!this.endpoint || !this.name) return null;
-    try { const r = await fetch(`${this.endpoint}/score`, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({id:this.id, name:this.name, ...stats})}); return r.ok ? r.json() : null; }
+    try { const r = await fetch(`${this.endpoint}/score`, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({id:this.id, name:this.name, country:this.region, ...stats})}); return r.ok ? r.json() : null; }
     catch (e) { return null; }
   }
 };
@@ -63,7 +65,17 @@ const fairyMult = () => Math.pow(FAIRY_STEP, own('fairy'));
 const cps = () => baseCps() * globalMult() * stackBonus() * rushMult() * fairyMult();
 const rareBoost = () => 1 + .1 * own('fairy');   // each coin fairy: rare coins 10% more often
 const glovesMult = () => Math.pow(GLOVES_STEP, own('gloves'));   // gloves: +25% coins per click for each pair
-const clickPower = () => (glovesMult() * (1 + .25*own('mark')) * globalMult() + baseCps()*globalMult()*.01*own('assay')) * stackBonus() * touchMult();
+// music box: strikes in a steady rhythm (a note every 0.12 to 0.75 s) build a tune; stop and it fades
+let musicNotes = 0, musicLast = -Infinity;
+const MUSIC_GAP = [120, 750];
+const musicLive = () => performance.now() - musicLast < MUSIC_GAP[1] ? musicNotes : 0;
+const musicMult = () => 1 + MUSIC_PER_NOTE * own('musicbox') * musicLive();
+function musicStrike(now){
+  const gap = now - musicLast;
+  musicNotes = gap >= MUSIC_GAP[0] && gap < MUSIC_GAP[1] ? Math.min(MUSIC_MAX_NOTES, musicNotes + 1) : gap < MUSIC_GAP[0] ? musicNotes : 0;
+  musicLast = now;
+}
+const clickPower = () => musicMult() * (glovesMult() * (1 + .25*own('mark')) * globalMult() + baseCps()*globalMult()*.01*own('assay')) * stackBonus() * touchMult();
 const leanLimit = () => S.settings.slow ? 16 : 12;
 const hasStackProtection = () => ['sticks', 'hands', 'base', 'nerves'].some(id => own(id) > 0);
 // Clicking faster than this many times a second topples the stack at once.

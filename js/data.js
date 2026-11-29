@@ -82,6 +82,8 @@ const HELPER_UP_STEP = 1.5, HELPER_UP_PRICES = [100, 300, 1000, 3000, 10000, 300
 // Gloves: each pair adds 25% to the coins every click places (compounding). Priced like helpers, a little gentler.
 const GLOVES_STEP = 1.25, GLOVES_PRICES = [40, 90, 160, 300, 600, 1200, 2500, 7000, 18000, 40000, 85000, 180000];
 // Coin fairies: rare and dear. Each one multiplies coins per second by 1.5; each costs a hundred times the last.
+const MUSIC_PRICES = [120, 300, 700, 1600, 3600, 8500, 20000, 50000];   // music box: steady clicking builds a tune
+const MUSIC_PER_NOTE = .02, MUSIC_MAX_NOTES = 10;   // each box: +2% per note, up to 10 notes, so +20% a box in full swing
 const FAIRY_STEP = 1.5, FAIRY_PRICES = [7777, 777777, 77777777, 7777777777, 777777777777, 77777777777777, 7777777777777777];
 const TOOL_PLURALS = {apprentice:'Helpers', fairy:'Coin fairies', handpress:'Hand presses', steampress:'Steam presses', mill:'Rolling mills', line:'Minting lines', night:'Night shifts', vault:'Vaults'};
 const ALL_UPGRADES = [
@@ -91,6 +93,7 @@ const ALL_UPGRADES = [
     prices: id === 'apprentice' ? HELPER_PRICES : undefined,
     effect: id === 'apprentice' ? `Up to ${MAX_HELPERS} helpers in all` : ''})).flatMap(u => u.id !== 'apprentice' ? [u] : [u,
     {id:'gloves', cat:'auto', name:'Gloves', icon:'pointer', base:GLOVES_PRICES[0], prices:GLOVES_PRICES, max:GLOVES_PRICES.length, reveal:true, effect:'+25% coins per click each pair', desc:'Golden gloves. Every pair you wear makes each strike land heavier'},
+    {id:'musicbox', cat:'auto', name:'Music box', icon:'pointer', base:MUSIC_PRICES[0], prices:MUSIC_PRICES, max:MUSIC_PRICES.length, reveal:true, effect:'Steady clicking builds a tune: +2% coins per click for each note (up to 10), for each box', desc:'A little wind-up tune. Strike in time with it and every note makes the next one land heavier'},
     {id:'sticks', cat:'auto', name:'Support sticks', icon:'layers', base:250, growth:1.6, max:10, reveal:true, effect:'8% less wobble and 5% less lean each', desc:'Plain wooden props, the old way to steady a stack. Weak, but they help a little'},
     {id:'fairy', cat:'auto', name:'Coin fairy', icon:'pointer', base:FAIRY_PRICES[0], prices:FAIRY_PRICES, max:FAIRY_PRICES.length, reveal:true, effect:'Coins per second ×1.5 each, and rare coins 10% more often', desc:'A rare winged thing. Few ever see one; those who do find their whole stack quickening'}]),
   // the arrow on the Helper button: not a tile of its own

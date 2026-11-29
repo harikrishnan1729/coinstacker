@@ -957,3 +957,29 @@ body.reduce .ff-y::after{animation:none}
   .panel.store .tile.has-up .owned{font-size:18px}
   .panel.store .tile.has-up .tile-name{font-size:15px;line-height:17px}
 }
+
+/* ranking table */
+.rank-wrap{max-height:min(52vh,460px);overflow:auto;border:1px solid var(--line);border-radius:6px;scrollbar-width:none}
+.rank-wrap::-webkit-scrollbar{display:none}
+.rank-table{width:100%;border-collapse:collapse;font-size:13px;color:var(--t2)}
+.rank-table th{position:sticky;top:0;z-index:1;padding:6px 8px;text-align:left;font:500 11px/16px var(--mono);letter-spacing:1px;text-transform:uppercase;color:#e2bf87;background:#2a1a10;border-bottom:1px solid var(--line2)}
+.rank-table td{padding:0 8px;height:30px;border-bottom:1px solid var(--line);white-space:nowrap}
+.rank-table tbody tr:last-child td{border-bottom:0}
+.rank-table .rk{width:44px;text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--t3)}
+.rank-table .nm{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis;color:var(--t1)}
+.rank-table .nm small{margin-left:6px;padding:0 5px;border-radius:3px;background:#ffd36b;color:#2b1a0d;font:600 10px/14px var(--mono);text-transform:uppercase}
+.rank-table .cc{width:56px;text-align:center;font:400 12px var(--mono);letter-spacing:1px;color:var(--t3)}
+.rank-table .sc{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--t1)}
+.rank-table th.rk,.rank-table th.sc{text-align:right}
+.rank-table th.cc{text-align:center}
+.rank-table tbody tr:nth-child(even){background:#ffffff07}
+.rank-table tr.me td{background:#ffd36b22;color:#ffd36b}
+.rank-table tr.me .nm,.rank-table tr.me .sc{color:#ffd36b}
+.rank-table tr.top1 .rk,.rank-table tr.top2 .rk,.rank-table tr.top3 .rk{font-weight:700}
+.rank-table tr.top1 .rk{color:#ffd36b}
+.rank-table tr.top2 .rk{color:#d6dbe0}
+.rank-table tr.top3 .rk{color:#d99a5b}
+.rank-table tr.gap td{height:18px;text-align:center;color:var(--t3);letter-spacing:4px}
+.rank-dlg{width:min(520px,94vw)}
+
+.top-right .test-toggle[hidden]{display:none}
