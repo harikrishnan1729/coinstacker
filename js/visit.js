@@ -124,6 +124,12 @@ function restoreRun(){
       const settings = S.settings;
       for (const key of Object.keys(S)) if (Object.hasOwn(state, key)) S[key] = state[key];
       S.settings = {...settings, ...state.settings};
+      // saves from before the tool upgrades became arrows, and before the enhancements left the store
+      for (const [key, count] of Object.entries(S.owned || {})){
+        const m = /^(\w+)_x\d$/.exec(key);
+        if (m && count) S.owned[m[1] + '_up'] = (S.owned[m[1] + '_up'] || 0) + 1;
+        if (m || ['hands', 'lucky', 'assay', 'musicbox', 'handpress', 'mill', 'line', 'night', 'vault'].includes(key)) delete S.owned[key];
+      }
       document.querySelectorAll('[data-set]').forEach(input => { input.checked = !!S.settings[input.dataset.set]; });
       renderCollection();
       for (const batch of (Array.isArray(batches) ? batches : [])){

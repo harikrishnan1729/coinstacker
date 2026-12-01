@@ -8,7 +8,8 @@ function setHTML(el, v){ if (el.__h !== v){ el.__h = v; el.innerHTML = v; } }
 function setTransform(el, v){ if (el.__tf !== v){ el.__tf = v; el.style.transform = v; } }
 function ui(full){
   const c = cps(), L = layout();
-  setText($('coinsNum'), fmt(S.coins));
+  if (TEST_MODE && !VISIT_MODE && S.coins < TEST_BALANCE) S.coins = TEST_BALANCE;   // topped up after every purchase
+  setText($('coinsNum'), TEST_MODE && !VISIT_MODE ? '∞' : fmt(S.coins));
   setText($('cpsNum'), fmtRate(c));
   setText($('stackNum'), fmt(S.stack));
   setText($('bestNum'), fmt(S.bestStack));
@@ -29,17 +30,25 @@ function ui(full){
     }
     if (t.inline){
       // the arrow on the Helper button: there once a helper is hired, lit when you can afford the next level
-      const n = own(u.id), p = price(u), maxed = n >= u.max, can = !maxed && !needsHelper(u) && S.coins >= p;
-      if (t.el.hidden !== needsHelper(u)) t.el.hidden = needsHelper(u);
+      const n = own(u.id), p = price(u), maxed = n >= u.max, short = !!u.reqs && !maxed && own(u.inline) < u.reqs[n];
+      const can = !maxed && !short && !needsHelper(u) && S.coins >= p, hide = !own(u.inline) && !n;
+      if (t.el.hidden !== hide) t.el.hidden = hide;
+      t.el.classList.toggle('waiting', short);
       t.el.classList.toggle('can', can); t.el.classList.toggle('maxed', maxed);
       t.el.classList.toggle('locked-icon', needsHelper(u));
+      // a black arrow until its first level is bought; its price stays hidden till then
+      const secret = !n && !VISIT_MODE;
+      if (t.mystery !== secret){ t.mystery = secret; t.el.classList.toggle('mystery', secret); }
       setText(t.level, n ? 'Lv ' + n : '');
-      t.el.setAttribute('aria-label', `${u.name}, level ${n} of ${u.max}. ${u.effect}. ${maxed ? 'Fully upgraded' : `Price ${fmt(p)} coins`}`);
+      t.el.setAttribute('aria-label', secret ? `Locked helper upgrade, price ${fmt(p)} coins${can ? ', you can afford it' : ''}` : `${u.name}, level ${n} of ${u.max}. ${u.effect}. ${maxed ? 'Fully upgraded' : `Price ${fmt(p)} coins`}`);
       continue;
     }
     const n = own(u.id), p = price(u), maxed = n >= u.max;
-    const show = (VISIT_MODE && n > 0) || shownInStore(u), mystery = !show && mysteryInStore(u);
-    const can = !maxed && !mystery && !needsHelper(u) && S.coins >= p;
+    // Nothing is revealed until it is bought: before that an item is a black silhouette named ??? (its price shows).
+    // It glows once you can afford it, and buying it blind reveals it. The Helper is the one exception: it starts the game.
+    const visible = !VISIT_MODE || n > 0;   // every tool is on show from the start; a visit shows only what they own
+    const show = visible, mystery = visible && !n && u.id !== 'apprentice';
+    const can = !maxed && !needsHelper(u) && S.coins >= p;
     t.el.classList.toggle('can', can); t.el.classList.toggle('maxed', maxed);
     if (t.el.hidden === (show || mystery)) t.el.hidden = !(show || mystery);
     if (t.mystery !== mystery){ t.mystery = mystery; t.el.classList.toggle('mystery', mystery); }
@@ -50,7 +59,7 @@ function ui(full){
     setHTML(t.owned, u.id === 'sticks' && n ? 'Lv ' + n : t.row ? String(n) : `${n}<small>/${u.max}</small>`);
     if (u.id === 'sticks') t.el.title = mystery ? '' : n ? 'Upgrade the existing supports' : 'Buy a pair of support sticks';
     setText(t.price, maxed ? 'Max' : p ? fmt(p) : 'Free');
-    setTransform(t.bar, `scaleX(${maxed ? 1 : (p ? Math.min(1, S.coins/p) : 1)})`);
+    setTransform(t.bar, `scaleX(${mystery ? 0 : maxed ? 1 : (p ? Math.min(1, S.coins/p) : 1)})`);
   }
   const g = ingotsFor();
   setHTML($('prestigeText'), g ? `Melt down for <b>${g} ${g === 1 ? 'ingot' : 'ingots'}</b>, +${g*INGOT_BONUS*100}% to all output for good` : `Earn ${fmt(MELT_FROM)} coins this run to melt down for ingots. You have <b>${S.ingots}</b>`);
@@ -60,11 +69,11 @@ function ui(full){
       const n = own(u.id), p = price(u);
       if (u.placeholder){ tiles[u.id].el.setAttribute('aria-label', 'Locked slot, coming soon'); continue; }
       if (u.inline) continue;
-      if (tiles[u.id].mystery){ tiles[u.id].el.setAttribute('aria-label', `Locked item, price ${fmt(p)} coins`); continue; }
+      if (tiles[u.id].mystery){ tiles[u.id].el.setAttribute('aria-label', `Locked item, price ${fmt(p)} coins${!needsHelper(u) && S.coins >= p ? ', you can afford it' : ''}`); continue; }
       tiles[u.id].el.setAttribute('aria-label', `${u.name}, ${CATS[u.cat].name}. ${u.desc}. ${effectText(u)}. Owned ${n} of ${u.max}. ${n >= u.max ? 'Fully bought' : needsHelper(u) ? `Price ${fmt(p)} coins, hire a helper first` : `Price ${fmt(p)} coins, ${S.coins >= p ? 'affordable' : `${fmt(p - S.coins)} more needed`}`}`);
     }
     const autos = UPGRADES.filter(u => u.cps && own(u.id));
-    $('crew').innerHTML = autos.length ? autos.map(u => `<li>${svg(u.icon)}<span>${u.name}</span><span class="num">${fmtRate(u.cps*own(u.id)*toolMult(u.id)*globalMult()*fairyMult())}/s</span><span class="num n">${own(u.id)}</span></li>`).join('')
+    $('crew').innerHTML = autos.length ? autos.map(u => `<li>${svg(u.icon)}<span>${u.name}</span><span class="num">${fmtRate(toolTotal(u))}/s</span><span class="num n">${own(u.id)}</span></li>`).join('')
       : '<li class="empty">No auto-stackers yet. Buy one in the store</li>';
     cv.setAttribute('aria-label', S.stack >= 1 ? `Stack of ${fmt(S.stack)} coins, about ${fmtMeters(metresOf(S.stack), 2)} metres tall, leaning ${shownLean.toFixed(1)} degrees of ${lim} allowed` : 'Empty stack');
     renderStats();

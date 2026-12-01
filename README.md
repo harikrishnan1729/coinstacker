@@ -18,28 +18,28 @@ The current normal run, upgrades, collection, and records save in this browser. 
 
 - Click the coin (or press **Space**) to add it to the stack. The balance box shows coins you can spend. The stack height box shows how tall the tower is.
 - Click too fast and the tower leans. The more clicks per second, the more it wobbles, and a taller tower wobbles more. Past the lean limit it topples and you start again from zero.
-- Hire a **Helper** first (50 coins). Helpers buy tools and enchantments for you, so everything else stays locked until you have one. A grey button means you can't buy it yet. Hover for its description.
+- Hire a **Helper** first (250 coins). Helpers buy tools for you, so everything else stays locked until you have one. A grey button means you can't buy it yet. Hover for its description.
 - Catch the **shining coin** when it turns up: a windfall, a Gold rush (×7 per second for 77 s) or a Golden touch (×77 per click for 13 s).
 - Rare coins start appearing as the stack grows. The **Collection** shows what you have found, rarest first.
 - A ruler on the left edge measures the stack in metres, with a labelled step that widens as you stack faster.
 - **Test mode** is hidden from players; open the game with `?test` on the address (e.g. `index.html?test`) to get its header button. It switches between two games. Your choice is remembered, and switching starts a new game.
-  - **On:** everything is free and the barn is short (the skylight is 820 coins up). Shining coins turn up every 30 to 60 seconds. Jump buttons take the stack to the roof (3.8 m), trees (4.7 m), birds (150 m) and space (100 km).
+  - **On:** prices are real but your balance never runs out (shown as ∞), so everything can be bought; the barn is short (the skylight is 820 coins up). Shining coins turn up every 30 to 60 seconds. Jump buttons take the stack to the roof (3.8 m), trees (4.7 m), birds (150 m) and space (100 km).
   - **Off:** the real game. The barn is 123 storeys taller, so the skylight is about 16,800 coins up. That is 45 minutes of striking at the safe pace of 4 a second with no upgrades. The skylight is still 3.5 m up (each coin is about 0.21 mm), so the trees, birds, space and rare-coin heights all scale with it.
 
 ## Economy
 
 Tuned on Cookie Clicker's numbers and checked with a pacing simulation:
 
+- **Every price is 5× the numbers below** (`PRICE_SCALE` in `js/data.js`, the one knob for how long the game takes). At 5 a perfect player reaches the skylight in about 11 minutes and buys a first hand press at about 14.
 - **Helpers** (up to 12, 0.5 coins a second each) have set prices: 50, 75, 150, 200, 500, 750, 2,000, 6,000, 15,000, 30,000, 65,000 and 140,000.
 - The **arrow** on the Helper button makes helpers place coins 50% faster per level (10 levels, 100 to 3M coins).
 - **Gloves** add 25% to the coins each click places, per pair (12 pairs, 40 to 180,000 coins: a gentler version of the helper prices).
-- **Music box** (below the gloves) builds a tune while you strike in a steady rhythm, a click every 0.12 to 0.75 s. Each note adds 2% to coins per click for every box you own, up to 10 notes, and the tune fades if you pause. Strike steadily and under 7 clicks a second to keep it going.
-- **Coin fairies** are rare and dear: each multiplies coins per second by 1.5 and makes rare coins 10% more common. They cost 7,777, then a hundred times more each (777,777, 77.8M ...). Each fairy adds a golden firefly that loops around the coin you strike.
+- **Coin fairies** are rare and dear: each multiplies coins per second by 1.5 and makes rare coins 10% more common. They cost 7,777, 80,000, 1M, 16M, 300M, 6.5B and 160B. Each fairy adds a firefly that loops around the coin you strike, changing colour as you collect more.
 - Most repeatable tools cost 16% more for each one you own. Later tools increase output and appear at larger sizes in the stack scene.
 - Early purchases stay accessible. Later haulers have longer payback times, with production upgrades between tiers. Actual timing depends on click activity, fairy and helper upgrades, and prestige.
-- Each tool past the helper has four upgrades that make it twice as fast, unlocked at 1, 5, 15 and 30 owned, priced at 8, 30, 180 and 1,200 times the tool’s base price.
-- Tools show up in the store as you get close to affording them; the next two after that show as "???" with their price, like Cookie Clicker. Each tool's next upgrade shows as "???" until you own enough of it; upgrades leave the store once bought.
-- Clicking more than 7 times in a second topples the stack outright. Steady hands (up to 3) let you click faster before the stack starts to lean.
+- Each tool past the helper has an upgrade arrow on its tile with four levels. Each level makes that tool twice as fast; they unlock at 1, 5, 15 and 30 owned and cost 8, 30, 180 and 1,200 times the tool's base price. The arrow is greyed out until you own enough.
+- Every tool is on show from the start, but nothing is revealed until you buy it (the Helper excepted): a locked tool is a dark silhouette named "???" with its price showing. It glows once you can afford it, and buying it blind reveals what it is. The Enhancements column is empty for now.
+- Clicking more than 7 times in a second topples the stack outright. The store sells tools only: the old enhancements (Steady hands, Lucky strike, Assay scale) and the music box are kept in the code for later but are not sold.
 - Every helper you hire hangs from a rope at the top of the stack scene (up to 12 on show).
 - Melting down needs 100M coins in one run (about an hour). Ingots grow with the cube root of the run's earnings and add 10% each, for good; a topple does not take them.
 

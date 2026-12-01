@@ -43,12 +43,12 @@ const svg = (name, cls='i') => name === 'palms' ? `<img class="${cls} apprentice
 
 /* ---------- content ---------- */
 const CATS = {
-  auto:  {name:'Stacking tools', color:'var(--brass)', shape:'circle', growth:1.15},
+  auto:  {name:'Stacking tools', color:'var(--brass)', shape:'circle', growth:1.16},
   mult:  {name:'Multipliers', color:'var(--steel)', shape:'square', growth:1.6},
   chance:{name:'Chance bonuses', color:'var(--pale)', shape:'diamond', growth:1.7}
 };
 /* Economy, tuned on Cookie Clicker's numbers (see README):
-   - tools cost 15% more for each one you own (helpers, gloves and fairies have set price lists), so the next one is always a little further off
+   - tools cost 16% more for each one you own (helpers, gloves and fairies have set price lists), so the next one is always a little further off
    - each tier costs roughly 13 to 19 times the one before and pays itself back about twice as slowly,
      so a new tier arrives about twice as late as the last: ~1, 2, 9, 24, 46, 90 minutes for a keen player
    - every tool has four "twice as fast" upgrades, unlocked at 1, 5, 25 and 50 owned, priced at 10, 50, 500
@@ -114,10 +114,13 @@ const ALL_UPGRADES = [
   {id:'hands', cat:'mult', name:'Steady hands', icon:'pointer', base:50, growth:1.8, max:3, effect:'+1 safe click per second and 3% less wobble, each (7 a second always topples)', desc:'A charm that sets the palms firm. Steadier hands, and they stay that way for good'},
   {id:'lucky', cat:'chance', name:'Lucky strike', icon:'zap', base:2000, growth:1.7, max:10, effect:'+2% chance of a ×10 click', desc:'Some clicks strike ten coins at once', reveal:true},
   {id:'assay', cat:'mult', name:'Assay scale', icon:'scale', base:5e4, growth:100, max:3, effect:'Each click also earns 1% of your per second', desc:'Weighs every strike against the work of your tools', reveal:true},
-  ...TOOLS.filter(([tool]) => tool !== 'apprentice').flatMap(([tool, toolName, icon, base]) => TOOL_TIERS.map(([req, m], i) => { return {
-    id: tool + '_x' + (i + 1), cat:'mult', name: TOOL_UPGRADE_NAMES[tool][i], icon, base: base * m, max:1,
-    boosts: tool, req, effect: `${TOOL_PLURALS[tool]} work twice as fast`, desc: `Unlocked by owning ${req} ${(req === 1 ? toolName : TOOL_PLURALS[tool]).toLowerCase()}`
-  }; })),
+  // Each tool's four doubling upgrades: one arrow on the tool's tile with four levels, each unlocked by owning
+  // 1, 5, 15 and 30 of that tool and priced at 8, 30, 180 and 1,200 times its base price.
+  ...TOOLS.filter(([tool]) => tool !== 'apprentice').map(([tool, toolName, icon, base]) => ({
+    id: tool + '_up', cat:'auto', name: toolName + ' upgrades', icon, base: base * TOOL_TIERS[0][1], prices: TOOL_TIERS.map(([, m]) => base * m),
+    max: TOOL_TIERS.length, reqs: TOOL_TIERS.map(([req]) => req), levelNames: TOOL_UPGRADE_NAMES[tool], inline: tool,
+    effect: `Each level makes ${TOOL_PLURALS[tool].toLowerCase()} twice as fast`, desc: `Unlocked by owning ${TOOL_TIERS.map(([r]) => r).join(', ')} ${TOOL_PLURALS[tool].toLowerCase()}`
+  })),
   // Empty slots for tools and enchantments still to come: always "???", never buyable. Fill one in by giving it
   // a real id, name, price and effect (and drop the placeholder flag).
   ...Array.from({length: 8}, (_, i) => ({id: 'slot_tool_' + (i + 1), cat:'auto', name:'Coming soon', icon:'pointer', base:0, max:1, placeholder:true, desc:'A tool still to be added'})),
@@ -129,7 +132,19 @@ const ALL_UPGRADES = [
   {id:'nerves', cat:'chance', name:'Steady nerves', icon:'shield', base:3000, max:5, effect:'+10% chance a fast click adds no lean', desc:'Some rushed clicks land clean'},
   {id:'misprint', cat:'chance', name:'Misprint', icon:'dice', base:8000, max:10, effect:'+0.5% chance per click', desc:'A rare flawed coin is worth a minute of output'}
 ];
-const STORE_IDS = ALL_UPGRADES.filter(u => !['base', 'ledger', 'mark', 'nerves', 'misprint'].includes(u.id)).map(u => u.id);
+// Every price in the store, set price lists included, times this. The one knob for how long the game takes:
+// at 5 a perfect player reaches the skylight in about 11 minutes and the first hand press in about 14.
+const PRICE_SCALE = 5;
+for (const u of ALL_UPGRADES){
+  if (u.prices) u.prices = u.prices.map(p => p * PRICE_SCALE);
+  u.base *= PRICE_SCALE;
+}
+// The store sells tools only (with their upgrade arrows). The enhancements and the music box are kept here for later.
+// Tools still waiting for their picture are not sold. Give one an icon in ICON_IMAGES (js/store.js), take it off this
+// list, and it returns to the store, upgrade arrow and all.
+const UNSOLD_TOOLS = ['handpress', 'mill', 'line', 'night', 'vault'];
+const STORE_IDS = ALL_UPGRADES.filter(u => u.cat === 'auto' && !u.placeholder && u.id !== 'musicbox' && !UNSOLD_TOOLS.includes(u.id) && !UNSOLD_TOOLS.some(t => u.id === t + '_up')).map(u => u.id);
+const STORE_TOOLS = TOOLS.map(t => t[0]).filter(id => !UNSOLD_TOOLS.includes(id));   // the tools on sale, in order
 const UPGRADES = ALL_UPGRADES.filter(u => STORE_IDS.includes(u.id));
 const U = Object.fromEntries(UPGRADES.map((u,i) => [u.id, Object.assign(u,{index:i})]));
 // Empty coin slots in the collection for coins still to be added

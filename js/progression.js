@@ -25,18 +25,20 @@ function syncToolScene(){
       const prop = document.createElement('span');
       prop.className = 'tool-prop';
       const tier = Object.keys(HAULERS).indexOf(id);
-      prop.style.setProperty('--size', tier < 0 ? '31px' : (45 + tier * 14) + 'px');
+      prop.style.setProperty('--size', tier < 0 ? (ICON_IMAGES[id] ? '46px' : '31px') : (45 + tier * 14) + 'px');
       prop.style.setProperty('--slot', index % 6);
       prop.style.setProperty('--duration', (4 + index * .41) + 's');
       prop.style.setProperty('--delay', (-index * 1.27) + 's');
       prop.dataset.side = index < 6 ? 'left' : 'right';
-      prop.innerHTML = HAULERS[id] ? haulerIcon(id) : svg(icon);
+      // the finished art where there is some, otherwise the drawn icon
+      prop.innerHTML = ICON_IMAGES[id] ? `<img src="${ICON_IMAGES[id]}" alt="" draggable="false">` : HAULERS[id] ? haulerIcon(id) : svg(icon);
+      prop.classList.toggle('art', !!ICON_IMAGES[id]);
       prop.title = name;
       toolFleet.appendChild(prop);
       fleetTools.set(id, prop);
     }
     const prop = fleetTools.get(id);
-    const advanced = UPGRADES.filter(u => u.boosts === id && own(u.id)).length;
+    const advanced = own(id + '_up');
     prop.style.setProperty('--hue', (count - 1) * 5 + advanced * 28 + 'deg');
     prop.style.setProperty('--charge', Math.min(1, count / U[id].max + advanced / 8));
     prop.classList.toggle('masterwork', count >= U[id].max);
@@ -44,11 +46,11 @@ function syncToolScene(){
 }
 
 let upgradeFlash;
-function flashUpgrade(upgrade){
+function flashUpgrade(upgrade, change){
   const effect = document.createElement('div');
   effect.className = 'scene-upgrade';
   effect.classList.toggle('masterwork', own(upgrade.id) >= upgrade.max);
-  effect.textContent = upgrade.name + (upgrade.max > 1 ? ' · Lv ' + own(upgrade.id) : ' unlocked');
+  effect.textContent = upgrade.name + (upgrade.max > 1 ? ' · Lv ' + own(upgrade.id) : ' unlocked') + (change ? ' · ' + change : '');
   upgradeFlash?.remove();
   upgradeFlash = effect;
   tabletop.appendChild(effect);

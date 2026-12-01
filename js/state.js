@@ -34,11 +34,12 @@ const Cloud = {
 /* ---------- formulas ---------- */
 const own = id => S.owned[id] || 0;
 // In test mode everything in the store is free (see TEST_MODE in data.js).
-const FREE_TEST = TEST_MODE;
+// Test mode: real prices, but a bottomless balance, so everything can be bought and every price is still shown.
+const TEST_BALANCE = 1e30;
 const growthOf = u => u.growth || CATS[u.cat].growth;
 // set price lists where given (helpers, gloves, fairies, the helper upgrade), otherwise growth per one owned
 const priceAt = (u, n) => u.prices ? u.prices[Math.min(n, u.prices.length - 1)] : Math.ceil(u.base * Math.pow(growthOf(u), n));
-const price = u => FREE_TEST ? 0 : priceAt(u, own(u.id));
+const price = u => priceAt(u, own(u.id));
 const autoCount = () => UPGRADES.filter(u => u.cps).reduce((a,u) => a + own(u.id), 0);
 const handsSteady = () => 1 - .03 * own('hands');                      // wobble from placing a coin left after steady hands
 // Helpers buy tools and enchantments for you, so nothing else can be bought until one is hired.
@@ -54,7 +55,7 @@ const INGOT_BONUS = .1;
 const globalMult = () => (1 + .05*own('ledger')) * (1 + INGOT_BONUS*S.ingots) * buffMult();
 const stackBonus = () => 1 + .06*Math.log2(1 + S.stack/10);
 // each owned "twice as fast" upgrade doubles its tool; helpers instead get 50% faster per level of their arrow upgrade
-const toolMult = id => UPGRADES.reduce((m, u) => u.boosts === id && own(u.id) ? m * 2 : m, 1) * (id === 'apprentice' ? Math.pow(HELPER_UP_STEP, own('helperup')) : 1);
+const toolMult = id => Math.pow(2, own(id + '_up')) * (id === 'apprentice' ? Math.pow(HELPER_UP_STEP, own('helperup')) : 1);
 const baseCps = () => UPGRADES.reduce((a,u) => a + (u.cps ? u.cps*own(u.id)*toolMult(u.id) : 0), 0);
 // Shining coins: a Gold rush (x7 per second for 77 s) or a Golden touch (x77 per click for 13 s)
 const buffs = {rushUntil: 0, touchUntil: 0};
@@ -63,7 +64,12 @@ const rushMult = () => performance.now() < buffs.rushUntil ? 7 : 1;
 const touchMult = () => performance.now() < buffs.touchUntil ? 77 : 1;
 // coin fairies multiply everything earned per second
 const fairyMult = () => Math.pow(FAIRY_STEP, own('fairy'));
-const cps = () => baseCps() * globalMult() * stackBonus() * rushMult() * fairyMult();
+// Everything that multiplies automatic production, in one place so the header total and each tool's figure agree.
+const cpsMult = () => globalMult() * stackBonus() * rushMult() * fairyMult();
+const cps = () => baseCps() * cpsMult();
+// One tool's output: owned x base CPS x its own upgrades (2 per upgrade bought) x the multipliers above
+const toolPer = u => u.cps * toolMult(u.id) * cpsMult();      // one of them, per second
+const toolTotal = u => toolPer(u) * own(u.id);                 // all you own, per second
 const rareBoost = () => 1 + .1 * own('fairy');   // each coin fairy: rare coins 10% more often
 const glovesMult = () => Math.pow(GLOVES_STEP, own('gloves'));   // gloves: +25% coins per click for each pair
 // music box: strikes in a steady rhythm (a note every 0.12 to 0.75 s) build a tune; stop and it fades
@@ -76,7 +82,11 @@ function musicStrike(now){
   musicNotes = gap >= MUSIC_GAP[0] && gap < MUSIC_GAP[1] ? Math.min(MUSIC_MAX_NOTES, musicNotes + 1) : gap < MUSIC_GAP[0] ? musicNotes : 0;
   musicLast = now;
 }
-const clickPower = () => musicMult() * (glovesMult() * (1 + .25*own('mark')) * globalMult() + baseCps()*globalMult()*.01*own('assay')) * stackBonus() * touchMult();
+// Click power is kept apart from automatic production: gloves, music box, mint mark and the stack bonus multiply the
+// click itself. The Assay scale is the one deliberate link, adding 1% of your tools' own rate (before fairies, the
+// stack bonus and gold rushes) and that part is not multiplied by the click bonuses.
+const assayBonus = () => baseCps() * globalMult() * .01 * own('assay');
+const clickPower = () => musicMult() * glovesMult() * (1 + .25*own('mark')) * globalMult() * stackBonus() * touchMult() + assayBonus();
 const leanLimit = () => S.settings.slow ? 16 : 12;
 const hasStackProtection = () => ['sticks', 'hands', 'base', 'nerves'].some(id => own(id) > 0);
 // Clicking faster than this many times a second topples the stack at once.

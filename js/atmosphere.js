@@ -104,7 +104,7 @@ function applyAtmosphere(force){
   // rays come from the sun by day and, faintly, from the moon at night
   const night = p.moon > .5, t = Math.max(0, Math.min(1, (hour - 5.6) / 14.4));
   const raysA = p.rays * (night ? (c.light > .25 ? 1 : 0) : (sun.up ? c.light : 0));
-  drawRays(night ? 118 : 18 + 144 * t, p.rayCol, raysA);   // moonlight comes from the moon, upper right
+  drawRays(night ? {x: 80, y: 13} : sun, p.rayCol, raysA);   // from the moon (upper right) or the sun
 }
 
 /* ---------- sun rays ---------- */
@@ -124,29 +124,40 @@ const SHAFTS = Array.from({length: 11}, (_, i) => {
   const r = k => { const x = Math.sin((i + 1) * 12.9898 * k) * 43758.5453; return x - Math.floor(x); };
   return {off: -.62 + i * .124 + (r(1) - .5) * .06, width: .016 + r(2) * .045, len: .75 + r(3) * .5, strength: .45 + r(4) * .55};
 });
-function drawRays(angDeg, col, alpha){
-  const key = [angDeg.toFixed(1), col.map(Math.round).join(), alpha.toFixed(2), W, H].join('|');
+// When the sun or moon is on screen its rays spread out from the disc itself; only a source off screen sends
+// parallel shafts in from the edge on its side.
+function drawRays(src, col, alpha){
+  const key = [src.x.toFixed(1), src.y.toFixed(1), col.map(Math.round).join(), alpha.toFixed(2), W, H].join('|');
   if (key === lastRays) return;
   lastRays = key;
   raysCtx.clearRect(0, 0, W, H);
   if (alpha < .01) return;
-  const ang = angDeg * Math.PI / 180, dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, diag = Math.hypot(W, H);
-  // where the light comes in: the top corner on the sun's side
-  const ex = W * (.5 - .62 * dx), ey = -H * .04;
+  const diag = Math.hypot(W, H), sx = W * src.x / 100, sy = H * src.y / 100;
+  const onScreen = src.x >= 0 && src.x <= 100 && src.y >= 0 && src.y <= 100;
   raysCtx.save();
   raysCtx.filter = 'blur(5px)';
   raysCtx.globalCompositeOperation = 'lighter';
-  for (const sh of SHAFTS){
-    const sx = ex + nx * sh.off * W - dx * diag * .15, sy = ey + ny * sh.off * W - dy * diag * .15;
-    const L = diag * sh.len, w0 = diag * sh.width, w1 = w0 * 1.7;
-    const tx = sx + dx * L, ty = sy + dy * L;
-    const g = raysCtx.createLinearGradient(sx, sy, tx, ty);
-    const a = alpha * sh.strength;
-    g.addColorStop(0, rgba(col, 0)); g.addColorStop(.14, rgba(col, a * .95)); g.addColorStop(.5, rgba(col, a * .45)); g.addColorStop(1, rgba(col, 0));
+  const shaft = (x0, y0, ang, len, w0, w1, a) => {
+    const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, tx = x0 + dx * len, ty = y0 + dy * len;
+    const g = raysCtx.createLinearGradient(x0, y0, tx, ty);
+    g.addColorStop(0, rgba(col, a)); g.addColorStop(.4, rgba(col, a * .4)); g.addColorStop(1, rgba(col, 0));
     raysCtx.fillStyle = g;
-    raysCtx.beginPath();
-    raysCtx.moveTo(sx - nx * w0, sy - ny * w0); raysCtx.lineTo(tx - nx * w1, ty - ny * w1);
-    raysCtx.lineTo(tx + nx * w1, ty + ny * w1); raysCtx.lineTo(sx + nx * w0, sy + ny * w0); raysCtx.fill();
+    raysCtx.beginPath(); raysCtx.moveTo(x0 - nx * w0, y0 - ny * w0); raysCtx.lineTo(tx - nx * w1, ty - ny * w1);
+    raysCtx.lineTo(tx + nx * w1, ty + ny * w1); raysCtx.lineTo(x0 + nx * w0, y0 + ny * w0); raysCtx.fill();
+  };
+  if (onScreen){
+    // in open sky the sun (or moon) just shines: a soft bloom and a faint, even starburst round the disc
+    const bloom = raysCtx.createRadialGradient(sx, sy, 0, sx, sy, diag * .16);
+    bloom.addColorStop(0, rgba(col, alpha * .55)); bloom.addColorStop(.35, rgba(col, alpha * .16)); bloom.addColorStop(1, rgba(col, 0));
+    raysCtx.fillStyle = bloom; raysCtx.fillRect(sx - diag * .16, sy - diag * .16, diag * .32, diag * .32);
+    SHAFTS.forEach((sh, i) => {
+      const ang = 2 * Math.PI * i / SHAFTS.length + .3;
+      shaft(sx, sy, ang, diag * (.07 + .05 * sh.len), diag * .002, diag * .007, alpha * .3 * sh.strength);
+    });
+  } else {
+    const ang = Math.atan2(sy < 0 ? 1 : 0, sx < 0 ? 1 : -1) || Math.PI / 2, dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
+    const ex = Math.min(W, Math.max(0, sx)), ey = Math.min(H, Math.max(0, sy));
+    for (const sh of SHAFTS) shaft(ex + nx * sh.off * W - dx * diag * .1, ey + ny * sh.off * W - dy * diag * .1, ang, diag * sh.len, diag * sh.width, diag * sh.width * 1.7, alpha * sh.strength * .95);
   }
   raysCtx.restore();
 }

@@ -1055,3 +1055,55 @@ body.reduce .tool-prop,body.reduce .scene-upgrade{animation:none}
 .window-light{mix-blend-mode:screen;opacity:0;transition:opacity 1.2s ease}
 .workshop .scene-light{transition:opacity 1.2s ease}
 @media(prefers-reduced-motion:reduce){.atmo-sky > *,.window-light{transition:none}}
+
+/* Locked items stay black until bought; one you can afford glows and can be bought blind */
+.panel.store .tile.mystery.can{opacity:1;cursor:pointer;box-shadow:0 0 0 1px #ffd36b,0 0 14px #ffd36b88}
+.panel.store .tile.mystery.can .tile-price{color:#ffd36b}
+.panel.store .tile.mystery .bar{visibility:hidden}
+.tile-up.mystery img{filter:brightness(0) opacity(.75)}
+.tile-up.mystery.can img{filter:brightness(0) drop-shadow(0 0 4px #ffd36b) drop-shadow(0 0 8px #ffd36b)}
+
+/* Locked tools: a dark, quiet tile with a shadowed silhouette, not black on light paper */
+.panel.store .tile.mystery{background:linear-gradient(180deg,#4a3527,#3b2a1e);border-color:#5e4430;
+  box-shadow:inset 0 0 14px rgba(0,0,0,.45),0 2px 0 #1d1108,0 3px 6px rgba(0,0,0,.45);filter:none;opacity:1}
+.panel.store .tile.mystery .icon{filter:brightness(0) opacity(.5)!important}
+.panel.store .tile.mystery .tile-name{color:#9c8463}
+.panel.store .tile.mystery .tile-price,.panel.store .tile.mystery .tile-price .p{color:#9c8463}
+.panel.store .tile.mystery .tile-price .c{border-color:#7d6448}
+.panel.store .tile.mystery.can{box-shadow:inset 0 0 14px rgba(0,0,0,.35),0 0 0 1px #c99a4a,0 0 10px rgba(201,154,74,.45)}
+.panel.store .tile.mystery.can .tile-price,.panel.store .tile.mystery.can .tile-price .p{color:#d9b56e}
+.panel.store .tile.mystery:hover{filter:brightness(1.08)}
+.tile-up.waiting img{filter:grayscale(1) opacity(.45)}
+
+/* Tools drawn as pictures: no hue shift (it would recolour the art); upgrades make them richer and brighter */
+.tool-prop img{width:100%;height:auto;display:block;image-rendering:pixelated;pointer-events:none}
+.tool-prop.art{color:inherit;filter:saturate(calc(1 + var(--charge,0)*.5)) brightness(calc(1 + var(--charge,0)*.12)) drop-shadow(0 2px 3px #23190ecc)}
+.tool-prop.art.masterwork{filter:saturate(1.5) drop-shadow(0 0 5px #ffe393) drop-shadow(0 0 10px #cb8336)}
+
+/* ---------- dark oak: the heading bar and every button ---------- */
+.top{background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.34)),url("../assets/img/dark-oak.png") 0 0 / 512px 256px repeat;
+  border-bottom:3px solid #120a05;box-shadow:inset 0 -1px 0 #7a5530,0 3px 8px rgba(0,0,0,.5)}
+.brand,.brand .ver{text-shadow:0 2px 0 #120a05}
+.btn:not(.primary):not(.accent),.top-right .test-pick{
+  border:1px solid #130b06;border-radius:3px;color:#f1dcae;text-shadow:0 1px 0 #120a05;
+  background:linear-gradient(180deg,rgba(255,226,170,.16),rgba(255,226,170,0) 40%,rgba(0,0,0,.22)),url("../assets/img/dark-oak.png") 40px 10px / 384px 192px repeat;
+  box-shadow:inset 0 1px 0 rgba(255,222,170,.28),inset 0 -2px 0 rgba(0,0,0,.4),inset 0 0 0 1px rgba(160,110,60,.14),0 2px 0 #0c0603,0 3px 5px rgba(0,0,0,.45)}
+.btn:not(.primary):not(.accent):hover{filter:brightness(1.28);background-color:transparent}
+.btn:not(.primary):not(.accent):active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,222,170,.18),inset 0 -1px 0 rgba(0,0,0,.4),0 1px 0 #0c0603}
+.btn:not(.primary):not(.accent)[aria-pressed="true"],.view-switch .btn[aria-pressed="true"]{
+  color:#ffe39a;border-color:#2a1a0c;
+  background:linear-gradient(180deg,rgba(255,210,120,.34),rgba(255,210,120,.08) 55%,rgba(0,0,0,.12)),url("../assets/img/dark-oak.png") 40px 10px / 384px 192px repeat;
+  box-shadow:inset 0 1px 0 rgba(255,228,170,.5),inset 0 -2px 0 rgba(0,0,0,.35),inset 0 0 12px rgba(255,200,100,.2),0 2px 0 #0c0603,0 3px 5px rgba(0,0,0,.45)}
+.btn:not(.primary):not(.accent)[disabled]{filter:saturate(.6)}
+.top-right .test-toggle[aria-pressed="true"]{color:#ffe39a}
+.test-pick select{background:#2a1a0f;color:#f1dcae;border:1px solid #130b06}
+
+/* Collection: written in gold, with a soft glow whenever a new coin is found */
+.collection-title,.collection-head h3{color:#f0c35c;text-shadow:0 2px 3px rgba(0,0,0,.65)}
+.collection-head .chev{stroke:#f0c35c}
+.collection-count{color:#d9ad4f}
+button.collection-head:hover .collection-title{color:#ffd878}
+.collection-head.fresh .collection-title,.collection-head.fresh .chev,.collection-head.fresh .collection-count{animation:goldPulse 2.6s ease-out 1}
+@keyframes goldPulse{0%{text-shadow:0 0 0 rgba(255,211,107,0)}18%{color:#ffe9a8;text-shadow:0 0 6px #ffd36b,0 0 14px #f0b84a,0 0 28px rgba(240,184,74,.7)}100%{text-shadow:0 2px 3px rgba(0,0,0,.65)}}
+body.reduce .collection-head.fresh .collection-title,body.reduce .collection-head.fresh .collection-count{animation:none}
+.collection-head.fresh{animation:none}
