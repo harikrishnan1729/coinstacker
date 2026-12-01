@@ -18,6 +18,7 @@ const HEIGHT_SCALE = 1 + BARN_STOREYS * 276 / 1740;
 
 /* ---------- icons (lucide-style, 24 grid, 1.5 stroke) ---------- */
 const ICON = {
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
   layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
   hammer:'<path d="m15 12-8.5 8.5a2.12 2.12 0 0 1-3-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91"/>',
@@ -124,7 +125,7 @@ const ALL_UPGRADES = [
   // Empty slots for tools and enchantments still to come: always "???", never buyable. Fill one in by giving it
   // a real id, name, price and effect (and drop the placeholder flag).
   ...Array.from({length: 8}, (_, i) => ({id: 'slot_tool_' + (i + 1), cat:'auto', name:'Coming soon', icon:'pointer', base:0, max:1, placeholder:true, desc:'A tool still to be added'})),
-  ...Array.from({length: 8}, (_, i) => ({id: 'slot_ench_' + (i + 1), cat:'mult', name:'Coming soon', icon:'pointer', base:0, max:1, placeholder:true, desc:'An enchantment still to be added'})),
+  ...Array.from({length: 8}, (_, i) => ({id: 'slot_ench_' + (i + 1), cat:'mult', name:'Coming soon', icon:'lock', base:0, max:1, placeholder:true, desc:'An enchantment still to be added'})),
   // kept for later, not in the store
   {id:'base', cat:'mult', name:'Wider base', icon:'base', base:300, max:10, effect:'+1 safe click per second', desc:'The stack takes one more click per second before it leans'},
   {id:'ledger', cat:'mult', name:'Ledger', icon:'book', base:500, max:20, effect:'+5% all output', desc:'Careful books add 5% to everything you earn'},
@@ -145,10 +146,8 @@ for (const u of ALL_UPGRADES){
 const UNSOLD_TOOLS = ['handpress', 'mill', 'line', 'night', 'vault'];
 const STORE_IDS = ALL_UPGRADES.filter(u => u.cat === 'auto' && !u.placeholder && u.id !== 'musicbox' && !UNSOLD_TOOLS.includes(u.id) && !UNSOLD_TOOLS.some(t => u.id === t + '_up')).map(u => u.id);
 const STORE_TOOLS = TOOLS.map(t => t[0]).filter(id => !UNSOLD_TOOLS.includes(id));   // the tools on sale, in order
-const UPGRADES = ALL_UPGRADES.filter(u => STORE_IDS.includes(u.id));
+const UPGRADES = ALL_UPGRADES.filter(u => STORE_IDS.includes(u.id) || (u.cat === 'mult' && u.placeholder));
 const U = Object.fromEntries(UPGRADES.map((u,i) => [u.id, Object.assign(u,{index:i})]));
-// Empty coin slots in the collection for coins still to be added
-const COIN_SLOTS = 16;
 const ACH = [
   {id:'ten', name:'First ten', desc:'Stack 10 coins', target:10, val:s=>s.bestStack, reward:50},
   {id:'hundred', name:'Steady tower', desc:'Stack 100 coins', target:100, val:s=>s.bestStack, reward:500},

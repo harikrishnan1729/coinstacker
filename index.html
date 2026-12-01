@@ -15,7 +15,7 @@
   <div class="top-in">
     <p class="brand">
       <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="15" rx="7" ry="2.5" fill="#8a6a2c"/><rect x="3" y="11" width="14" height="4" fill="#8a6a2c"/><ellipse cx="10" cy="11" rx="7" ry="2.5" fill="#b38a40"/><rect x="3" y="7" width="14" height="4" fill="#b38a40"/><ellipse cx="10" cy="7" rx="7" ry="2.5" fill="#d4ac5c"/></svg>
-      Coin Stacker <span class="ver">v0.1.0</span>
+      <span class="brand-title">Coin Stacker</span> <span class="ver">v0.1.0</span>
     </p>
     <div class="top-right">
       <button class="btn test-toggle" id="testModeBtn" type="button" hidden aria-pressed="false" title="Test mode: endless coins, a short barn and jump buttons. Switching starts a new game">Test mode</button>
@@ -180,6 +180,10 @@
           <div class="stack-head stack-box">
             <h2 class="label" id="stackLabel">Stack height</h2>
             <div class="stack-height"><span class="num" id="stackNum">0</span><span class="unit">coins</span></div>
+            <div class="stack-level" aria-live="polite">
+              <span id="stackLevel">Lv 1 · Tabletop</span>
+              <span id="stackNextLevel">Next · 10 cm</span>
+            </div>
             <div class="stack-sub"><span>Best <b class="num" id="bestNum">0</b></span><span>Toppled <b class="num" id="toppledNum">0</b></span></div>
           </div>
           <div class="inventory" id="inventory" role="list" aria-label="Equipped enhancements"><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div></div>
@@ -330,6 +334,7 @@
 <script src="js/data.js"></script>
 <script src="js/state.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/minted-coins.js"></script>
 <script src="js/coins.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/sprites.js"></script>

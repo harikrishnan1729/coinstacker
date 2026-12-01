@@ -3,6 +3,7 @@
 
 /* ---------- store ---------- */
 const tiles = {};
+const repeatTools = new Set(['gloves', 'sticks', 'fairy']);
 // Upgrade icons supplied as pictures; an upgrade listed here shows its icon beside the name.
 const ICON_IMAGES = {
   apprentice: 'assets/icons/apprentice.png',
@@ -38,12 +39,15 @@ function buildStore(){
       const row = true;
       b.type = 'button'; b.className = 'tile'; b.dataset.id = u.id;
       const iconSrc = ICON_IMAGES[u.id];
-      if (!u.placeholder) b.classList.add('has-icon');
-      b.innerHTML = (iconSrc ? `<img class="icon" alt="" src="${iconSrc}" draggable="false">` : u.placeholder ? '' : svg(u.icon, 'i icon')) + `<span class="tile-name">${u.name}</span>
+      b.classList.add('has-icon');
+      b.innerHTML = (iconSrc ? `<img class="icon" alt="" src="${iconSrc}" draggable="false">` : svg(u.icon, 'i icon')) + `<span class="tile-name">${u.name}</span>
         <span class="tile-side"><span class="tile-price"><span class="c" aria-hidden="true"></span><span class="p"></span></span>
         <span class="owned"></span></span>
         <span class="bar" aria-hidden="true"><i style="background:${cat.color}"></i></span>`;
-      b.addEventListener('click', () => buy(u));
+      b.addEventListener('click', () => {
+        if (repeatTools.has(u.id) && own(u.id)) showRepeatUpgrade(u);
+        else buy(u);
+      });
       b.addEventListener('mouseenter', () => showDetail(u));
       b.addEventListener('focus', () => showDetail(u));
       b.addEventListener('mouseleave', () => showDetail(null));
@@ -51,28 +55,40 @@ function buildStore(){
       tiles[u.id] = {el:b, row, owned:b.querySelector('.owned'), price:b.querySelector('.p'), bar:b.querySelector('.bar i')};
       // an upgrade that lives on this tile: a small button on its right side
       const inner = UPGRADES.find(x => x.inline === u.id);
-      if (inner){
+      const repeat = repeatTools.has(u.id);
+      if (inner || repeat){
         const wrap = document.createElement('div'); wrap.className = 'tile-wrap';
         const up = document.createElement('button');
-        up.type = 'button'; up.className = 'tile-up'; up.dataset.id = inner.id;
+        up.type = 'button'; up.className = 'tile-up'; up.dataset.id = inner ? inner.id : u.id;
         up.innerHTML = '<img alt="" src="assets/icons/helper-up.png" draggable="false"><span class="lv"></span>';
-        up.addEventListener('click', () => buy(inner));
-        up.addEventListener('mouseenter', () => showDetail(inner));
-        up.addEventListener('focus', () => showDetail(inner));
+        up.addEventListener('click', () => buy(inner || u, repeat));
+        up.addEventListener('mouseenter', () => repeat ? showRepeatUpgrade(u) : showDetail(inner));
+        up.addEventListener('focus', () => repeat ? showRepeatUpgrade(u) : showDetail(inner));
         up.addEventListener('mouseleave', () => showDetail(null));
         up.addEventListener('blur', () => showDetail(null));
         b.classList.add('has-up');
         wrap.append(b, up);
         grid.appendChild(wrap);
-        tiles[inner.id] = {el:up, inline:true, level:up.querySelector('.lv')};
+        const control = {el:up, level:up.querySelector('.lv')};
+        tiles[u.id].wrap = wrap;
+        if (inner) tiles[inner.id] = {...control, inline:true};
+        else tiles[u.id].upgrade = control;
       } else grid.appendChild(b);
     }
     grid.addEventListener('keydown', e => {
-      const list = [...grid.querySelectorAll('.tile, .tile-up')], i = list.indexOf(document.activeElement);
-      const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-      const step = {ArrowRight:1, ArrowLeft:-1, ArrowDown:cols, ArrowUp:-cols}[e.key];
-      if (i < 0 || !step) return;
-      const j = i + step; if (j >= 0 && j < list.length) { e.preventDefault(); list[j].focus(); }
+      const current = document.activeElement;
+      const rows = [...grid.children].filter(row => !row.hidden);
+      const i = rows.findIndex(row => row.contains(current));
+      if (i < 0) return;
+      const row = rows[i];
+      let target;
+      if (e.key === 'ArrowRight') target = row.querySelector('.tile-up');
+      if (e.key === 'ArrowLeft') target = row.querySelector('.tile');
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown'){
+        const next = rows[i + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (next) target = next.querySelector(current.classList.contains('tile-up') ? '.tile-up' : '.tile') || next.querySelector('.tile') || next;
+      }
+      if (target && !target.disabled) { e.preventDefault(); target.focus(); }
     });
     host.appendChild(g);
   }
@@ -96,7 +112,8 @@ function effectText(u){
   return u.effect;
 }
 function upgradeTip(u){
-  if (u.placeholder) return {name: '???', color: CATS[u.cat].color, meta: 'Coming soon', lines: [u.desc]};
+  if (u.placeholder) return {name: '???', color: CATS[u.cat].color, meta: 'Locked enchantment', lines: [u.desc]};
+  if (u.inline && !own(u.inline)) return {name: '???', color: CATS[u.cat].color, meta: 'Locked upgrade', lines: ['Buy this tool first']};
   if (isMystery(u)) return {name: '???', color: CATS[u.cat].color, meta: 'Locked',
     lines: [u.inline === 'apprentice' ? 'Something for your helpers' : u.inline ? `An upgrade for this tool. Needs ${u.reqs[0]} owned` : 'Something new for your stack',
       `Price ${fmt(price(u))}`,
@@ -118,6 +135,14 @@ function showDetail(u){
   if (tiles[u.id]) placeTip(tiles[u.id].el, upgradeTip(u), 'u' + u.id);
 }
 // What the store shows. Tools appear as you get close to affording them (Cookie Clicker style), the first two
+function showRepeatUpgrade(u){
+  detailId = null;
+  const n = own(u.id);
+  const tip = upgradeTip(u);
+  tip.meta = `Upgrade · level ${Math.max(0, n - 1)} of ${u.max - 1}`;
+  if (!n) tip.lines = ['Buy this tool first'];
+  placeTip(tiles[u.id].upgrade.el, tip, 'u' + u.id);
+}
 // from the start; a tool's upgrades appear once you own enough of that tool, and leave the store once bought.
 function shownInStore(u){
   const n = own(u.id);
@@ -142,23 +167,27 @@ function mysteryInStore(u){
 const isMystery = u => tiles[u.id] && tiles[u.id].mystery;
 // the furthest tool tier owned so far this run
 const toolsReached = () => STORE_TOOLS.reduce((m, id, i) => own(id) ? i : m, -1);
-function buy(u){
-  if (VISIT_MODE) return;
+function buy(u, upgrade = false){
+  if (VISIT_MODE || u.placeholder) return;
   if (TEST_MODE) S.coins = Math.max(S.coins, TEST_BALANCE);   // test mode: the balance never runs out
   const p = price(u), n = own(u.id);
   if (n >= u.max) return;
   const short = u.reqs && own(u.inline) < u.reqs[n];   // a tool upgrade waits until you own enough of the tool
-  if (needsHelper(u) || short || S.coins < p) { clink(320, .06, 2.1, .08); showDetail(u); return; }   // locked items can be bought blind
+  const showPurchaseDetail = () => upgrade ? showRepeatUpgrade(u) : showDetail(u);
+  if (needsHelper(u) || short || (u.inline && !own(u.inline)) || (repeatTools.has(u.id) && upgrade !== (n > 0)) || S.coins < p) {
+    clink(320, .06, 2.1, .08); showPurchaseDetail(); return;
+  }
   const cpsBefore = cps(), clickBefore = clickPower();
   S.coins -= p; S.owned[u.id] = n + 1;
   const ratio = {auto:2.76, mult:2.4, chance:3.2}[u.cat];
   clink(520 + u.index*70, .16, ratio, .22);
   setTimeout(() => clink((520 + u.index*70)*1.5, .1, ratio, .18), 70);
-  const t = tiles[u.id].el; t.classList.remove('bought'); void t.offsetWidth; t.classList.add('bought');
+  const t = upgrade ? tiles[u.id].upgrade.el : tiles[u.id].el;
+  t.classList.remove('bought'); void t.offsetWidth; t.classList.add('bought');
   // say what the purchase changed: production per second and the payout per click
   const cpsAfter = cps(), clickAfter = clickPower();
   const changes = [cpsAfter !== cpsBefore ? `production ${fmtRate(cpsBefore)} to ${fmtRate(cpsAfter)} per second` : '', clickAfter !== clickBefore ? `click ${fmt(clickBefore)} to ${fmt(clickAfter)}` : ''].filter(Boolean).join(', ');
   announce((u.id === 'sticks' && n ? 'Support sticks upgraded to level ' + (n + 1) : `Bought ${u.name}. You own ${n+1}`) + (changes ? '. Now ' + changes : ''));
   flashUpgrade(u, changes);
-  ui(true); showDetail(u);
+  ui(true); showPurchaseDetail();
 }

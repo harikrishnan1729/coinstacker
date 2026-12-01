@@ -107,7 +107,10 @@ if (VISIT_MODE){
     renderCollection();
     positionCamera(stackCameraTarget());
     ui(true);
-    for (const tile of Object.values(tiles)) tile.el.disabled = true;
+    for (const tile of Object.values(tiles)){
+      tile.el.disabled = true;
+      if (tile.upgrade) tile.upgrade.el.disabled = true;
+    }
     window.removeEventListener('message', receiveStack);
     window.parent.postMessage('stack-ready', location.origin);
   };
@@ -128,7 +131,7 @@ function restoreRun(){
       for (const [key, count] of Object.entries(S.owned || {})){
         const m = /^(\w+)_x\d$/.exec(key);
         if (m && count) S.owned[m[1] + '_up'] = (S.owned[m[1] + '_up'] || 0) + 1;
-        if (m || ['hands', 'lucky', 'assay', 'musicbox', 'handpress', 'mill', 'line', 'night', 'vault'].includes(key)) delete S.owned[key];
+        if (m || !Object.hasOwn(U, key) || U[key].placeholder) delete S.owned[key];
       }
       document.querySelectorAll('[data-set]').forEach(input => { input.checked = !!S.settings[input.dataset.set]; });
       renderCollection();

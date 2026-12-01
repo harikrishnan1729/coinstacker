@@ -13,9 +13,12 @@ const WORLD_COINS = [
   {name:'Japanese yen', value:'¥5', rim:GOLD, hole:true},
   {name:'India · Asian Games', value:'Delhi 1982', rim:SILVER, unlock:250},
   {name:'US Revolutionary War quarter', value:'25¢', rim:SILVER, unlock:740},
-  {name:'Sacagawea dollar', value:'$1', rim:GOLD, unlock:950}
+  {name:'Sacagawea dollar', value:'$1', rim:GOLD, unlock:950},
+  // Append new designs so old collection entries, saves and leaderboard snapshots keep their coin IDs.
+  ...mintedCoins(COPPER, SILVER, GOLD)
 ];
-const ordinaryCount = WORLD_COINS.findIndex(coin => coin.unlock);
+const commonCoinIds = [], rareCoinIds = [];
+WORLD_COINS.forEach((coin, i) => (coin.unlock ? rareCoinIds : commonCoinIds).push(i));
 // Photographic face textures, cropped and resized for the game.
  // Penny: US Mint, https://commons.wikimedia.org/wiki/File:United_States_penny,_reverse.jpg
  // Quarter: Arun Kumar Singh (AKS.9955), https://commons.wikimedia.org/wiki/File:United_States_Quarter.jpg
@@ -31,7 +34,7 @@ const coinPhotos = faceSources.map(url => {
   face.src = url;
   return face;
 });
-const coinFaces = Array(coinPhotos.length).fill(null);
+const coinFaces = WORLD_COINS.map((coin, i) => coin.engraving ? mintCoinFace(coin, i) : null);
 
 // Flatten the metal into broad tones and ink the recessed edges of the engraving.
 function illustratedFace(photo){
@@ -81,12 +84,14 @@ function rollCoin(previous = -1){
 const unlockAt = coin => Math.round((coin.unlock || 0) * HEIGHT_SCALE);
 function chooseAtHeight(height, previous, chance, choice){
   height /= HEIGHT_SCALE;
-  const pool = WORLD_COINS.map((coin,i)=>i).filter(i=>i!==previous && WORLD_COINS[i].unlock<=height);
   const probability = Math.min(.95, Math.min(.18, .025 + (height-250)*.00012) * rareBoost());
-  if(pool.length && chance<probability) return pool[Math.floor(choice*pool.length)];
-  const skip = previous>=0 && previous<ordinaryCount;
-  const pick = Math.floor(choice*(ordinaryCount-Number(skip)));
-  return skip && pick>=previous ? pick+1 : pick;
+  if (chance < probability){
+    const pool = rareCoinIds.filter(i => i !== previous && WORLD_COINS[i].unlock <= height);
+    if (pool.length) return pool[Math.floor(choice * pool.length)];
+  }
+  const skip = commonCoinIds.indexOf(previous);
+  const pick = Math.floor(choice * (commonCoinIds.length - Number(skip >= 0)));
+  return commonCoinIds[skip >= 0 && pick >= skip ? pick + 1 : pick];
 }
 function showStrikeCoin(index){
   currentCoin = index;

@@ -33,7 +33,7 @@ let tipAnchor = null;
 function tipText(index){
   const coin = WORLD_COINS[index], n = S.collection[index] || 0, tier = coinTier(coin);
   if (!n) return {name: 'Not found yet', meta: coin.unlock ? `${tier} · appears from ${fmt(unlockAt(coin))} coins` : tier, desc: 'Keep striking coins to find it.', tier};
-  return {name: coin.name, meta: `${coin.value} · ${tier} · found ×${n}`, desc: COIN_BLURBS[index] || '', tier};
+  return {name: coin.name, meta: `${coin.value} · ${tier} · found ×${n}`, desc: coin.description || COIN_BLURBS[index] || '', tier};
 }
 // One hover card serves the collection coins and the upgrade tiles: name, a meta line, then short lines of text.
 function placeTip(anchor, t, key){
@@ -86,17 +86,6 @@ function buildCollection(){
     btn.addEventListener('blur', () => hideTip(index));
     drawCollectionFace(index);
   }
-  // empty hollows for coins still to be added
-  for (let i = 0; i < COIN_SLOTS; i++){
-    const li = document.createElement('li');
-    li.className = 'cc slot';
-    li.innerHTML = '<button class="cc-btn" type="button" aria-label="Empty slot, a coin still to be added"><span class="cc-hollow" aria-hidden="true"></span></button>';
-    const btn = li.querySelector('button'), key = 'slot' + i;
-    const tip = () => placeTip(btn, {name: '???', meta: 'Coming soon', lines: ['A coin still to be added'], color: '#9aa8c0'}, key);
-    btn.addEventListener('pointerenter', tip); btn.addEventListener('focus', tip);
-    btn.addEventListener('pointerleave', () => hideTipKey(key)); btn.addEventListener('blur', () => hideTipKey(key));
-    list.appendChild(li);
-  }
   list.addEventListener('scroll', () => hideTip());
   $('collectionTotal').textContent = WORLD_COINS.length;
   renderCollection();
@@ -109,7 +98,7 @@ function renderCollection(){
     row.li.classList.toggle('found', n > 0);
     row.count.textContent = n ? '×' + n : '';
     row.count.hidden = !n;
-    row.btn.setAttribute('aria-label', n ? `${coin.name}, ${coin.value}, ${tier}, found ${n} ${n === 1 ? 'time' : 'times'}. ${COIN_BLURBS[index] || ''}`
+    row.btn.setAttribute('aria-label', n ? `${coin.name}, ${coin.value}, ${tier}, found ${n} ${n === 1 ? 'time' : 'times'}. ${coin.description || COIN_BLURBS[index] || ''}`
       : `${tier} coin, not found yet${coin.unlock ? `, appears from ${fmt(unlockAt(coin))} coins` : ''}`);
     if (tipFor === 'c' + index) showTip(index);
   }

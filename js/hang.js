@@ -4,8 +4,16 @@
 const helperPortrait = new Image();
 const helperArt = new Map();
 let helperLook = -1;
-helperPortrait.addEventListener('load', () => { helperLook = -1; });
+helperPortrait.addEventListener('load', () => {
+  helperLook = -1;
+  syncHangingHelpers();
+});
 helperPortrait.src = 'assets/img/helper-hanging.png';
+// Cloth colors for levels 1–10. Cream highlights and other neutrals stay intact.
+const HELPER_CLOTH = [
+  [27, 139, 145], [42, 139, 78], [123, 145, 48], [180, 110, 38], [168, 61, 48],
+  [148, 59, 115], [106, 68, 159], [62, 107, 188], [37, 154, 170], [194, 138, 45]
+];
 
 function upgradedHelperArt(level){
   if (!level || !helperPortrait.naturalWidth) return helperPortrait.src;
@@ -18,12 +26,16 @@ function upgradedHelperArt(level){
   try {
     const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const pixels = frame.data;
-    const trim = [[0,0,0],[-9,10,-2],[-15,19,3],[-6,24,10],[8,14,22],[23,8,13],[39,4,15],[51,9,-1],[55,25,-17],[51,42,-37],[48,53,-28]][level];
+    const cloth = HELPER_CLOTH[level - 1];
     for (let i = 0; i < pixels.length; i += 4){
       const blue = pixels[i+2], red = pixels[i], green = pixels[i+1];
       if (pixels[i+3] < 12 || blue < red * 1.27 || blue < green * 1.18) continue;
-      const weight = Math.min(1, (blue - Math.max(red,green)) / 66);
-      for (let channel = 0; channel < 3; channel++) pixels[i+channel] += trim[channel] * weight;
+      const weight = Math.min(1, (blue - Math.max(red,green)) / 27);
+      const shade = (red * .2 + green * .5 + blue * .3) / 87;
+      for (let channel = 0; channel < 3; channel++){
+        const tinted = Math.min(255, cloth[channel] * shade);
+        pixels[i+channel] += (tinted - pixels[i+channel]) * weight;
+      }
     }
     ctx.putImageData(frame, 0, 0);
     const url = canvas.toDataURL();
