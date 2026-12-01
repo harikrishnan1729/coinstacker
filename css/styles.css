@@ -1139,3 +1139,53 @@ body.reduce .collection-head.fresh .collection-title,body.reduce .collection-hea
 }
 .stack-level{display:grid;gap:1px;margin:4px 0 2px;font:400 11px/1.15 var(--mono);color:#ffe2a4}
 #stackNextLevel{font-size:10px;color:#d9ba85}
+
+/* Tools in the stack scene: one neat column on the right, every one the same size */
+.tool-prop{width:min(54px,18%);left:auto;right:clamp(4px,3%,16px);top:calc(3% + var(--slot,0)*11.5%)}
+.tool-prop[data-side="right"]{right:clamp(4px,3%,16px)}
+@keyframes tool-drift{from{translate:0 -2px}to{translate:0 2px}}
+
+/* The strike coin sits a little higher, with its level written underneath */
+.mint .coin-wrap{position:relative;top:-6%}
+.strike-level{display:block;margin-top:2px;font:500 11px/14px var(--mono);letter-spacing:2px;text-transform:uppercase;color:#f0c35c;text-shadow:0 1px 0 #24150f,0 0 8px rgba(240,195,92,.35);pointer-events:none;white-space:nowrap}
+/* Altitude milestone: a banner that rises across the stack scene */
+.milestone{position:absolute;z-index:7;pointer-events:none;left:50%;top:16%;translate:-50% 0;max-width:86%;padding:9px 16px;text-align:center;
+  background:linear-gradient(180deg,rgba(60,38,20,.94),rgba(33,22,13,.94));border:1px solid #cf9f52;border-radius:3px;box-shadow:0 3px 0 #120a05,0 0 18px rgba(240,195,92,.35);
+  font:400 17px/20px var(--display);color:#ffe39a;text-shadow:0 2px 0 #120a05;animation:milestone-in 5.6s ease-out both}
+@keyframes milestone-in{0%{opacity:0;transform:translateY(14px) scale(.96)}7%{opacity:1;transform:none}86%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+body.reduce .milestone{animation:none}
+
+.rank-table .lv{width:1%;white-space:nowrap;text-align:left;font-size:12px;color:var(--t2)}
+.rank-table .lv b{font:600 12px var(--mono);font-variant-numeric:tabular-nums;color:#f0c35c;margin-right:4px}
+.rank-table .lv .none{color:var(--t3)}
+.rank-table tr.me .lv,.rank-table tr.me .lv b{color:#ffd36b}
+
+/* Bigger, easier to read: the level under the strike coin and the altitude banners */
+.strike-level{margin-top:5px;font:600 17px/22px var(--mono);letter-spacing:2.5px;color:#ffd978;
+  text-shadow:0 2px 0 #1a0f07,0 0 2px #1a0f07,0 0 12px rgba(255,200,90,.55)}
+.mint .strike-label{font-size:18px;line-height:22px}
+.milestone{padding:14px 24px;max-width:92%;border-width:2px;font:400 26px/30px var(--display);letter-spacing:.5px;
+  color:#fff0b8;text-shadow:0 2px 0 #120a05,0 0 14px rgba(255,205,100,.55);box-shadow:0 4px 0 #120a05,0 0 24px rgba(240,195,92,.5)}
+@media(max-width:600px){.milestone{font-size:22px;line-height:26px;padding:12px 16px}.strike-level{font-size:15px}}
+
+/* Much bigger: the level under the coin (two lines) and the altitude banner, which now sits at the foot of the stack window */
+.strike-level{margin-top:6px;white-space:normal;text-align:center;letter-spacing:0;text-transform:none}
+.strike-level b{display:block;font:400 38px/40px var(--display);letter-spacing:2px;text-transform:uppercase;color:#ffd978;text-shadow:0 3px 0 #1a0f07,0 0 3px #1a0f07,0 0 16px rgba(255,200,90,.6)}
+.strike-level i{display:block;font:600 26px/30px var(--mono);font-style:normal;letter-spacing:3px;text-transform:uppercase;color:#fff0b8;text-shadow:0 2px 0 #1a0f07,0 0 3px #1a0f07,0 0 12px rgba(255,200,90,.5)}
+.milestone{top:auto;bottom:14%;left:50%;width:max-content;max-width:94%;padding:16px 22px;font:400 38px/42px var(--display);letter-spacing:.5px}
+@media(max-width:600px){.strike-level b{font-size:32px;line-height:34px}.strike-level i{font-size:22px;line-height:26px}.milestone{font-size:30px;line-height:34px;padding:12px 16px}}
+
+/* The level under the coin uses the page's own font; the altitude banner is a little see-through */
+.strike-level,.strike-level b,.strike-level i{font-family:Pixelta,"Stack Arcade Counter",ui-monospace,monospace;font-weight:400;font-style:normal}
+@keyframes milestone-in{0%{opacity:0;transform:translateY(14px) scale(.96)}7%{opacity:.82;transform:none}86%{opacity:.82}100%{opacity:0;transform:translateY(-10px)}}
+
+/* Title fonts: the one the level used to be written in */
+.brand,#storeLabel,.collection-title{font-family:var(--display)!important}
+
+/* Altitude message: no glow, and a more see-through box */
+.milestone{background:linear-gradient(180deg,rgba(60,38,20,.68),rgba(33,22,13,.68));
+  box-shadow:0 3px 0 rgba(18,10,5,.6);text-shadow:0 2px 0 #120a05}
+
+/* Fonts: "Coin Stacker" in the Collection's italic lettering; "Upgrades" back to how it was */
+.brand{font-style:italic;font-size:26px;letter-spacing:.5px}
+#storeLabel{font-family:"Local Pixelitta","Stack Arcade Display",monospace!important;font-style:normal}

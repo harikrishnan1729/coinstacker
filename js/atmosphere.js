@@ -35,10 +35,10 @@ const sceneLightEl = tabletop.querySelector('.scene-light');
 /* ---------- the four looks, blended by the hour ---------- */
 // out / inn / stk: [brightness, saturation, warmth] for the trees, the barn and the coins
 const LOOKS = {
-  day:   {sky:[0, 0, 0], stars:0,   moon:0, sun:1, sunCol:[255, 246, 222], rays:.75, rayCol:[255, 238, 190], out:[1, 1, 0],       inn:[1, 1, 0],      stk:[1, 1, 0],      beam:.42, beamCol:[255, 226, 166], scene:1},
-  dawn:  {sky:[1, 0, 0], stars:.1,  moon:0, sun:1, sunCol:[255, 196, 150], rays:.65, rayCol:[255, 176, 126], out:[.8, .9, .24],    inn:[.82, .94, .16], stk:[.88, .95, .18], beam:.4,  beamCol:[255, 172, 118], scene:.8},
-  dusk:  {sky:[0, 1, 0], stars:.18, moon:0, sun:1, sunCol:[255, 156, 86],  rays:.7,  rayCol:[255, 138, 68],  out:[.68, 1.05, .34], inn:[.74, .95, .28], stk:[.8, 1, .3],     beam:.45, beamCol:[255, 134, 62],  scene:.7},
-  night: {sky:[0, 0, 1], stars:1,   moon:1, sun:0, sunCol:[255, 200, 150], rays:.2,  rayCol:[168, 192, 255], out:[.32, .55, 0],    inn:[.44, .6, 0],    stk:[.55, .7, 0],    beam:.26, beamCol:[150, 178, 255], scene:.3}
+  day:   {sky:[0, 0, 0], stars:0,   moon:0, sun:1, sunCol:[255, 246, 222], rays:.75, rayCol:[255, 238, 190], out:[1, 1, 0],       inn:[1, 1, 0],      stk:[1.02, 1.1, 0],      glow:0, beam:.42, beamCol:[255, 226, 166], scene:1},
+  dawn:  {sky:[1, 0, 0], stars:.1,  moon:0, sun:1, sunCol:[255, 196, 150], rays:.65, rayCol:[255, 176, 126], out:[.8, .9, .24],    inn:[.82, .94, .16], stk:[.98, 1.12, .06], glow:0, beam:.4,  beamCol:[255, 172, 118], scene:.8},
+  dusk:  {sky:[0, 1, 0], stars:.18, moon:0, sun:1, sunCol:[255, 156, 86],  rays:.7,  rayCol:[255, 138, 68],  out:[.68, 1.05, .34], inn:[.74, .95, .28], stk:[1, 1.15, .08],     glow:0, beam:.45, beamCol:[255, 134, 62],  scene:.7},
+  night: {sky:[0, 0, 1], stars:1,   moon:1, sun:0, sunCol:[255, 200, 150], rays:.2,  rayCol:[168, 192, 255], out:[.32, .55, 0],    inn:[.44, .6, 0],    stk:[1.01, 1.17, .04],    glow:0, beam:.26, beamCol:[150, 178, 255], scene:.3}
 };
 const HOURS = [[0, 'night'], [4.8, 'night'], [6.2, 'dawn'], [7.6, 'day'], [17, 'day'], [18.4, 'dusk'], [19.6, 'night'], [24, 'night']];
 const lerp = (a, b, f) => Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * f) : a + (b - a) * f;
@@ -68,7 +68,9 @@ const CLIMATES = {
 };
 
 /* ---------- state ---------- */
-let atmoMode = 'clock', climateKey = 'clear', lastHour = -1, lastRays = '', W = 0, H = 0;
+let atmoMode = 'clock', climateKey = 'clear', lastHour = -1, lastAir = -1, lastRays = '', W = 0, H = 0;
+// 1 in the air we breathe, fading to 0 by the time the sky goes dark: weather and the day or night sky end where space begins
+const airAt = () => { const m = typeof metresOf === 'function' ? metresOf(S.stack) : 0, t = Math.max(0, Math.min(1, (m - SKY_CLOUDS_TOP_M) / (SKY_DARK_FROM_M - SKY_CLOUDS_TOP_M))); return 1 - t * t * (3 - 2 * t); };
 const filterOf = ([b, s, w]) => Math.abs(b - 1) < .005 && Math.abs(s - 1) < .005 && w < .005 ? 'none'
   : `brightness(${b.toFixed(3)}) saturate(${s.toFixed(3)}) sepia(${w.toFixed(3)})`;
 function setFilter(els, f){ for (const el of els) if (el && el.__atmo !== f){ el.__atmo = f; el.style.filter = f === 'none' ? '' : f; } }
@@ -81,29 +83,30 @@ function hourNow(){
 }
 
 function applyAtmosphere(force){
-  const hour = hourNow();
-  if (!force && Math.abs(hour - lastHour) < .02) return;
-  lastHour = hour;
+  const hour = hourNow(), air = airAt();
+  if (!force && Math.abs(hour - lastHour) < .02 && Math.abs(air - lastAir) < .01) return;
+  lastHour = hour; lastAir = air;
   const p = lookAt(hour), c = CLIMATES[climateKey], sun = sunAt(hour);
-  skyDawn.style.opacity = p.sky[0]; skyDusk.style.opacity = p.sky[1]; skyNight.style.opacity = p.sky[2];
-  skyStars.style.opacity = p.stars * (c.light > .25 ? 1 : .15);
-  skyMoon.style.opacity = p.moon * (c.light > .25 ? 1 : .25);
-  const sunA = sun.up ? p.sun * Math.max(.12, c.light) : 0;
+  skyDawn.style.opacity = p.sky[0] * air; skyDusk.style.opacity = p.sky[1] * air; skyNight.style.opacity = p.sky[2] * air;
+  skyStars.style.opacity = p.stars * (c.light > .25 ? 1 : .15) * air;
+  skyMoon.style.opacity = p.moon * (c.light > .25 ? 1 : .25) * air;
+  const sunA = (sun.up ? p.sun * Math.max(.12, c.light) : 0) * air;
   skySun.style.opacity = sunA;
   skySun.style.left = sun.x + '%'; skySun.style.top = sun.y + '%';
   skySun.style.setProperty('--sun', rgba(p.sunCol, 1)); skySun.style.setProperty('--sun-soft', rgba(p.sunCol, .5)); skySun.style.setProperty('--sun-haze', rgba(p.sunCol, .16));
   setFilter(OUT_ELS, filterOf([p.out[0] * c.out[0], p.out[1] * c.out[1], Math.min(1, p.out[2] + c.out[2])]));
   setFilter(IN_ELS, filterOf(p.inn));
+  // the coins get only a slight lift in brightness in the dark, so they can be seen; they give off no light
   setFilter(STACK_ELS, filterOf(p.stk));
   if (sceneLightEl) sceneLightEl.style.opacity = p.scene;
   if (windowLight){
     windowLight.style.setProperty('--beam', rgba(p.beamCol, 1));
     windowLight.style.opacity = (p.beam * (p.moon > .5 ? 1 : Math.max(.1, c.light))).toFixed(3);
   }
-  climateTint.style.background = c.tint;
+  climateTint.style.background = c.tint; climateTint.style.opacity = air; weatherCanvas.style.opacity = air; atmoAir = air;
   // rays come from the sun by day and, faintly, from the moon at night
   const night = p.moon > .5, t = Math.max(0, Math.min(1, (hour - 5.6) / 14.4));
-  const raysA = p.rays * (night ? (c.light > .25 ? 1 : 0) : (sun.up ? c.light : 0));
+  const raysA = p.rays * (night ? (c.light > .25 ? 1 : 0) : (sun.up ? c.light : 0)) * air;
   drawRays(night ? {x: 80, y: 13} : sun, p.rayCol, raysA);   // from the moon (upper right) or the sun
 }
 
@@ -163,7 +166,7 @@ function drawRays(src, col, alpha){
 }
 
 /* ---------- falling weather ---------- */
-let particles = [], weatherRaf = 0, lastFrame = 0, nextBolt = 0, boltAt = -1e9;
+let atmoAir = 1, particles = [], weatherRaf = 0, lastFrame = 0, nextBolt = 0, boltAt = -1e9;
 function spawn(kind, scatter){
   const x = Math.random() * W, y = scatter ? Math.random() * H : -10;
   if (kind === 'rain') return {x, y, v: 520 + Math.random() * 300, len: 10 + Math.random() * 12, a: .25 + Math.random() * .3};
@@ -185,7 +188,7 @@ function weatherFrame(now){
   const c = CLIMATES[climateKey], kind = c.drops, still = S.settings.reduce;   // reduced motion: no falling weather or lightning
   const dt = Math.min(.05, (now - lastFrame) / 1000 || .016); lastFrame = now;
   weatherCtx.clearRect(0, 0, W, H);
-  if (kind && !still){
+  if (kind && !still && atmoAir > .02){
     for (const p of particles){
       if (kind === 'rain'){
         p.y += p.v * dt; p.x -= p.v * .18 * dt;
@@ -208,10 +211,10 @@ function weatherFrame(now){
       }
     }
   }
-  if (c.lightning && !still){
+  if (c.lightning && !still && atmoAir > .02){
     if (now > nextBolt){ boltAt = now; nextBolt = now + 2500 + Math.random() * 6000; }
     const age = now - boltAt;   // two quick flashes, then it fades
-    flashLayer.style.opacity = age < 90 ? .75 : age < 150 ? .1 : age < 240 ? .55 : age < 600 ? Math.max(0, .55 - (age - 240) / 650) : 0;
+    flashLayer.style.opacity = atmoAir * (age < 90 ? .75 : age < 150 ? .1 : age < 240 ? .55 : age < 600 ? Math.max(0, .55 - (age - 240) / 650) : 0);
   } else flashLayer.style.opacity = 0;
   if (kind || c.lightning) weatherRaf = requestAnimationFrame(weatherFrame);
 }

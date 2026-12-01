@@ -91,6 +91,11 @@ const leanLimit = () => S.settings.slow ? 16 : 12;
 const hasStackProtection = () => ['sticks', 'hands', 'base', 'nerves'].some(id => own(id) > 0);
 // Clicking faster than this many times a second topples the stack at once.
 const TOPPLE_CLICK_RATE = 7;
+// How close the stack is to falling, 0 to 1: the lean, or how fast you are clicking, whichever is nearer its limit.
+// It reaches 1 on the click before the stack goes (the 8th click in a second, or the lean passing its limit).
+const clicksInLastSecond = () => { const now = performance.now(); return clickTimes.reduce((n, t) => n + (now - t < 1000), 0); };
+// Clicking at the safe pace adds nothing; the meter fills as you click faster, and is full at 7 a second.
+const toppleRisk = () => Math.min(1, Math.max(lean / leanLimit(), (clicksInLastSecond() - safeRate()) / Math.max(1, TOPPLE_CLICK_RATE - safeRate())));
 const safeRate = () => 4 + own('base') + own('hands') + (S.settings.slow ? 3 : 0);
 /* Ranking rating. How much you have earned counts, and so does how quickly you got it.
      rating = 100 * log10(1 + coins)                       size of the fortune

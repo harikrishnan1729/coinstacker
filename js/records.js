@@ -41,13 +41,20 @@ $('achNext').addEventListener('click', () => changeAchievementPage(1));
 /* The ranking as a table: rank, player, country, score. Numbers use a tabular font so the columns line up. */
 const esc = t => String(t).replace(/[<>&"]/g, '');
 const LB_HEAD = {rating:'Rating', stack:'Highest stack', coins:'Coins earned'};
+// a player's level comes from their highest stack (or, for older entries, the stack they last published)
+function levelCell(r){
+  const coins = r.highest ?? r.snapshot?.stack;
+  if (!Number.isFinite(coins)) return '<span class="none">–</span>';
+  const {level, name} = altitudeLevelFor(coins);
+  return `<b>${level}</b> <span>${esc(name)}</span>`;
+}
 function rankTable(remote, kind){
   const fmtV = v => kind === 'rating' ? Math.round(v).toLocaleString('en-US') : fmt(v);
-  const row = (r, index) => `<tr class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(r.name)}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
+  const row = (r, index) => `<tr class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(r.name)}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="lv">${levelCell(r)}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
   const top = remote.top || [];
-  const out = remote.you && !top.some(r => r.me) ? `<tr class="gap"><td colspan="5">&middot;&middot;&middot;</td></tr>` + row(remote.you, -1) : '';
+  const out = remote.you && !top.some(r => r.me) ? `<tr class="gap"><td colspan="6">&middot;&middot;&middot;</td></tr>` + row(remote.you, -1) : '';
   const count = remote.total ? `<p class="rank-you">${remote.you ? `You are ranked <b>#${remote.you.rank.toLocaleString('en-US')}</b> of ` : ''}${(remote.total).toLocaleString('en-US')} ${remote.total === 1 ? 'player' : 'players'} worldwide</p>` : '';
-  return count + `<div class="rank-wrap"><table class="rank-table"><thead><tr><th class="rk">#</th><th>Player</th><th class="cc">Country</th><th class="sc">${LB_HEAD[kind]}</th><th scope="col">Stack</th></tr></thead><tbody>${top.map(row).join('') + out}</tbody></table></div>`;
+  return count + `<div class="rank-wrap"><table class="rank-table"><thead><tr><th class="rk">#</th><th>Player</th><th class="cc">Country</th><th class="lv">Level</th><th class="sc">${LB_HEAD[kind]}</th><th scope="col">Stack</th></tr></thead><tbody>${top.map(row).join('') + out}</tbody></table></div>`;
 }
 let lbKind = 'rating', lbScope = 'global';
 document.querySelectorAll('[data-kind],[data-scope]').forEach(b => b.addEventListener('click', () => {

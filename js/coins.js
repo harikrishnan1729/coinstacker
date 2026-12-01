@@ -17,8 +17,10 @@ const WORLD_COINS = [
   // Append new designs so old collection entries, saves and leaderboard snapshots keep their coin IDs.
   ...mintedCoins(COPPER, SILVER, GOLD)
 ];
+// Retired coins never turn up and are not in the collection. They keep their numbers so old saves still make sense.
+const RETIRED_COINS = new Set([10, 13, 15, 17]);   // Swiss franc, Norwegian krone, Mexican peso, South Korean crane
 const commonCoinIds = [], rareCoinIds = [];
-WORLD_COINS.forEach((coin, i) => (coin.unlock ? rareCoinIds : commonCoinIds).push(i));
+WORLD_COINS.forEach((coin, i) => { if (!RETIRED_COINS.has(i)) (coin.unlock ? rareCoinIds : commonCoinIds).push(i); });
 // Photographic face textures, cropped and resized for the game.
  // Penny: US Mint, https://commons.wikimedia.org/wiki/File:United_States_penny,_reverse.jpg
  // Quarter: Arun Kumar Singh (AKS.9955), https://commons.wikimedia.org/wiki/File:United_States_Quarter.jpg

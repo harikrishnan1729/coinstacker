@@ -21,6 +21,12 @@ const ALTITUDE_LEVELS = [
   [SKY_DARK_FROM_M, 'Stratosphere'],
   [SKY_SPACE_M, 'Space']
 ];
+// "Lv 7 · Treetops" for a stack of this many coins, worked out from its altitude the same way as the player's own level
+function altitudeLevelFor(coins){
+  const height = metresOf(coins), next = ALTITUDE_LEVELS.findIndex(([threshold]) => height + 1e-9 < threshold);
+  const level = next < 0 ? ALTITUDE_LEVELS.length : next;
+  return {level, name: ALTITUDE_LEVELS[level - 1][1]};
+}
 let displayedStackLevel = 0;
 function updateStackLevel(){
   const height = metresOf(S.stack);
@@ -29,6 +35,7 @@ function updateStackLevel(){
   if (level === displayedStackLevel) return;
   displayedStackLevel = level;
   setText($('stackLevel'), `Lv ${level} · ${ALTITUDE_LEVELS[level - 1][1]}`);
+  setHTML($('coinLevel'), `<b>Level ${level}</b><i>${ALTITUDE_LEVELS[level - 1][1]}</i>`);   // under the strike coin as well
   const next = ALTITUDE_LEVELS[level]?.[0];
   if (next === undefined){
     setText($('stackNextLevel'), 'Max level');
@@ -36,6 +43,43 @@ function updateStackLevel(){
     const target = next < 1 ? fmtMeters(next * 100, 0) + ' cm' : fmtLen(next, next >= 1000 ? -3 : Number.isInteger(next) ? 0 : 1);
     setText($('stackNextLevel'), `Next · ${target}`);
   }
+}
+/* Milestones: a message across the scene the first time the stack passes each height on a climb (metres) */
+const MILESTONES = [
+  [1, 'Passing the window'],
+  [3.5, 'Leaving the house'],
+  [4.5, 'Into the treetops'],
+  [SKY_BIRDS_FROM_M, 'Rising into the sky'],
+  [100, 'Higher than the tallest trees'],
+  [330, 'Taller than the Eiffel Tower'],
+  [1000, 'Reaching the clouds'],
+  [8849, 'Higher than Mount Everest'],
+  [12000, 'Cruising with the airliners'],
+  [SKY_DARK_FROM_M, 'The sky is darkening'],
+  [50000, 'The air is running out'],
+  [80000, 'Leaving the atmosphere'],
+  [SKY_SPACE_M, 'Crossing the Kármán line: you have reached space'],
+  [400000, 'Level with the space station'],
+  [35786000, 'Geostationary orbit'],
+  [384400000, 'Passing the Moon'],
+  [149597870700, 'As far as the Sun']
+];
+let milestoneIndex = -1, milestoneEl = null, milestoneTimer = 0;
+function showMilestone(text){
+  milestoneEl?.remove(); clearTimeout(milestoneTimer);
+  milestoneEl = document.createElement('div');
+  milestoneEl.className = 'milestone'; milestoneEl.textContent = text;
+  tabletop.appendChild(milestoneEl);
+  milestoneTimer = setTimeout(() => { milestoneEl?.remove(); milestoneEl = null; }, 5600);
+  if (typeof announce === 'function') announce(text);
+}
+function checkMilestones(){
+  if (VISIT_MODE) return;
+  const height = metresOf(S.stack);
+  let passed = 0; while (passed < MILESTONES.length && height >= MILESTONES[passed][0]) passed++;
+  if (milestoneIndex < 0){ if (performance.now() < 1500) return; milestoneIndex = passed; return; }   // a saved stack does not replay its climb
+  if (passed > milestoneIndex) showMilestone(MILESTONES[passed - 1][1]);   // jumping up several at once shows the highest
+  milestoneIndex = passed;   // falling back re-arms them for the next climb
 }
 let inventorySignature;
 function renderInventory(){
@@ -77,9 +121,10 @@ function ui(full){
   setText($('bonusNum'), '×' + stackBonus().toFixed(2));
   setText($('clickNum'), fmt(clickPower()));
   setText($('denom'), L.total > L.n ? 'Tall stack shown at reduced scale' : '');
+  checkMilestones();   // on every refresh, so a message comes the moment a height is passed
   const lim = leanLimit();
   setText($('leanNum'), shownLean.toFixed(1) + '°');
-  setTransform($('leanBar'), `scaleX(${Math.min(1, lean/lim)})`);
+  setTransform($('leanBar'), `scaleX(${toppleRisk()})`);
   $('lean').classList.toggle('warn', lean > lim*.55);
   setRisk(false);
   for (const u of UPGRADES){

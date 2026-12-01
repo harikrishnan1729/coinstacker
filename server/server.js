@@ -42,9 +42,9 @@ http.createServer((req, res) => {
     const requested = url.searchParams.get('kind');
     const kind = Object.hasOwn(columns, requested) ? columns[requested] : columns.rating;
     const id = url.searchParams.get('id');
-    const all = Object.entries(players).map(([pid, p]) => ({id:pid, name:p.name, country:p.country || '', value:p[kind], snapshot:p.snapshot || null})).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
+    const all = Object.entries(players).map(([pid, p]) => ({id:pid, name:p.name, country:p.country || '', value:p[kind], highest:p.best, snapshot:p.snapshot || null})).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name));
     all.forEach((r, i) => r.rank = i + 1);
-    const row = r => ({rank:r.rank, name:r.name, country:r.country, value:r.value, snapshot:r.snapshot, me: r.id === id});   // never send other players' ids
+    const row = r => ({rank:r.rank, name:r.name, country:r.country, value:r.value, highest:r.highest, snapshot:r.snapshot, me: r.id === id});   // never send other players' ids
     const me = all.find(r => r.id === id);
     return send(res, 200, {top: all.slice(0, 100).map(row), total: all.length, you: me ? row(me) : null});
   }

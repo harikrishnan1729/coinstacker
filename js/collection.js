@@ -15,7 +15,7 @@ const COIN_BLURBS = [
   'The golden dollar showing Sacagawea carrying her infant son.'
 ];
 const TIER_COLORS = {Legendary:'#ffd36b', Epic:'#e5895a', Rare:'#8fb9dd', Common:'#c9ab7e'};
-const COLLECTION_ORDER = WORLD_COINS.map((coin, i) => i).sort((a, b) =>
+const COLLECTION_ORDER = WORLD_COINS.map((coin, i) => i).filter(i => !RETIRED_COINS.has(i)).sort((a, b) =>
   (WORLD_COINS[b].unlock || 0) - (WORLD_COINS[a].unlock || 0) || (COIN_CENTS[b] || 0) - (COIN_CENTS[a] || 0));
 const coinTier = coin => coin.unlock >= 900 ? 'Legendary' : coin.unlock >= 500 ? 'Epic' : coin.unlock ? 'Rare' : 'Common';
 const collectionRows = new Map();
@@ -87,7 +87,7 @@ function buildCollection(){
     drawCollectionFace(index);
   }
   list.addEventListener('scroll', () => hideTip());
-  $('collectionTotal').textContent = WORLD_COINS.length;
+  $('collectionTotal').textContent = COLLECTION_ORDER.length;
   renderCollection();
 }
 function renderCollection(){
@@ -129,7 +129,8 @@ $('collectionToggle').addEventListener('click', () => {
 
 coinPhotos.forEach((face, index) => {
   function refreshFace(){
-    coinFaces[index] = illustratedFace(face);
+    // the first eight are painted from their photographs; the rest are shown as the photographs themselves
+    coinFaces[index] = index < 8 ? illustratedFace(face) : face;
     drawCollectionFace(index);
     stackSprites[index] = makeStackSprite(WORLD_COINS[index], index);
     if (currentCoin === index) showStrikeCoin(index);

@@ -3,9 +3,9 @@
 
 /* ---------- striking ---------- */
 const coinEl = $('coin');
-let clickTimes = [], graceUntil = 0, toppledAt = 0;
+let clickTimes = [], graceUntil = 0, toppledAt = 0, toppleDue = false;
 function strike(clientX, clientY){
-  if (VISIT_MODE) return;
+  if (VISIT_MODE || toppleDue) return;   // a stack that is already going over takes no more coins
   audio(); syncMusic();
   const now = performance.now();
   clickTimes.push(now); clickTimes = clickTimes.filter(t => now - t < 1000);
@@ -37,7 +37,11 @@ function strike(clientX, clientY){
   coinEl.classList.remove('struck','shake'); void coinEl.offsetWidth;
   coinEl.classList.add(risky && !S.settings.reduce ? 'shake' : 'struck');
   // More than 7 clicks in a second topples the stack outright; below that, leaning too far does
-  if (rate > TOPPLE_CLICK_RATE || lean >= leanLimit()) topple();
+  if (rate > TOPPLE_CLICK_RATE || lean >= leanLimit()){
+    // the meter fills to the top for a moment, then the stack goes over
+    toppleDue = true; setTransform($('leanBar'), 'scaleX(1)'); $('lean').classList.add('warn');
+    setTimeout(() => { toppleDue = false; topple(); }, S.settings.reduce ? 0 : 220);
+  }
   // the same coin keeps coming; a different one appears only now and then
   if (Math.random() < COIN_CHANGE_CHANCE) showStrikeCoin(rollCoin(currentCoin));
 }
@@ -66,8 +70,8 @@ function setRisk(){
   let text, warn = false;
   if (VISIT_MODE) text = 'Read-only stack';
   else if (performance.now() < toppledAt + 1000) text = 'Toppled. Start a new stack';
-  else if (lean > lim*.8) { text = 'Slow down, the stack is about to fall'; warn = true; }
-  else if (lean > lim*.55) { text = 'The stack is leaning'; warn = true; }
+  else if (toppleRisk() > .8) { text = 'Slow down, the stack is about to fall'; warn = true; }
+  else if (toppleRisk() > .55) { text = 'The stack is leaning'; warn = true; }
   else text = S.stack < 1 ? 'Strike a coin to start the stack' : 'Steady';
   if (text !== lastRisk) { el.textContent = text; lastRisk = text; }
   el.classList.toggle('warn', warn);

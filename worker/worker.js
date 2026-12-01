@@ -35,11 +35,11 @@ export default {
       const kind = url.searchParams.get('kind');
       const col = Object.hasOwn(COLUMN, kind) ? COLUMN[kind] : COLUMN.rating;
       const id = url.searchParams.get('id') || '';
-      const top = (await env.DB.prepare(`SELECT id, name, country, (SELECT snapshot FROM stack_snapshots WHERE player_id = players.id) AS snapshot, ${col} AS value FROM players ORDER BY ${col} DESC, name LIMIT 100`).all()).results;
+      const top = (await env.DB.prepare(`SELECT id, name, country, (SELECT snapshot FROM stack_snapshots WHERE player_id = players.id) AS snapshot, best AS highest, ${col} AS value FROM players ORDER BY ${col} DESC, name LIMIT 100`).all()).results;
       const total = (await env.DB.prepare('SELECT COUNT(*) AS n FROM players').first()).n;
-      const row = (r, rank) => ({rank, name: r.name, country: r.country, value: r.value, snapshot: r.snapshot ? JSON.parse(r.snapshot) : null, me: r.id === id});
+      const row = (r, rank) => ({rank, name: r.name, country: r.country, value: r.value, highest: r.highest, snapshot: r.snapshot ? JSON.parse(r.snapshot) : null, me: r.id === id});
       let you = null;
-      const mine = id && await env.DB.prepare(`SELECT id, name, country, (SELECT snapshot FROM stack_snapshots WHERE player_id = players.id) AS snapshot, ${col} AS value FROM players WHERE id = ?`).bind(id).first();
+      const mine = id && await env.DB.prepare(`SELECT id, name, country, (SELECT snapshot FROM stack_snapshots WHERE player_id = players.id) AS snapshot, best AS highest, ${col} AS value FROM players WHERE id = ?`).bind(id).first();
       if (mine) {
         const ahead = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM players WHERE ${col} > ?`).bind(mine.value).first()).n;
         you = row(mine, ahead + 1);
