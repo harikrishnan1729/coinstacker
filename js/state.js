@@ -12,13 +12,14 @@ const S = defaults();
 
 /* Server-ready seam. Point `endpoint` at a backend to enable cloud saves and rankings. */
 const Cloud = {
-  endpoint: window.COINSTACKER_SERVER || null,   // e.g. 'https://your-host.example', see server/README.md
+  endpoint: VISIT_MODE ? null : window.COINSTACKER_SERVER || null,   // e.g. 'https://your-host.example', see server/README.md
   get id(){ try { let v = localStorage.getItem('cs.id'); if (!v){ v = crypto.randomUUID(); localStorage.setItem('cs.id', v); } return v; } catch (e) { return 'anon'; } },
   // a guess from the browser's language (en-IN gives IN); the server uses its own view of where you are when it has one
   get region(){ try { return (new Intl.Locale(navigator.language).maximize().region || '').toUpperCase(); } catch (e) { return ''; } },
   get name(){ try { return localStorage.getItem('cs.name') || ''; } catch (e) { return ''; } },
   set name(v){ try { localStorage.setItem('cs.name', v); } catch (e) {} },
   async leaderboard(kind, scope){
+    if (TEST_MODE && typeof demoBoard === 'function') return demoBoard(kind);   // test mode: made-up players, nothing sent or fetched
     if (!this.endpoint) return null;
     try { const r = await fetch(`${this.endpoint}/leaderboard?kind=${kind}&scope=${scope}&id=${this.id}`); return r.ok ? r.json() : null; }
     catch (e) { return null; }

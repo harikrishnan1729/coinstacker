@@ -93,7 +93,9 @@ function drawScale(c, L, angle, first, end){
 function drawSupportSticks(context, stackLayout){
   if (!own('sticks') || stackLayout.n < 1) return;
   const halfWidth = coinWidth() / 2;
-  const thickness = Math.max(4, Math.min(8, coinWidth() * .045));
+  const level = own('sticks');
+  const finish = [25, 31, 37, 14, 188, 211, 257, 282, 168, 44][Math.min(9, level - 1)];
+  const thickness = Math.max(4, Math.min(12, coinWidth() * (.04 + level * .005)));
   const topY = stackCoinY(stackLayout.floorY, stackLayout.n - 1, stackSpriteHeight())
     - stackSpriteHeight() / 2 - 7;
   const bottomY = stackLayout.floorY;
@@ -106,8 +108,8 @@ function drawSupportSticks(context, stackLayout){
     const x = stackLayout.cxm + side * (halfWidth + thickness * .7 + 4);
     const wood = context.createLinearGradient(x - thickness, 0, x + thickness, 0);
     wood.addColorStop(0, '#62351c');
-    wood.addColorStop(.3, '#d29248');
-    wood.addColorStop(.6, '#ad662e');
+    wood.addColorStop(.3, 'hsl(' + finish + ' 64% ' + (58 + level) + '%)');
+    wood.addColorStop(.6, 'hsl(' + finish + ' 46% 37%)');
     wood.addColorStop(1, '#603119');
     context.fillStyle = wood;
     context.strokeStyle = '#422516';
@@ -127,6 +129,16 @@ function drawSupportSticks(context, stackLayout){
       context.moveTo(x + thickness*.18, y);
       context.lineTo(x + thickness*.05, Math.min(y + 15, visibleBottom));
       context.stroke();
+      if (level >= 4){
+        context.fillStyle = level === 10 ? '#ffe095' : '#f1d2a4';
+        context.fillRect(x - thickness / 2, y, thickness, level >= 8 ? 3 : 2);
+        if (level === 10){
+          context.shadowColor = '#ffe095';
+          context.shadowBlur = 8;
+          context.fillRect(x - thickness / 4, y - 3, thickness / 2, 9);
+          context.shadowBlur = 0;
+        }
+      }
     }
     if (bottomY <= H){
       context.fillStyle = '#54311e';

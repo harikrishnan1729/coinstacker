@@ -12,7 +12,7 @@ python -m http.server 8000
 
 then visit <http://localhost:8000>. The repository also works as-is on GitHub Pages.
 
-Progress is not saved yet. Reloading starts a new game.
+The current normal run, upgrades, collection, and records save in this browser. Test mode uses a separate unsaved run. Global ranking visits show the last published snapshot of the selected stack.
 
 ## How it plays
 
@@ -35,9 +35,9 @@ Tuned on Cookie Clicker's numbers and checked with a pacing simulation:
 - **Gloves** add 25% to the coins each click places, per pair (12 pairs, 40 to 180,000 coins: a gentler version of the helper prices).
 - **Music box** (below the gloves) builds a tune while you strike in a steady rhythm, a click every 0.12 to 0.75 s. Each note adds 2% to coins per click for every box you own, up to 10 notes, and the tune fades if you pause. Strike steadily and under 7 clicks a second to keep it going.
 - **Coin fairies** are rare and dear: each multiplies coins per second by 1.5 and makes rare coins 10% more common. They cost 7,777, then a hundred times more each (777,777, 77.8M ...). Each fairy adds a golden firefly that loops around the coin you strike.
-- Every other tool costs 15% more for each one you own.
-- Each tool tier costs 13 to 19 times the one before and takes about twice as long to pay for itself (100 s, 190 s, 400 s, 1,000 s, 2,500 s ...). A keen player reaches Hand press around 3 min, Steam press 10, Rolling mill 22, Minting line 34 and Night shift 58, and the first coin fairies at about 6, 19, 43 and 107 min.
-- Each tool past the helper has four upgrades that make it twice as fast, unlocked at 1, 5, 25 and 50 owned, priced at 10, 50, 500 and 50,000 times its base price.
+- Most repeatable tools cost 16% more for each one you own. Later tools increase output and appear at larger sizes in the stack scene.
+- Early purchases stay accessible. Later haulers have longer payback times, with production upgrades between tiers. Actual timing depends on click activity, fairy and helper upgrades, and prestige.
+- Each tool past the helper has four upgrades that make it twice as fast, unlocked at 1, 5, 15 and 30 owned, priced at 8, 30, 180 and 1,200 times the tool’s base price.
 - Tools show up in the store as you get close to affording them; the next two after that show as "???" with their price, like Cookie Clicker. Each tool's next upgrade shows as "???" until you own enough of it; upgrades leave the store once bought.
 - Clicking more than 7 times in a second topples the stack outright. Steady hands (up to 3) let you click faster before the stack starts to lean.
 - Every helper you hire hangs from a rope at the top of the stack scene (up to 12 on show).
@@ -86,3 +86,29 @@ The interface uses **Pixelitta** and **Pixelta**. Both are free for personal use
 ## Credits
 
 See [CREDITS.md](CREDITS.md).
+
+
+### Time of day and weather
+
+The scene follows the player's clock. The sky itself changes: a dawn glow, the daytime sky, a sunset, and a night sky with moon and stars. The sun moves across the day, its rays slant through the treetops at the matching angle, and a beam of light falls in through the skylight onto the boards. The trees, the barn and the coins each get their own light level, so night is dark inside and out. All of this is in `js/atmosphere.js`.
+
+Weather is outdoors only. Its layers sit behind the barn painting, so rain, snow, fog, dust and lightning show above the roof and through the skylight, never inside the barn.
+
+### Test mode extras
+
+With test mode on (`?test` on the address, then the header button), the header also has:
+
+- **Time** picker: Now (your clock), Dawn, Day, Dusk, Night, or a whole day in 48 seconds.
+- **Climate** picker: Clear, Cloudy, Rain, Storm (with lightning), Snow, Fog and Dust storm. Weather only appears in test mode for now.
+- A made-up global ranking (`js/demo.js`) with eight players, each with a stack to try the Visit button on. Nothing is sent to or read from the server in test mode.
+
+Reduced motion keeps the lighting but stops falling weather and lightning.
+
+### Stack visits
+
+Ranked players publish their latest snapshot with each accepted score submission. Existing ranking entries gain a Visit button after they publish from the updated game. The browser keeps full local run progress, while the server receives a compact snapshot of current stack height, balance, and upgrade levels for visitors.
+
+Before deploying the updated Cloudflare Worker, apply the additive schema with
+`npx wrangler d1 execute coinstacker --remote --file=schema.sql` from the `worker` directory, then deploy the Worker from that directory. The standalone Node ranking server updates on restart and reads old records without a schema step.
+
+Barn lighting uses the player's local clock. Clear, overcast, rain and snow conditions rotate in-game.

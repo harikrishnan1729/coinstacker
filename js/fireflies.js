@@ -21,6 +21,11 @@ function firefly(i){
 }
 function syncFireflies(){
   const want = own('fairy');
+  const hue = [43, 67, 108, 167, 198, 264, 318, 49][Math.min(7, want)];
+  fireflyHost.style.setProperty('--firefly-color', 'hsl(' + hue + ' 95% 70%)');
+  fireflyHost.style.setProperty('--firefly-core', 'hsl(' + hue + ' 100% 90%)');
+  fireflyHost.style.setProperty('--firefly-glow', (5 + want * 2) + 'px');
+  fireflyHost.classList.toggle('masterwork', want >= U.fairy.max);
   while (fireflyHost.children.length < want) fireflyHost.appendChild(firefly(fireflyHost.children.length));
   while (fireflyHost.children.length > want) fireflyHost.lastChild.remove();
 }

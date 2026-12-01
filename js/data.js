@@ -8,7 +8,9 @@
      test mode off  the real game: real prices and a tall barn. Striking at the safe pace of 4 coins a second with
                     no upgrades, it takes 45 minutes to reach the skylight.
    The tall barn repeats one storey of the barn wall (a beam and the planks below it) BARN_STOREYS times. */
-const TEST_MODE = (() => { try { return localStorage.getItem('cs.testMode') === '1'; } catch (e) { return false; } })();
+const VISIT_MODE = new URLSearchParams(location.search).has('visit');
+// A stack visit opened from test mode (?visit=1&demo=1) uses the same short test barn as the visitor.
+const TEST_MODE = VISIT_MODE ? new URLSearchParams(location.search).has('demo') : (() => { try { return localStorage.getItem('cs.testMode') === '1'; } catch (e) { return false; } })();
 const BARN_STOREYS = TEST_MODE ? 0 : 123;
 // Each storey is 276 rows of the 1,740-row climb from table to skylight in the painting (820 coins), about 130 coins.
 // HEIGHT_SCALE is how many times taller the barn is than in test mode; heights that belong to the barn scale with it.
@@ -61,10 +63,15 @@ const TOOLS = [
   ['mill', 'Rolling mill', 'cylinder', 3e5, 300, 'Rolls metal into blanks by the sheet'],
   ['line', 'Minting line', 'cog', 5e6, 2000, 'A full line from blank to finished coin'],
   ['night', 'Night shift', 'moon', 8e7, 12000, 'Keeps every press running until morning'],
-  ['vault', 'Vault', 'landmark', 1.5e9, 80000, 'Lends its reserve to your stack']
+  ['vault', 'Vault', 'landmark', 9e8, 80000, 'Lends its reserve to your stack'],
+  ['cart', 'Rail cart', 'layers', 5e9, 280000, 'Brings loaded wagons up a winding rail'],
+  ['airship', 'Mint airship', 'cog', 6e10, 1000000, 'Ferries coin crates under a lifting balloon'],
+  ['dragon', 'Mint dragon', 'zap', 9e11, 3700000, 'Carries whole vaults in its claws'],
+  ['spaceship', 'Orbital freighter', 'zap', 1.5e13, 14000000, 'Winches cargo down from orbit'],
+  ['foundry', 'Ringworld foundry', 'cog', 3e14, 52000000, 'Runs a ring of mints around the tower']
 ];
 // Four upgrades per tool, each making that tool twice as fast: [owned needed, price as a multiple of base]
-const TOOL_TIERS = [[1, 10], [5, 50], [25, 500], [50, 50000]];
+const TOOL_TIERS = [[1, 8], [5, 30], [15, 180], [30, 1200]];
 const TOOL_UPGRADE_NAMES = {
   apprentice: ['Patient hands', 'Quiet hands', 'Tireless hands', 'Bound hands'],
   fairy: ['Fairy dust', 'Moonlit wings', 'Fairy ring', 'Fairy court'],
@@ -73,7 +80,12 @@ const TOOL_UPGRADE_NAMES = {
   mill: ['Steel rollers', 'Water wheel', 'Ingot chute', 'Mill town'],
   line: ['Conveyor belt', "Inspector's eye", 'Second line', 'Minting hall'],
   night: ['Lantern oil', 'Strong coffee', 'Double shift', 'Sleepless town'],
-  vault: ['Iron door', 'Deep cellar', "Lenders' guild", 'Bottomless vault']
+  vault: ['Iron door', 'Deep cellar', "Lenders' guild", 'Bottomless vault'],
+  cart: ['Steel axles', 'Double wagons', 'Elevated tracks', 'Gold rail'],
+  airship: ['Silk envelope', 'Twin propellers', 'Cargo gondola', 'Royal flotilla'],
+  dragon: ['Bronze saddle', 'Ember harness', 'Twin vaults', 'Crown of embers'],
+  spaceship: ['Ion thrusters', 'Cargo clamps', 'Orbital dock', 'Sunward fleet'],
+  foundry: ['Heat shields', 'Twin rings', 'Stellar furnaces', 'Crown of mints']
 };
 // Prices set by hand, one per purchase (the last repeats if more could be bought)
 const HELPER_PRICES = [50, 75, 150, 200, 500, 750, 2000, 6000, 15000, 30000, 65000, 140000];
@@ -81,20 +93,20 @@ const HELPER_PRICES = [50, 75, 150, 200, 500, 750, 2000, 6000, 15000, 30000, 650
 const HELPER_UP_STEP = 1.5, HELPER_UP_PRICES = [100, 300, 1000, 3000, 10000, 30000, 1e5, 3e5, 1e6, 3e6];
 // Gloves: each pair adds 25% to the coins every click places (compounding). Priced like helpers, a little gentler.
 const GLOVES_STEP = 1.25, GLOVES_PRICES = [40, 90, 160, 300, 600, 1200, 2500, 7000, 18000, 40000, 85000, 180000];
-// Coin fairies: rare and dear. Each one multiplies coins per second by 1.5; each costs a hundred times the last.
+// Coin fairies: rare and dear. Each one multiplies coins per second by 1.5; later fairies ask for progressively larger reserves.
 const MUSIC_PRICES = [120, 300, 700, 1600, 3600, 8500, 20000, 50000];   // music box: steady clicking builds a tune
 const MUSIC_PER_NOTE = .02, MUSIC_MAX_NOTES = 10;   // each box: +2% per note, up to 10 notes, so +20% a box in full swing
-const FAIRY_STEP = 1.5, FAIRY_PRICES = [7777, 777777, 77777777, 7777777777, 777777777777, 77777777777777, 7777777777777777];
-const TOOL_PLURALS = {apprentice:'Helpers', fairy:'Coin fairies', handpress:'Hand presses', steampress:'Steam presses', mill:'Rolling mills', line:'Minting lines', night:'Night shifts', vault:'Vaults'};
+const FAIRY_STEP = 1.5, FAIRY_PRICES = [7777, 80000, 1000000, 16000000, 300000000, 6500000000, 160000000000];
+const TOOL_PLURALS = {apprentice:'Helpers', fairy:'Coin fairies', handpress:'Hand presses', steampress:'Steam presses', mill:'Rolling mills', line:'Minting lines', night:'Night shifts', vault:'Vaults', cart:'Rail carts', airship:'Mint airships', dragon:'Mint dragons', spaceship:'Orbital freighters', foundry:'Ringworld foundries'};
 const ALL_UPGRADES = [
   // the tools list runs Helper, Gloves, Support sticks, Coin fairy, then the presses and the rest.
   // Gloves, sticks and the fairy show as ??? until you have earned a third of their price.
-  ...TOOLS.map(([id, name, icon, base, cps, desc]) => ({id, cat:'auto', name, icon, base, max: id === 'apprentice' ? MAX_HELPERS : 999, cps, desc,
+  ...TOOLS.map(([id, name, icon, base, cps, desc]) => ({id, cat:'auto', name, icon, base, growth: 1.16, max: id === 'apprentice' ? MAX_HELPERS : 40, cps, desc,
     prices: id === 'apprentice' ? HELPER_PRICES : undefined,
     effect: id === 'apprentice' ? `Up to ${MAX_HELPERS} helpers in all` : ''})).flatMap(u => u.id !== 'apprentice' ? [u] : [u,
     {id:'gloves', cat:'auto', name:'Gloves', icon:'pointer', base:GLOVES_PRICES[0], prices:GLOVES_PRICES, max:GLOVES_PRICES.length, reveal:true, effect:'+25% coins per click each pair', desc:'Golden gloves. Every pair you wear makes each strike land heavier'},
     {id:'musicbox', cat:'auto', name:'Music box', icon:'pointer', base:MUSIC_PRICES[0], prices:MUSIC_PRICES, max:MUSIC_PRICES.length, reveal:true, effect:'Steady clicking builds a tune: +2% coins per click for each note (up to 10), for each box', desc:'A little wind-up tune. Strike in time with it and every note makes the next one land heavier'},
-    {id:'sticks', cat:'auto', name:'Support sticks', icon:'layers', base:250, growth:1.6, max:10, reveal:true, effect:'8% less wobble and 5% less lean each', desc:'Plain wooden props, the old way to steady a stack. Weak, but they help a little'},
+    {id:'sticks', cat:'auto', name:'Support sticks', icon:'layers', base:250, growth:1.6, max:10, reveal:true, effect:'8% less wobble and 5% less lean each', desc:'Build a pair of supports, then reinforce it with stronger wood and metalwork'},
     {id:'fairy', cat:'auto', name:'Coin fairy', icon:'pointer', base:FAIRY_PRICES[0], prices:FAIRY_PRICES, max:FAIRY_PRICES.length, reveal:true, effect:'Coins per second ×1.5 each, and rare coins 10% more often', desc:'A rare winged thing. Few ever see one; those who do find their whole stack quickening'}]),
   // the arrow on the Helper button: not a tile of its own
   {id:'helperup', cat:'auto', name:'Faster helpers', icon:'pointer', base:HELPER_UP_PRICES[0], prices:HELPER_UP_PRICES, max:HELPER_UP_PRICES.length, inline:'apprentice',

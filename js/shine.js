@@ -62,7 +62,7 @@ function buffText(){
   if (now < buffs.touchUntil) parts.push(`Golden touch ×77 · ${Math.ceil((buffs.touchUntil - now) / 1000)} s`);
   return parts.join(' · ');
 }
-setInterval(() => {
+if (!VISIT_MODE) setInterval(() => {
   const now = performance.now();
   if (shineEl.hidden && now >= shineAt) showShine();
   else if (!shineEl.hidden && now >= shineGoneAt) hideShine();

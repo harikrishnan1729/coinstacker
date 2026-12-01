@@ -5,6 +5,7 @@
 const coinEl = $('coin');
 let clickTimes = [], graceUntil = 0, toppledAt = 0;
 function strike(clientX, clientY){
+  if (VISIT_MODE) return;
   audio(); syncMusic();
   const now = performance.now();
   clickTimes.push(now); clickTimes = clickTimes.filter(t => now - t < 1000);
@@ -63,7 +64,8 @@ let lastRisk = '';
 function setRisk(){
   const el = $('riskText'), lim = leanLimit();
   let text, warn = false;
-  if (performance.now() < toppledAt + 1000) text = 'Toppled. Start a new stack';
+  if (VISIT_MODE) text = 'Read-only stack';
+  else if (performance.now() < toppledAt + 1000) text = 'Toppled. Start a new stack';
   else if (lean > lim*.8) { text = 'Slow down, the stack is about to fall'; warn = true; }
   else if (lean > lim*.55) { text = 'The stack is leaning'; warn = true; }
   else text = S.stack < 1 ? 'Strike a coin to start the stack' : 'Steady';

@@ -32,26 +32,29 @@ function ui(full){
       const n = own(u.id), p = price(u), maxed = n >= u.max, can = !maxed && !needsHelper(u) && S.coins >= p;
       if (t.el.hidden !== needsHelper(u)) t.el.hidden = needsHelper(u);
       t.el.classList.toggle('can', can); t.el.classList.toggle('maxed', maxed);
+      t.el.classList.toggle('locked-icon', needsHelper(u));
       setText(t.level, n ? 'Lv ' + n : '');
       t.el.setAttribute('aria-label', `${u.name}, level ${n} of ${u.max}. ${u.effect}. ${maxed ? 'Fully upgraded' : `Price ${fmt(p)} coins`}`);
       continue;
     }
     const n = own(u.id), p = price(u), maxed = n >= u.max;
-    const show = shownInStore(u), mystery = !show && mysteryInStore(u);
+    const show = (VISIT_MODE && n > 0) || shownInStore(u), mystery = !show && mysteryInStore(u);
     const can = !maxed && !mystery && !needsHelper(u) && S.coins >= p;
     t.el.classList.toggle('can', can); t.el.classList.toggle('maxed', maxed);
     if (t.el.hidden === (show || mystery)) t.el.hidden = !(show || mystery);
     if (t.mystery !== mystery){ t.mystery = mystery; t.el.classList.toggle('mystery', mystery); }
-    setText(t.el.querySelector('.tile-name'), mystery ? '???' : u.name);
+    t.el.classList.toggle('locked-icon', mystery || needsHelper(u));
+    t.el.style.setProperty('--level', n / u.max);
+    setText(t.el.querySelector('.tile-name'), mystery ? '???' : u.id === 'sticks' && n ? 'Upgrade supports' : u.name);
     if (t.blocked !== !can){ t.blocked = !can; t.el.setAttribute('aria-disabled', String(!can)); }
-    setHTML(t.owned, t.row ? String(n) : `${n}<small>/${u.max}</small>`);
-    if (u.id === 'sticks') t.el.title = mystery ? '' : n ? `Buy another pair (you have ${n})` : 'Buy a pair of support sticks';
+    setHTML(t.owned, u.id === 'sticks' && n ? 'Lv ' + n : t.row ? String(n) : `${n}<small>/${u.max}</small>`);
+    if (u.id === 'sticks') t.el.title = mystery ? '' : n ? 'Upgrade the existing supports' : 'Buy a pair of support sticks';
     setText(t.price, maxed ? 'Max' : p ? fmt(p) : 'Free');
     setTransform(t.bar, `scaleX(${maxed ? 1 : (p ? Math.min(1, S.coins/p) : 1)})`);
   }
   const g = ingotsFor();
   setHTML($('prestigeText'), g ? `Melt down for <b>${g} ${g === 1 ? 'ingot' : 'ingots'}</b>, +${g*INGOT_BONUS*100}% to all output for good` : `Earn ${fmt(MELT_FROM)} coins this run to melt down for ingots. You have <b>${S.ingots}</b>`);
-  $('meltBtn').disabled = !g;
+  $('meltBtn').disabled = VISIT_MODE || !g;
   if (full){
     for (const u of UPGRADES){
       const n = own(u.id), p = price(u);
@@ -67,6 +70,7 @@ function ui(full){
     renderStats();
     if (typeof syncHangingHelpers === 'function') syncHangingHelpers();
     if (typeof syncFireflies === 'function') syncFireflies();
+    syncToolScene();
     if (detailId) showDetail(U[detailId]);
     syncAch();
   }
@@ -106,7 +110,7 @@ $('testModeBtn').hidden = !(TEST_MODE || /[?&]test(&|=|$)/.test(location.search)
 $('testModeBtn').setAttribute('aria-pressed', String(TEST_MODE));
 $('testModeBtn').textContent = TEST_MODE ? 'Test mode on' : 'Test mode off';
 $('testModeBtn').addEventListener('click', () => {
-  if (S.earnedAll > 0 && !confirm(`Turn test mode ${TEST_MODE ? 'off' : 'on'}? This starts a new game.`)) return;
+  if (S.earnedAll > 0 && !confirm(`Turn test mode ${TEST_MODE ? 'off' : 'on'}? Test mode uses a separate, unsaved run.`)) return;
   try { localStorage.setItem('cs.testMode', TEST_MODE ? '0' : '1'); } catch (e) {}
   location.reload();
 });

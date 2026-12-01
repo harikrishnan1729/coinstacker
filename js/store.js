@@ -32,8 +32,8 @@ function buildStore(){
       const row = true;
       b.type = 'button'; b.className = 'tile'; b.dataset.id = u.id;
       const iconSrc = ICON_IMAGES[u.id];
-      if (iconSrc) b.classList.add('has-icon');
-      b.innerHTML = (iconSrc ? `<img class="icon" alt="" src="${iconSrc}" draggable="false">` : '') + `<span class="tile-name">${u.name}</span>
+      if (!u.placeholder) b.classList.add('has-icon');
+      b.innerHTML = (typeof HAULERS !== 'undefined' && HAULERS[u.id] ? haulerIcon(u.id, 'icon') : iconSrc ? `<img class="icon" alt="" src="${iconSrc}" draggable="false">` : u.placeholder ? '' : svg(u.icon, 'i icon')) + `<span class="tile-name">${u.name}</span>
         <span class="tile-side"><span class="tile-price"><span class="c" aria-hidden="true"></span><span class="p"></span></span>
         <span class="owned"></span></span>
         <span class="bar" aria-hidden="true"><i style="background:${cat.color}"></i></span>`;
@@ -124,6 +124,7 @@ const isMystery = u => tiles[u.id] && tiles[u.id].mystery;
 // the furthest tool tier owned so far this run
 const toolsReached = () => TOOLS.reduce((m, t, i) => own(t[0]) ? i : m, -1);
 function buy(u){
+  if (VISIT_MODE) return;
   const p = price(u), n = own(u.id);
   if (n >= u.max) return;
   if (isMystery(u) || needsHelper(u) || S.coins < p) { clink(320, .06, 2.1, .08); showDetail(u); return; }
@@ -132,6 +133,7 @@ function buy(u){
   clink(520 + u.index*70, .16, ratio, .22);
   setTimeout(() => clink((520 + u.index*70)*1.5, .1, ratio, .18), 70);
   const t = tiles[u.id].el; t.classList.remove('bought'); void t.offsetWidth; t.classList.add('bought');
-  announce(`Bought ${u.name}. You own ${n+1}`);
+  announce(u.id === 'sticks' && n ? 'Support sticks upgraded to level ' + (n + 1) : `Bought ${u.name}. You own ${n+1}`);
+  flashUpgrade(u);
   ui(true); showDetail(u);
 }

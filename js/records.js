@@ -43,11 +43,11 @@ const esc = t => String(t).replace(/[<>&"]/g, '');
 const LB_HEAD = {rating:'Rating', stack:'Highest stack', coins:'Coins earned'};
 function rankTable(remote, kind){
   const fmtV = v => kind === 'rating' ? Math.round(v).toLocaleString('en-US') : fmt(v);
-  const row = r => `<tr class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(r.name)}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="sc">${fmtV(r.value)}</td></tr>`;
+  const row = (r, index) => `<tr class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(r.name)}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
   const top = remote.top || [];
-  const out = remote.you && !top.some(r => r.me) ? `<tr class="gap"><td colspan="4">&middot;&middot;&middot;</td></tr>` + row(remote.you) : '';
+  const out = remote.you && !top.some(r => r.me) ? `<tr class="gap"><td colspan="5">&middot;&middot;&middot;</td></tr>` + row(remote.you, -1) : '';
   const count = remote.total ? `<p class="rank-you">${remote.you ? `You are ranked <b>#${remote.you.rank.toLocaleString('en-US')}</b> of ` : ''}${(remote.total).toLocaleString('en-US')} ${remote.total === 1 ? 'player' : 'players'} worldwide</p>` : '';
-  return count + `<div class="rank-wrap"><table class="rank-table"><thead><tr><th class="rk">#</th><th>Player</th><th class="cc">Country</th><th class="sc">${LB_HEAD[kind]}</th></tr></thead><tbody>${top.map(row).join('') + out}</tbody></table></div>`;
+  return count + `<div class="rank-wrap"><table class="rank-table"><thead><tr><th class="rk">#</th><th>Player</th><th class="cc">Country</th><th class="sc">${LB_HEAD[kind]}</th><th scope="col">Stack</th></tr></thead><tbody>${top.map(row).join('') + out}</tbody></table></div>`;
 }
 let lbKind = 'rating', lbScope = 'global';
 document.querySelectorAll('[data-kind],[data-scope]').forEach(b => b.addEventListener('click', () => {
@@ -69,7 +69,7 @@ async function renderLb(){
     ? S.runs.map(r => `<li><span>${new Date(r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span><span class="num">${fmt(r.stack)}</span></li>`)
     : S.coinRuns.concat([{coins:Math.floor(S.earnedRun), at:Date.now(), current:true}]).sort((a,b) => b.coins - a.coins).slice(0,5)
         .map(r => `<li><span>${r.current ? 'This run' : new Date(r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span><span class="num">${fmt(r.coins)}</span></li>`);
-  if (remote) { el.innerHTML = rankTable(remote, lbKind); return; }
+  if (remote) { showRankTable(el, remote, lbKind, lbScope === 'global'); return; }
   el.innerHTML = `<div class="empty-state"><b>${title}</b>Rankings appear here once the game has a server. Your best ${lbKind === 'stack' ? 'stacks' : 'runs'} from this session are below</div>
     <ol class="runs">${local.length ? local.join('') : '<li class="none">Nothing yet. A stack is recorded when it topples</li>'}</ol>`;
 }
@@ -110,8 +110,9 @@ if ($('rankMe')) $('rankMe').addEventListener('submit', e => {
 /* Send the rating to the server now and then, and when the Records window opens */
 let lastSent = 0;
 function submitRating(){
+  if (VISIT_MODE || TEST_MODE) return;
   lastSent = Date.now();
-  return Cloud.submit({coins: Math.floor(S.earnedAll), seconds: Math.floor(S.time), best: Math.floor(S.bestStack), rating: myRating()});
+  return Cloud.submit({coins: Math.floor(S.earnedAll), seconds: Math.floor(S.time), best: Math.floor(S.bestStack), snapshot: publicStack()});
 }
 setInterval(() => { if (Cloud.endpoint && Date.now() - lastSent > 60000) submitRating(); }, 15000);
 
@@ -125,7 +126,8 @@ async function openRanking(){
     $('rankList').innerHTML = `<div class="empty-state"><b>Global rankings are not connected yet</b>The list appears here once the game has a server.</div><ol class="runs">${mine}</ol>`;
     return;
   }
-  $('rankList').innerHTML = remote.top && remote.top.length ? rankTable(remote, 'rating') : `<ol class="runs">${mine}</ol>`;
+  if (remote.top?.length) showRankTable($('rankList'), remote, 'rating', true);
+  else $('rankList').innerHTML = '<ol class="runs">' + mine + '</ol>';
 }
 try {
 $('rankBtn').addEventListener('click', openRanking);
@@ -135,5 +137,5 @@ $('welcomeForm').addEventListener('submit', () => {
   Cloud.name = name; submitRating();
 });
 $('welcome').addEventListener('cancel', e => e.preventDefault());   // a name is needed first
-if (!Cloud.name) $('welcome').showModal();
+if (!VISIT_MODE && !Cloud.name) $('welcome').showModal();
 } catch (e) { console.warn('ranking setup skipped', e); }   // never let this stop the game from starting

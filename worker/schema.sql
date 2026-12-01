@@ -11,3 +11,9 @@ CREATE TABLE IF NOT EXISTS players (
 CREATE INDEX IF NOT EXISTS players_rating ON players (rating DESC);
 CREATE INDEX IF NOT EXISTS players_best ON players (best DESC);
 CREATE INDEX IF NOT EXISTS players_coins ON players (coins DESC);
+
+
+CREATE TABLE IF NOT EXISTS stack_snapshots (
+  player_id TEXT PRIMARY KEY REFERENCES players(id),
+  snapshot TEXT NOT NULL
+);

@@ -5,6 +5,12 @@
 let last = performance.now(), uiAcc = 0, fullAcc = 0;
 function frame(now){
   const dt = Math.min(.1, (now - last)/1000); last = now;
+  updateAmbience();
+  if (VISIT_MODE) {
+    drawStack(now/1000, dt);
+    requestAnimationFrame(frame);
+    return;
+  }
   const c = cps();
   if (c > 0) {
     const g = c*dt;
@@ -33,10 +39,11 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
+restoreRun();
 showStrikeCoin(rollCoin());
 buildStore(); showDetail(null); applySettings();
 new ResizeObserver(resize).observe($('stage'));
 addEventListener('resize', resize);
 resize(); ui(true);
-try { renderLb(); } catch (e) { console.warn('leaderboard skipped', e); }
+try { if (!VISIT_MODE) renderLb(); } catch (e) { console.warn('leaderboard skipped', e); }
 requestAnimationFrame(frame);

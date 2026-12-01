@@ -22,6 +22,8 @@
       <button class="btn test-roof" id="testRoofBtn" type="button" title="Place a practice stack at the roof, 3.8 m up">Test roof · 3.8 m</button>
       <button class="btn test-roof" id="testTreesBtn" type="button" title="Place a practice stack among the tree tops, 4.7 m up">Test trees · 4.7 m</button>
       <button class="btn test-roof" id="testBirdsBtn" type="button" title="Place a practice stack among the birds, 150 m up">Test birds · 150 m</button>
+      <label class="test-pick" id="testTimeWrap" hidden>Time <select id="testTime" aria-label="Time of day to preview"><option value="clock">Now (your clock)</option><option value="dawn">Dawn</option><option value="day">Day</option><option value="dusk">Dusk</option><option value="night">Night</option><option value="cycle">Whole day in 48 s</option></select></label>
+      <label class="test-pick" id="testClimateWrap" hidden>Climate <select id="testClimate" aria-label="Weather to preview"><option value="clear">Clear</option><option value="cloudy">Cloudy</option><option value="rain">Rain</option><option value="storm">Storm</option><option value="snow">Snow</option><option value="fog">Fog</option><option value="dust">Dust storm</option></select></label>
       <button class="btn test-roof" id="testSpaceBtn" type="button" title="Place a practice stack out in space, 100 km up">Test space · 100 km</button>
       <button class="btn icon" id="muteBtn" type="button" aria-pressed="false" aria-label="Mute all sound"></button>
       <button class="btn icon" id="rankBtn" type="button" aria-label="Global ranking" title="Global ranking"><svg class="i globe" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b1a0d" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1z"/><path fill="#4aa3e0" d="M4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM2 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1z"/><path fill="#6fbf5a" d="M4 2h1v1h-1zM5 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1z"/></svg></button>
@@ -84,6 +86,16 @@
             <!-- ceiling cut and its contact shadow on the boards -->
             <path d="M20,100 196,100 217.7,266 64.8,266Z" fill="none" stroke="#2a0f08" stroke-opacity=".35" stroke-width="6" stroke-linejoin="round" transform="translate(1.5 2.5)"/>
             <path d="M20,100 196,100 217.7,266 64.8,266Z" fill="none" stroke="#3a2112" stroke-width="2.4" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <!-- light falling in through the skylight; its colour and strength follow the time of day -->
+        <div class="farmhouse-picture skylight window-light" aria-hidden="true">
+          <svg viewBox="0 0 724 2172" preserveAspectRatio="none">
+            <defs><linearGradient id="beamFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--beam);stop-opacity:.75"/><stop offset=".35" style="stop-color:var(--beam);stop-opacity:.32"/><stop offset="1" style="stop-color:var(--beam);stop-opacity:0"/></linearGradient>
+              <radialGradient id="sillGlow"><stop offset="0" style="stop-color:var(--beam);stop-opacity:.9"/><stop offset="1" style="stop-color:var(--beam);stop-opacity:0"/></radialGradient></defs>
+            <filter id="beamSoft" x="-50%" y="-20%" width="200%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>
+            <path d="M74 246H196L110 860H-170Z" fill="url(#beamFade)" filter="url(#beamSoft)"/>
+            <ellipse cx="134" cy="250" rx="80" ry="16" fill="url(#sillGlow)" filter="url(#beamSoft)"/>
           </svg>
         </div>
         <canvas class="tree-layer tree-front" id="treesFront" aria-hidden="true"></canvas>
@@ -336,6 +348,14 @@
 <script src="js/shine.js"></script>
 <script src="js/hang.js"></script>
 <script src="js/fireflies.js"></script>
+<dialog id="stackVisit" aria-labelledby="visitTitle">
+  <header><h2 id="visitTitle"></h2><button class="btn" id="visitReturn" type="button">Return to my stack</button></header>
+  <div id="visitStage"></div>
+</dialog>
+<script src="js/demo.js"></script>
+<script src="js/atmosphere.js"></script>
+<script src="js/visit.js"></script>
+<script src="js/progression.js"></script>
 <script src="js/main.js"></script>
 
 
