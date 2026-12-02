@@ -45,8 +45,8 @@ itself by running the same rules.
 
 ## Changes to how the game plays
 
-- **Season 2 starts from zero for everyone.** Earlier progress could not be checked, so it cannot be ranked. The
-  guest game stays saved in the browser and comes back on sign-out. Season 1 and Legacy stay visible, read-only.
+- **Signed-in play starts from zero**, because earlier progress could not be checked. The
+  guest game stays saved in the browser and comes back on sign-out. Every player is listed in one ranking.
 - A signed-in game pauses if it cannot reach the server for about two minutes, and after five idle minutes the
   session ends; **Continue ranked play** picks up from the last checked moment (at most ~15 seconds are lost).
 - Prices are computed exactly; a few differ by one coin from before through rounding (support sticks level 3:
@@ -57,6 +57,8 @@ itself by running the same rules.
 
 ## What is still possible (honest list)
 
+0. **Older scores are mixed in.** All players share one ranking, including entries from before server checks, which
+   each browser reported itself. Any that were faked sit alongside checked ones, with nothing to tell them apart.
 1. **Bots that play like a patient human.** A script that clicks 4–6 times a second with natural jitter, buys
    sensibly and catches every shining coin sends only legal inputs. The server cannot tell it from a very
    dedicated player. Flags catch only machine-perfect timing and very long sessions. This is the biggest

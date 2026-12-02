@@ -42,11 +42,6 @@ $('achNext').addEventListener('click', () => changeAchievementPage(1));
 /* The ranking as a table: rank, player, country, level, score. Numbers use a tabular font so the columns line up.
    Built from DOM nodes with textContent only: a player's name can never become markup. */
 const LB_HEAD = {rating:'Rating', stack:'Highest stack', coins:'Coins earned'};
-const SEASON_NOTES = {
-  s2: 'Season 2 · every score here was replayed and checked by the server.',
-  s1: 'Season 1 has ended. Final standings, kept as they were.',
-  legacy: 'Standings from before the verified seasons. Scores were reported by players’ browsers and are not verified.'
-};
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 // a player's level comes from their highest stack (or, for older entries, the stack they last published)
 function levelCell(r){
@@ -56,7 +51,7 @@ function levelCell(r){
   td.append(el('b', '', String(level)), ' ', el('span', '', name));
   return td;
 }
-function rankTable(remote, kind, scope){
+function rankTable(remote, kind){
   const frag = document.createDocumentFragment();
   const fmtV = v => kind === 'rating' ? Math.round(v).toLocaleString('en-US') : fmt(v);
   const row = (r, index) => {
@@ -69,8 +64,6 @@ function rankTable(remote, kind, scope){
     tr.append(el('td', 'rk', String(r.rank)), name, el('td', 'cc', String(r.country || '')), levelCell(r), el('td', 'sc', fmtV(Number(r.value) || 0)), visit);
     return tr;
   };
-  const note = SEASON_NOTES[remote.legacy ? 'legacy' : scope];
-  if (note) frag.append(el('p', 'rank-note', note));
   if (remote.total) {
     const p = el('p', 'rank-you');
     if (remote.you) p.append('You are ranked ', el('b', '', '#' + remote.you.rank.toLocaleString('en-US')), ' of ');
@@ -87,22 +80,21 @@ function rankTable(remote, kind, scope){
   table.append(thead, tbody); wrap.append(table); frag.append(wrap);
   return frag;
 }
-let lbKind = 'rating', lbScope = 's2';
-document.querySelectorAll('[data-kind],[data-scope]').forEach(b => b.addEventListener('click', () => {
-  const list = b.parentElement.querySelectorAll('button');
-  list.forEach(x => x.setAttribute('aria-selected', x === b));
-  if (b.dataset.kind) lbKind = b.dataset.kind; else lbScope = b.dataset.scope;
+let lbKind = 'rating';
+document.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => {
+  b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', x === b));
+  lbKind = b.dataset.kind;
   renderLb();
 }));
 let lbRequest = 0;
 async function renderLb(){
-  const request = ++lbRequest, kind = lbKind, scope = lbScope;
-  const remote = await Cloud.leaderboard(kind, scope);
+  const request = ++lbRequest, kind = lbKind;
+  const remote = await Cloud.leaderboard(kind);
   if (request !== lbRequest) return;
   const host = $('lb');
   const f = $('rankFormula'); f.replaceChildren('Your rating ', el('b', 'num', myRating().toLocaleString('en-US')), ' = 100·log(coins) + 80·log(coins per minute) + 25·log(best stack). Earn more, and earn it faster.');
   if (document.activeElement !== $('playerName')) $('playerName').value = Cloud.name;
-  if (remote) { showRankTable(host, remote, kind, true, scope); return; }
+  if (remote) { showRankTable(host, remote, kind, true); return; }
   const empty = el('div', 'empty-state'); empty.append(el('b', '', 'Rankings could not be loaded'), 'Check your connection and open this again.');
   host.replaceChildren(empty);
 }
@@ -144,7 +136,7 @@ if ($('rankMe')) $('rankMe').addEventListener('submit', e => {
 });
 
 /* ---------- sign-in and the ranked status line ---------- */
-const STATUS_TEXT = {guest: 'Playing as a guest, not ranked', starting: 'Starting ranked play', playing: 'Ranked · Season 2', paused: 'Ranked play paused', ended: 'Ranked play paused', needName: 'Pick a name to play ranked'};
+const STATUS_TEXT = {guest: 'Playing as a guest, not ranked', starting: 'Starting ranked play', playing: 'Ranked', paused: 'Ranked play paused', ended: 'Ranked play paused', needName: 'Pick a name to play ranked'};
 function syncRankBar(){
   const bar = $('rankBar'); if (!bar) return;
   const s = Ranked.status;
@@ -158,25 +150,23 @@ Ranked.onChange(syncRankBar);
 document.querySelectorAll('[data-signin]').forEach(b => b.addEventListener('click', () => Ranked.signIn(b.dataset.signin)));
 document.querySelectorAll('[data-signout]').forEach(b => b.addEventListener('click', () => Ranked.signOut()));
 $('rankBarResume').addEventListener('click', () => Ranked.start());
-$('rankBarIn').addEventListener('click', () => openRanking('s2'));
+$('rankBarIn').addEventListener('click', () => openRanking());
 
-/* Globe button: straight to the Season 2 ranking. First visit asks for a name. */
+/* Globe button: straight to the ranking. First visit asks for a name. */
 let rankRequest = 0;   // only the latest tab click may fill the list
-async function openRanking(scope = 's2'){
+async function openRanking(){
   const request = ++rankRequest;
   $('rankList').replaceChildren(el('p', '', 'Loading'));
   if (!$('rankDlg').open) $('rankDlg').showModal();
-  document.querySelectorAll('[data-rankscope]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.rankscope === scope)));
   syncRankBar();
-  const remote = await Cloud.leaderboard('rating', scope);
+  const remote = await Cloud.leaderboard('rating');
   if (request !== rankRequest) return;
   if (!remote){ const e = el('div', 'empty-state'); e.append(el('b', '', 'Rankings could not be loaded'), 'Check your connection and try again.'); $('rankList').replaceChildren(e); return; }
-  if (remote.top?.length) showRankTable($('rankList'), remote, 'rating', true, scope);
-  else $('rankList').replaceChildren(el('p', 'rank-note', SEASON_NOTES[scope] || ''), el('p', '', 'No ranked stacks yet. Sign in and be the first.'));
+  if (remote.top?.length) showRankTable($('rankList'), remote, 'rating', true);
+  else $('rankList').replaceChildren(el('p', '', 'No ranked stacks yet. Sign in and be the first.'));
 }
 try {
-$('rankBtn').addEventListener('click', () => openRanking('s2'));
-document.querySelectorAll('[data-rankscope]').forEach(b => b.addEventListener('click', () => openRanking(b.dataset.rankscope)));
+$('rankBtn').addEventListener('click', () => openRanking());
 $('welcomeForm').addEventListener('submit', () => {
   const name = $('welcomeName').value.trim().replace(/[<>&"'`\\]/g, '').slice(0, 16);
   if (!name) return;

@@ -22,10 +22,11 @@ export function memoryStore() {
     },
     async flag(accountId, kind, detail, at) { flags.push({accountId, kind, detail, at}); },
     async sessionLog(session, accountId, started) { sessions.push({session, accountId, started}); },
-    async board(col, accountId) {
-      const all = [...players.values()].filter(p => p.rating > 0).sort((a, b) => b[col] - a[col] || (a.account_id < b.account_id ? -1 : 1));
+    async board(col, {accountId = null} = {}) {
+      const all = [...players.values()].filter(p => p.rating > 0).map(p => ({...p, key: '2:' + p.account_id, source: '2', doc: p.snapshot}))
+        .sort((a, b) => b[col] - a[col] || (a.key < b.key ? -1 : 1));
       const top = all.slice(0, 100), i = all.findIndex(p => p.account_id === accountId);
-      return {top, total: all.length, you: i >= 100 ? {row: all[i], rank: i + 1} : null};
+      return {top, total: all.length, you: i >= 100 ? {row: all[i], rank: i + 1} : null, mine: accountId ? ['2:' + accountId] : []};
     },
     async linkS1(accountId, key) { if (!s1.has(key)) return false; if (!links.has(key)) links.set(key, accountId); return links.get(key) === accountId; }
   };

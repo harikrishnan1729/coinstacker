@@ -300,11 +300,6 @@
             <button role="tab" aria-selected="false" data-kind="stack">Highest stack</button>
             <button role="tab" aria-selected="false" data-kind="coins">Most coins</button>
           </div>
-          <div class="tabs" role="tablist" aria-label="Players">
-            <button role="tab" aria-selected="true" data-scope="s2">Season 2</button>
-            <button role="tab" aria-selected="false" data-scope="s1">Season 1</button>
-            <button role="tab" aria-selected="false" data-scope="legacy">Legacy</button>
-          </div>
         </div>
         <form class="rank-me" id="rankMe"><label for="playerName">Your name</label><input id="playerName" maxlength="16" autocomplete="off" placeholder="Pick a name to be ranked"><button class="btn" type="submit">Save</button></form>
         <p class="rank-formula" id="rankFormula"></p>
@@ -350,17 +345,12 @@
 <dialog id="rankDlg" class="rank-dlg" aria-labelledby="rankDlgTitle">
   <h2 id="rankDlgTitle">Global ranking</h2>
   <div class="auth-panel" id="authPanelGuest">
-    <p class="muted">Season 2 is checked by the server: sign in to play ranked. As a guest you keep playing here, unranked, and your guest game stays saved in this browser.</p>
+    <p class="muted">Sign in to play ranked: the server checks your game. As a guest you keep playing here, unranked, and your guest game stays saved in this browser.</p>
     <div class="auth-buttons"><button class="btn accent" type="button" data-signin="github">Sign in with GitHub</button><button class="btn accent" type="button" data-signin="google">Sign in with Google</button></div>
   </div>
   <div class="auth-panel" id="authPanelSigned" hidden>
     <p class="muted">You are signed in. Your ranked game is kept on the server; your guest game waits in this browser for when you sign out.</p>
     <div class="auth-buttons"><button class="btn" type="button" data-signout>Sign out</button></div>
-  </div>
-  <div class="tabs" id="rankScope" role="tablist" aria-label="Season">
-    <button role="tab" aria-selected="true" data-rankscope="s2">Season 2</button>
-    <button role="tab" aria-selected="false" data-rankscope="s1">Season 1</button>
-    <button role="tab" aria-selected="false" data-rankscope="legacy">Legacy</button>
   </div>
   <div id="rankList"></div>
   <div class="dlg-actions"><button class="btn" type="button" data-close>Close</button></div>

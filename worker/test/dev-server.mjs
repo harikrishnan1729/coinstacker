@@ -17,7 +17,7 @@ const types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
-  if (/^\/(auth|s2)\//.test(url.pathname)) {
+  if (/^\/(auth\/|s2\/|leaderboard$)/.test(url.pathname)) {
     const body = ['GET', 'HEAD', 'OPTIONS'].includes(req.method) ? undefined : await new Promise(r => { const c = []; req.on('data', d => c.push(d)); req.on('end', () => r(Buffer.concat(c))); });
     const request = new Request(url, {method: req.method, headers: req.headers, body});
     const out = await handle(request, {store, env, ip: req.socket.remoteAddress, country: 'IN', providers: {github: fake, google: fake}, verifyTurnstile: async t => typeof t === 'string' && t.length > 0});

@@ -9,9 +9,9 @@ const visitOriginMatches = origin => origin === location.origin || (location.pro
 const curtainTime = () => S.settings.reduce || prefersReduce ? 0 : 950;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-function showRankTable(host, remote, kind, global, scope){
+function showRankTable(host, remote, kind, global){
   const rows = (remote.top || []).map(row => global ? row : {...row, snapshot:null});
-  host.replaceChildren(rankTable({...remote, top:rows}, kind, scope));
+  host.replaceChildren(rankTable({...remote, top:rows}, kind));
   host.querySelectorAll('[data-visit]').forEach(button => {
     button.addEventListener('click', () => openStackVisit(rows[Number(button.dataset.visit)], button));
   });

@@ -50,20 +50,38 @@ export function d1Store(db) {
     sessionLog: async (session, accountId, now, ip) =>
       run('INSERT INTO s2_sessions(session_id,account_id,started,ip_hash) VALUES(?,?,?,?)', session, accountId, now,
         Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cs:' + ip))), b => b.toString(16).padStart(2, '0')).join('').slice(0, 16)),
-    async board(col, accountId) {
+    // Every player in one list, read straight from the three tables (nothing is copied or changed). Where an older
+    // entry has been linked to a signed-in account, only the higher of the two is listed.
+    async board(col, {accountId = null, deviceKey = null} = {}) {
       if (!BOARD_COLUMNS.has(col)) throw new Error('bad column');
-      const fields = 'account_id,name,country,last_seen,closed,snapshot,rating,best,coins';
-      const top = (await db.prepare(`SELECT ${fields} FROM s2_players WHERE ${col}>0 ORDER BY ${col} DESC,account_id LIMIT 100`).all()).results;
-      const total = (await one('SELECT COUNT(*) n FROM s2_players WHERE rating>0')).n;
+      const all = `WITH everyone AS (
+        SELECT 'l:'||id AS key, 'l' AS source, name, country, rating, best, coins, 0 AS last_seen, 1 AS closed,
+               (SELECT snapshot FROM stack_snapshots WHERE player_id=players.id) AS doc FROM players
+        UNION ALL
+        SELECT '1:'||r.id, '1', json_extract(r.state,'$.name'), json_extract(r.state,'$.country'), r.rating, r.best, r.coins, 0, 1, r.state
+          FROM ranked_players r WHERE NOT EXISTS (SELECT 1 FROM s1_links k JOIN s2_players p ON p.account_id=k.account_id
+            WHERE k.s1_key=r.id AND p.rating>0 AND p.${col}>=r.${col})
+        UNION ALL
+        SELECT '2:'||p.account_id, '2', p.name, p.country, p.rating, p.best, p.coins, p.last_seen, p.closed, p.snapshot
+          FROM s2_players p WHERE p.rating>0 AND NOT EXISTS (SELECT 1 FROM s1_links k JOIN ranked_players r ON r.id=k.s1_key
+            WHERE k.account_id=p.account_id AND r.${col}>p.${col}))`;
+      const keys = [];
+      if (accountId) {
+        keys.push('2:' + accountId);
+        for (const l of (await db.prepare('SELECT s1_key FROM s1_links WHERE account_id=?').bind(accountId).all()).results) keys.push('1:' + l.s1_key);
+      }
+      if (deviceKey) keys.push('1:' + deviceKey);
+      const top = (await db.prepare(`${all} SELECT * FROM everyone ORDER BY ${col} DESC,key LIMIT 100`).all()).results;
+      const total = (await db.prepare(`${all} SELECT COUNT(*) n FROM everyone`).first()).n;
       let you = null;
-      if (accountId && !top.some(r => r.account_id === accountId)) {
-        const row = await one(`SELECT ${fields} FROM s2_players WHERE account_id=?`, accountId);
+      if (keys.length && !top.some(r => keys.includes(r.key))) {
+        const row = await one(`${all} SELECT * FROM everyone WHERE key IN (${keys.map(() => '?').join(',')}) ORDER BY ${col} DESC LIMIT 1`, ...keys);
         if (row) {
-          const ahead = await one(`SELECT COUNT(*) n FROM s2_players WHERE ${col}>? OR (${col}=? AND account_id<?)`, row[col], row[col], accountId);
+          const ahead = await one(`${all} SELECT COUNT(*) n FROM everyone WHERE ${col}>? OR (${col}=? AND key<?)`, row[col], row[col], row.key);
           you = {row, rank: ahead.n + 1};
         }
       }
-      return {top, total, you};
+      return {top, total, you, mine: keys};
     },
     async linkS1(accountId, key) {
       if (!await one('SELECT 1 x FROM ranked_players WHERE id=?', key)) return false;

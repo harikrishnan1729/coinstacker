@@ -24,11 +24,11 @@ coinstacker/
 │  ├─ records.js           leaderboards (built with textContent only)
 │  └─ …                    drawing, sound, store and the rest of the page
 ├─ worker/
-│  ├─ worker.js            entry point: Season 2, then the read-only Season 1 and Legacy boards
+│  ├─ worker.js            entry point: Season 2, the one ranking of every player
 │  ├─ season2.mjs          Season 2: sign-in, sessions, replay, rate limits, Turnstile, bot flags
 │  ├─ store-d1.mjs         Season 2 database queries (all parameterised)
-│  ├─ ranked.mjs           Season 1 (closed: its board is read-only)
-│  ├─ schema.sql           Legacy and Season 1 tables (unchanged)
+│  ├─ ranked.mjs           the old server logic (no longer used by the Worker)
+│  ├─ schema.sql           the earlier ranking tables (unchanged, still listed)
 │  ├─ schema-season2.sql   Season 2 tables (adds tables only)
 │  ├─ wrangler.toml        Worker settings and the two public sign-in client IDs
 │  └─ test/                attack tests, an in-memory store and a local dev server
@@ -94,7 +94,7 @@ Write the three counts down. The backups folder sits outside the repository on p
 wrangler d1 execute coinstacker --remote --file=schema-season2.sql
 ```
 
-This only adds tables. Legacy and Season 1 data are not touched.
+This only adds tables. Existing players are not touched.
 
 ## 6. Run the tests
 
@@ -102,7 +102,7 @@ This only adds tables. Legacy and Season 1 data are not touched.
 npm test
 ```
 
-All tests should pass (16 at the time of writing). They attack a copy of the server kept in memory: edited
+All tests should pass (20 at the time of writing). They attack a copy of the server kept in memory: edited
 storage, a fake score, a replayed session and checkpoint, a forged input log, a speed hack, spam, an XSS name,
 expired sessions, sign-in tampering and an evenly clicking bot, and they check that browser and server play the
 same game.
@@ -115,7 +115,7 @@ wrangler deploy
 
 Run the count query from step 4 again: the numbers must match. Then publish the site as usual (commit and push
 the `coinstacker` repository; GitHub Pages picks it up in a minute or two). Deploy the Worker first: the new page
-needs the new server, while the old page simply stops sending Season 1 scores.
+needs the new server, while the old page simply stops sending scores.
 
 ## Try it on your own computer first (optional)
 

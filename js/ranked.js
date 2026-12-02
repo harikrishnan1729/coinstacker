@@ -1,5 +1,5 @@
 'use strict';
-/* Season 2: ranked play, checked by the server.
+/* Ranked play, checked by the server.
 
    Signed out you play as a guest: the game is saved in this browser and is not ranked.
    Signed in (GitHub or Google) the game you see is your verified game, kept on the server:
@@ -135,7 +135,7 @@ const Ranked = (() => {
       const me = await call('GET', '/auth/me');
       if (me.status !== 200) { if (me.status === 401) forget(); else set('paused', 'Could not reach the ranking server'); return; }
       signedIn = true;
-      // tie this browser's Season 1 entry to the account, if it has one (the Season 1 board itself is closed)
+      // tie this browser's earlier ranking entry to the account, if it has one, so you are listed once
       try { const old = localStorage.getItem('cs.rank.credential'); if (/^[a-f0-9]{64}$/.test(old || '')) call('POST', '/auth/link-s1', {credential: old}); } catch (e) {}
       start();
     } catch (e) { set('paused', 'Could not reach the ranking server'); }

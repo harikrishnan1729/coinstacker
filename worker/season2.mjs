@@ -101,9 +101,14 @@ function regularClicks(gaps) {
   return Math.sqrt(variance) < .5;   // within half a tick (25 ms) of each other, every time
 }
 
+// One row of the ranking, whichever table it came from: 'l' players from before server checks, '1' the first
+// server-counted board (its stored game is turned into a snapshot here), '2' signed-in players replayed by the server.
 export function publicRow(row, kind, rank, me, now) {
-  return {rank, me, online: now - row.last_seen < LIMITS.onlineMs && !row.closed, name: row.name, country: row.country || '',
-    value: Math.floor(row[columns[kind]] || 0), highest: Math.floor(row.best || 0), snapshot: row.snapshot ? JSON.parse(row.snapshot) : null};
+  let doc = row.doc ? JSON.parse(row.doc) : null;
+  if (row.source === '1' && doc) doc = {stack: Math.floor(doc.stack), coins: Math.floor(doc.balance), earnedRun: Math.floor(doc.earnedRun),
+    ingots: doc.ingots, owned: doc.owned, batches: doc.batches, collection: doc.collection};
+  return {rank, me, online: !row.closed && now - row.last_seen < LIMITS.onlineMs, name: row.name, country: row.country || '',
+    value: Math.floor(row[columns[kind]] || 0), highest: Math.floor(row.best || 0), snapshot: doc};
 }
 
 export async function handle(req, deps) {
@@ -161,14 +166,17 @@ export async function handle(req, deps) {
     return send(200, {linked: await store.linkS1(accountId, key)});
   }
 
-  /* ---------- the verified season ---------- */
-  if (path === '/s2/leaderboard' && req.method === 'GET') {
+  /* ---------- the ranking: every player in one list ---------- */
+  if ((path === '/leaderboard' || path === '/s2/leaderboard') && req.method === 'GET') {
     if (!await within(store, 'ip:' + ip + ':read', minute(now), 120)) return send(429, {error: 'Slow down'});
     const kind = Object.hasOwn(columns, url.searchParams.get('kind')) ? url.searchParams.get('kind') : 'rating';
+    // whose rows are "you": a signed-in account, or this browser's older device key
+    const bearer = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.get('authorization') || '')?.[1];
     const accountId = await accountFrom(req, store, now);
-    const board = await store.board(columns[kind], accountId);
-    return send(200, {verified: true, total: board.total,
-      top: board.top.map((r, i) => publicRow(r, kind, i + 1, r.account_id === accountId, now)),
+    const board = await store.board(columns[kind], {accountId, deviceKey: bearer && !accountId ? await sha256(bearer) : null});
+    const mine = new Set(board.mine);
+    return send(200, {total: board.total,
+      top: board.top.map((r, i) => publicRow(r, kind, i + 1, mine.has(r.key), now)),
       you: board.you ? publicRow(board.you.row, kind, board.you.rank, true, now) : null});
   }
 
