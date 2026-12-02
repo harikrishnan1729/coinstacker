@@ -1208,7 +1208,7 @@ body.reduce #stackVisit::before,body.reduce #stackVisit::after{transition:none}
 #rankScope{margin:6px 0 10px}
 
 /* Green dot beside players who are playing right now */
-.rank-table .online{display:inline-block;width:9px;height:9px;margin-left:7px;border-radius:50%;background:#4ade6b;box-shadow:0 0 0 2px rgba(74,222,107,.25),0 0 7px #4ade6b;vertical-align:middle}
+.rank-table .online{display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:#4ade6b;vertical-align:middle}
 
 /* Inventory: one even border all round, equal gaps, bigger squares */
 .stack-foot{padding-left:8px;padding-right:8px}
