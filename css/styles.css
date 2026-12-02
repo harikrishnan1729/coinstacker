@@ -1206,3 +1206,39 @@ body.reduce #stackVisit::before,body.reduce #stackVisit::after{transition:none}
 
 .rank-note{margin:0 0 8px;padding:7px 10px;border-left:3px solid #c99a4a;background:rgba(201,154,74,.12);font-size:12px;line-height:17px;color:var(--t2)}
 #rankScope{margin:6px 0 10px}
+
+/* Green dot beside players who are playing right now */
+.rank-table .online{display:inline-block;width:9px;height:9px;margin-left:7px;border-radius:50%;background:#4ade6b;box-shadow:0 0 0 2px rgba(74,222,107,.25),0 0 7px #4ade6b;vertical-align:middle}
+
+/* Inventory: one even border all round, equal gaps, bigger squares */
+.stack-foot{padding-left:8px;padding-right:8px}
+.stack-foot .foot-row{grid-template-columns:minmax(96px,.52fr) minmax(0,1.7fr);gap:8px}
+.foot-row .inventory{align-self:center;width:100%;box-sizing:border-box;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;gap:3px;padding:4px;height:auto;flex:none;
+  background:#8a5f36;border:2px solid #2a190c;box-shadow:inset 0 0 0 1px #c79a62,2px 2px 0 #26180c77}
+.foot-row .inventory .slot{width:100%;height:auto;aspect-ratio:1;box-shadow:inset 0 0 0 1px #2d1b0d,inset 0 0 0 2px #b8895a;border-radius:1px}
+@media(max-width:600px){.stack-foot .foot-row{grid-template-columns:minmax(0,1fr)}}
+
+/* Visit curtain: heavy gathered velvet, a swagged valance, gold trim and fringe, and a card with the player's name */
+#stackVisit::before,#stackVisit::after{
+  width:calc(50% + 2px);transform-origin:left center;transform:translateX(-102%) scaleX(.55);
+  transition:transform .95s cubic-bezier(.65,0,.25,1);
+  background:
+    repeating-linear-gradient(90deg,#d9a441 0 3px,#8a5a16 3px 6px,transparent 6px 9px) left bottom/100% 22px no-repeat,
+    linear-gradient(180deg,transparent calc(100% - 30px),#e6b65a calc(100% - 30px),#8a5a16 calc(100% - 24px),transparent calc(100% - 22px)),
+    linear-gradient(180deg,rgba(10,0,4,.72),transparent 22%,transparent 74%,rgba(10,0,4,.6)),
+    repeating-linear-gradient(90deg,#2b0610 0,#5d1022 2.2vw,#9c2a40 3.6vw,#b83d52 4.1vw,#7a1930 5.2vw,#3a0914 7vw,#2b0610 7.6vw);
+  box-shadow:inset -3px 0 0 #e6b65a,inset -22px 0 26px rgba(0,0,0,.45),0 0 34px 6px rgba(0,0,0,.65)}
+#stackVisit::after{transform-origin:right center;transform:translateX(102%) scaleX(.55);box-shadow:inset 3px 0 0 #e6b65a,inset 22px 0 26px rgba(0,0,0,.45),0 0 34px 6px rgba(0,0,0,.65)}
+#stackVisit.closed-curtain::before,#stackVisit.closed-curtain::after{transform:translateX(0) scaleX(1)}
+#stackVisit .curtain-valance{position:absolute;left:0;right:0;top:0;height:92px;z-index:6;pointer-events:none;transform:translateY(-105%);transition:transform .6s cubic-bezier(.65,0,.25,1);
+  background:radial-gradient(ellipse 62% 100% at 50% 0,#a8304a 0,#6d1429 58%,#3a0914 74%,#e6b65a 75% 79%,transparent 80%) 0 0/16.7% 100% repeat-x;
+  filter:drop-shadow(0 8px 10px rgba(0,0,0,.55))}
+#stackVisit .curtain-valance::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:linear-gradient(180deg,#f3cd72,#b07a22 55%,#6d4710)}
+#stackVisit .curtain-card{position:absolute;left:50%;top:46%;z-index:7;translate:-50% -50%;pointer-events:none;text-align:center;padding:16px 34px 18px;min-width:220px;max-width:86vw;opacity:0;scale:.92;
+  transition:opacity .25s ease,scale .25s ease;background:linear-gradient(180deg,#3a2414,#22140b);border:2px solid #e6b65a;border-radius:4px;box-shadow:0 0 0 4px #22140b,0 0 0 5px #8a5a16,0 14px 30px rgba(0,0,0,.6)}
+#stackVisit .curtain-card small{display:block;font:500 11px/14px var(--mono);letter-spacing:4px;text-transform:uppercase;color:#c9a46a}
+#stackVisit .curtain-card b{display:block;margin-top:6px;font:400 30px/34px var(--display);color:#ffe39a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stackVisit.closed-curtain .curtain-valance{transform:translateY(0)}
+#stackVisit.closed-curtain .curtain-card{opacity:1;scale:1;transition-delay:.55s}
+body.reduce #stackVisit .curtain-valance,body.reduce #stackVisit .curtain-card{transition:none}
+@media(prefers-reduced-motion:reduce){#stackVisit .curtain-valance,#stackVisit .curtain-card{transition:none}}

@@ -51,7 +51,7 @@ function levelCell(r){
 }
 function rankTable(remote, kind){
   const fmtV = v => kind === 'rating' ? Math.round(v).toLocaleString('en-US') : fmt(v);
-  const row = (r, index) => `<tr class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(r.name)}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="lv">${levelCell(r)}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
+  const row = (r, index) => `<tr class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(r.name)}${r.online ? '<i class="online" title="Online now" role="img" aria-label="Online"></i>' : ''}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="lv">${levelCell(r)}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
   const top = remote.top || [];
   const out = remote.you && !top.some(r => r.me) ? `<tr class="gap"><td colspan="6">&middot;&middot;&middot;</td></tr>` + row(remote.you, -1) : '';
   const note = remote.legacy ? '<p class="rank-note">Standings from before the verified season. Scores were reported by players’ browsers and are not verified.</p>' : '';

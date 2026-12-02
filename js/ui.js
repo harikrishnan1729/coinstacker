@@ -232,7 +232,7 @@ $('testSpaceBtn').addEventListener('click', () => placeTestStack(TEST_SPACE_COIN
 // The jump buttons are for test mode only. Switching mode restarts the game, since prices and heights change.
 for (const id of ['testRoofBtn', 'testTreesBtn', 'testBirdsBtn', 'testSpaceBtn']) $(id).hidden = !TEST_MODE;
 // Players never see the test button. It appears at ?test (and stays while test mode is on, so it can be switched off).
-$('testModeBtn').hidden = !(TEST_MODE || /[?&]test(&|=|$)/.test(location.search));
+$('testModeBtn').hidden = !(LOCAL_COPY && (TEST_MODE || /[?&]test(&|=|$)/.test(location.search)));
 $('testModeBtn').setAttribute('aria-pressed', String(TEST_MODE));
 $('testModeBtn').textContent = TEST_MODE ? 'Test mode on' : 'Test mode off';
 $('testModeBtn').addEventListener('click', () => {

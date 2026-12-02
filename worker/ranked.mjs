@@ -53,7 +53,7 @@ export function advance(old, input, now){
   return {code:200,revision:s.revision,state:s};
 }
 export function publicRow(s,kind,rank,me){
-  return {rank,me,name:s.name,country:s.country||'',value:Math.floor(s[columns[kind]||'rating']),highest:Math.floor(s.best),
+  return {rank,me,online:Date.now()-s.at<45000,name:s.name,country:s.country||'',value:Math.floor(s[columns[kind]||'rating']),highest:Math.floor(s.best),
     snapshot:{stack:Math.floor(s.stack),coins:Math.floor(s.balance),earnedRun:Math.floor(s.earnedRun),ingots:s.ingots,owned:s.owned,batches:s.batches,collection:s.collection}};
 }
 export async function handler(req,store,origin,address,country=''){

@@ -6,7 +6,7 @@ const visitReturn = $('visitReturn');
 let visitBusy = false;
 let visitTrigger;
 const visitOriginMatches = origin => origin === location.origin || (location.protocol === 'file:' && origin === 'null');
-const curtainTime = () => S.settings.reduce || prefersReduce ? 0 : 720;
+const curtainTime = () => S.settings.reduce || prefersReduce ? 0 : 950;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function showRankTable(host, remote, kind, global){
@@ -22,6 +22,7 @@ async function openStackVisit(row, trigger){
   visitBusy = true;
   visitTrigger = trigger;
   $('visitTitle').textContent = row.name + "'s coin stack";
+  $('curtainKicker').textContent = 'Visiting'; $('curtainName').textContent = row.name;
   visitStage.replaceChildren();
   visitDialog.classList.add('home-visible');
   trigger.closest('dialog')?.close();
@@ -66,6 +67,7 @@ async function openStackVisit(row, trigger){
 
 async function closeStackVisit(){
   if (!visitDialog.open || visitBusy) return;
+  $('curtainKicker').textContent = 'Returning to'; $('curtainName').textContent = 'Your stack';
   visitBusy = true;
   visitDialog.classList.add('closed-curtain');
   await delay(curtainTime());

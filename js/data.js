@@ -10,7 +10,9 @@
    The tall barn repeats one storey of the barn wall (a beam and the planks below it) BARN_STOREYS times. */
 const VISIT_MODE = new URLSearchParams(location.search).has('visit');
 // A stack visit opened from test mode (?visit=1&demo=1) uses the same short test barn as the visitor.
-const TEST_MODE = VISIT_MODE ? new URLSearchParams(location.search).has('demo') : (() => { try { return localStorage.getItem('cs.testMode') === '1'; } catch (e) { return false; } })();
+// Test tools exist only on a local copy (localhost or a file): on the hosted site there is no test mode at all.
+const LOCAL_COPY = ['localhost', '127.0.0.1', '[::1]', ''].includes(location.hostname);
+const TEST_MODE = LOCAL_COPY && (VISIT_MODE ? new URLSearchParams(location.search).has('demo') : (() => { try { return localStorage.getItem('cs.testMode') === '1'; } catch (e) { return false; } })());
 const BARN_STOREYS = TEST_MODE ? 0 : 123;
 // Each storey is 276 rows of the 1,740-row climb from table to skylight in the painting (820 coins), about 130 coins.
 // HEIGHT_SCALE is how many times taller the barn is than in test mode; heights that belong to the barn scale with it.

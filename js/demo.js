@@ -16,7 +16,7 @@ function demoBoard(kind){
     }
     const owned = {apprentice: helpers, gloves: Math.min(12, helpers + 1), handpress: helpers > 3 ? helpers - 3 : 0, fairy: stack > 3000 ? 1 : 0};
     const value = {rating: ratingOf(coins, seconds, stack), stack, coins}[kind] ?? ratingOf(coins, seconds, stack);
-    return {name, country, value, highest: stack, me: false, snapshot: {stack, coins: Math.round(coins / 3), earnedRun: coins, ingots, owned, batches, collection: {}}};
+    return {name, country, value, online: i % 3 === 0, highest: stack, me: false, snapshot: {stack, coins: Math.round(coins / 3), earnedRun: coins, ingots, owned, batches, collection: {}}};
   }).sort((a, b) => b.value - a.value);
   rows.forEach((r, i) => r.rank = i + 1);
   return Promise.resolve({top: rows, total: rows.length, you: null});
