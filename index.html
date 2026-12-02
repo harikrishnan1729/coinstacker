@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Content Security Policy. GitHub Pages cannot send headers, so it is set here. Scripts only from this site and
+     Cloudflare's human check; data only to the ranking server. Inline styles are allowed (the page positions things
+     with them); inline scripts are not. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://coinstacker-ranking.coinstacker.workers.dev; frame-src 'self' https://challenges.cloudflare.com; media-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Coin Stacker</title>
 <meta name="description" content="Strike coins, build a tower and keep it standing. An idle stacking game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,16 +37,7 @@
   <div class="shadow"></div>
   <p>Stacking up</p>
 </div>
-<script>
-(() => {   // the loading screen leaves once everything has arrived (not shown inside a stack visit)
-  const el = document.getElementById('loader'), start = Date.now();
-  if (/[?&]visit(&|=|$)/.test(location.search)) { el.remove(); return; }
-  let done = false;
-  const finish = () => { if (done) return; done = true; setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), 500); }, Math.max(0, 900 - (Date.now() - start))); };
-  addEventListener('load', finish);
-  setTimeout(finish, 12000);   // never trap a player behind it
-})();
-</script>
+<script src="js/loader.js"></script>
 <header class="top">
   <div class="top-in">
     <p class="brand">
@@ -243,6 +239,10 @@
         <p class="bonus" style="margin:0">Stack bonus <span class="num" id="bonusNum">×1.00</span> · <span class="num" id="clickNum">1</span> per click</p>
         <p class="buff-note" id="buffNote" aria-live="polite"></p>
         <p class="hint" style="margin:0">Click the coin or press <kbd>Space</kbd></p>
+        <p class="rank-bar" id="rankBar" data-status="guest"><span id="rankBarText">Playing as a guest, not ranked</span>
+          <button class="btn" type="button" id="rankBarIn">Sign in to play ranked</button>
+          <button class="btn accent" type="button" id="rankBarResume" hidden>Continue ranked play</button></p>
+        <div id="turnstileBox" class="turnstile-box"></div>
       </div>
 
     </section>
@@ -301,7 +301,8 @@
             <button role="tab" aria-selected="false" data-kind="coins">Most coins</button>
           </div>
           <div class="tabs" role="tablist" aria-label="Players">
-            <button role="tab" aria-selected="true" data-scope="global">Global</button>
+            <button role="tab" aria-selected="true" data-scope="s2">Season 2</button>
+            <button role="tab" aria-selected="false" data-scope="s1">Season 1</button>
             <button role="tab" aria-selected="false" data-scope="legacy">Legacy</button>
           </div>
         </div>
@@ -348,9 +349,17 @@
 
 <dialog id="rankDlg" class="rank-dlg" aria-labelledby="rankDlgTitle">
   <h2 id="rankDlgTitle">Global ranking</h2>
-  <p class="muted">Ranked stacks start fresh and grow from online play. Visits show the stack recorded by the ranking server.</p>
+  <div class="auth-panel" id="authPanelGuest">
+    <p class="muted">Season 2 is checked by the server: sign in to play ranked. As a guest you keep playing here, unranked, and your guest game stays saved in this browser.</p>
+    <div class="auth-buttons"><button class="btn accent" type="button" data-signin="github">Sign in with GitHub</button><button class="btn accent" type="button" data-signin="google">Sign in with Google</button></div>
+  </div>
+  <div class="auth-panel" id="authPanelSigned" hidden>
+    <p class="muted">You are signed in. Your ranked game is kept on the server; your guest game waits in this browser for when you sign out.</p>
+    <div class="auth-buttons"><button class="btn" type="button" data-signout>Sign out</button></div>
+  </div>
   <div class="tabs" id="rankScope" role="tablist" aria-label="Season">
-    <button role="tab" aria-selected="true" data-rankscope="global">This season</button>
+    <button role="tab" aria-selected="true" data-rankscope="s2">Season 2</button>
+    <button role="tab" aria-selected="false" data-rankscope="s1">Season 1</button>
     <button role="tab" aria-selected="false" data-rankscope="legacy">Legacy</button>
   </div>
   <div id="rankList"></div>
@@ -366,8 +375,9 @@
   </div>
 </dialog>
 
-<script>window.COINSTACKER_SERVER = 'https://coinstacker-ranking.coinstacker.workers.dev';</script>
+<script src="js/config.js"></script>
 <script src="js/coin-faces.js"></script>
+<script src="js/sim.js"></script>
 <script src="js/data.js"></script>
 <script src="js/state.js"></script>
 <script src="js/audio.js"></script>
@@ -384,6 +394,7 @@
 <script src="js/fx.js"></script>
 <script src="js/strike.js"></script>
 <script src="js/store.js"></script>
+<script src="js/ranked.js"></script>
 <script src="js/records.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/settings.js"></script>

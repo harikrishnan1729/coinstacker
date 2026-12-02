@@ -9,9 +9,9 @@ const visitOriginMatches = origin => origin === location.origin || (location.pro
 const curtainTime = () => S.settings.reduce || prefersReduce ? 0 : 950;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-function showRankTable(host, remote, kind, global){
+function showRankTable(host, remote, kind, global, scope){
   const rows = (remote.top || []).map(row => global ? row : {...row, snapshot:null});
-  host.innerHTML = rankTable({...remote, top:rows}, kind);
+  host.replaceChildren(rankTable({...remote, top:rows}, kind, scope));
   host.querySelectorAll('[data-visit]').forEach(button => {
     button.addEventListener('click', () => openStackVisit(rows[Number(button.dataset.visit)], button));
   });
@@ -156,6 +156,21 @@ function restoreRun(){
           .filter(r=>Number.isFinite(r?.[stat]) && Number.isFinite(r.at))
           .map(r=>({[stat]:bounded(r[stat]),at:bounded(r.at,Date.now())}));
       }
+      // Saves from this version also keep the whole game as the rules see it (ticks, luck, lean, the shining coin's
+      // timing). Older saves have only the fields above; their time played becomes ticks.
+      const sim = saved.sim;
+      if (sim && typeof sim === 'object' && Number.isSafeInteger(sim.tick) && sim.tick >= 0 && Number.isInteger(sim.rng)){
+        const fresh = CoinSim.create({});
+        for (const key of ['tick', 'rng', 'lean', 'face', 'graceUntil', 'rushUntil', 'touchUntil', 'shineNext', 'shineUntil', 'shineRoll'])
+          if (Number.isFinite(sim[key])) G[key] = sim[key];
+        G.clickTicks = Array.isArray(sim.clickTicks) ? sim.clickTicks.filter(Number.isSafeInteger).slice(-8) : [];
+        G.batches = Array.isArray(sim.batches) ? sim.batches.filter(b => Number.isInteger(b?.first) && Number.isInteger(b.end) && Number.isInteger(b.type)).slice(-24) : [];
+        if (!CoinSim.COIN_UNLOCK.hasOwnProperty(G.face) || CoinSim.RETIRED.has(G.face)) G.face = fresh.face;
+      } else {
+        G.tick = Math.floor(bounded(state.time, 1e9) * CoinSim.TICKS_PER_SECOND);
+        G.shineNext += G.tick;
+      }
+      G.slow = !!S.settings.slow;
       document.querySelectorAll('[data-set]').forEach(input => { input.checked = !!S.settings[input.dataset.set]; });
       renderCollection();
       for (const batch of (Array.isArray(batches) ? batches.slice(-1500) : [])){
@@ -164,8 +179,24 @@ function restoreRun(){
       }
     }
   } catch (error) { console.warn('Saved run could not be loaded', error); }
+  // Only a game that has moved since the last save is saved, so a second copy left open in a background tab (whose
+  // game stands still) can never write its older game over this one.
+  let savedTick = G.tick, savedSettings = JSON.stringify([S.settings, S.muted]);
   function saveRun(){
-    try { localStorage.setItem(RUN_SAVE_KEY, JSON.stringify({state:S, batches:struckBatches.slice(-1500)})); }
+    const settings = JSON.stringify([S.settings, S.muted]);
+    if (G.tick === savedTick && settings === savedSettings) return;
+    savedTick = G.tick; savedSettings = settings;
+    try {
+      if (typeof Ranked !== 'undefined' && Ranked.owns){
+        // a ranked game lives on the server: only this browser's settings and records are saved, and the guest run
+        // already in the save is left exactly as it was, ready for when you sign out
+        const saved = JSON.parse(localStorage.getItem(RUN_SAVE_KEY)) || {state:{}};
+        saved.state = {...saved.state, settings:S.settings, muted:S.muted, runs:S.runs, coinRuns:S.coinRuns};
+        localStorage.setItem(RUN_SAVE_KEY, JSON.stringify(saved));
+        return;
+      }
+      localStorage.setItem(RUN_SAVE_KEY, JSON.stringify({state:S, sim:G, batches:struckBatches.slice(-1500)}));
+    }
     catch { /* Storage may be unavailable in private mode. */ }
   }
   setInterval(saveRun, 10000);

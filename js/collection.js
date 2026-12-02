@@ -104,10 +104,9 @@ function renderCollection(){
   }
   $('collectionFound').textContent = found;
 }
-function collect(index){
+// the rules have already counted the coin; this shows it (and celebrates a first find)
+function collect(index, first){
   if (index < 0) return;
-  const first = !S.collection[index];
-  S.collection[index] = (S.collection[index] || 0) + 1;
   renderCollection();
   if (first){
     const row = collectionRows.get(index);

@@ -212,15 +212,17 @@ const TEST_ROOF_COINS = Math.round(ROOF_COIN_COUNT + 70), TEST_TREE_COINS = Math
 function placeTestStack(count){
   S.stack = count;
   prevStackSeen = count; stackRate = 0;
-  showStrikeCoin(rollCoin(currentCoin));
+  // test mode only (never ranked): jump the practice game straight to this height
+  if (count > G.bestStack) G.bestStack = count;
+  G.face = rollCoin(currentCoin); showStrikeCoin(G.face);
   struckBatches.length = 0;
-  lean = shownLean = dropAcc = 0;
+  G.lean = lean = shownLean = dropAcc = 0;
   collapse = null;
   drops = [];
   flyers = [];
-  clickTimes = [];
+  G.clickTicks = [];
   toppledAt = -Infinity;
-  graceUntil = performance.now() + 1000;
+  G.graceUntil = G.tick + CoinSim.TICKS_PER_SECOND;
   positionCamera(stackCameraTarget());
   announce(`Practice stack placed at ${count} coins`);
   ui(true);

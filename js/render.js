@@ -188,18 +188,16 @@ function topple(){
   if (S.settings.reduce || !L.n) thud();
   else collapse = startCollapse(L, swayDeg(t) * Math.PI / 180);
   const lost = Math.floor(S.stack);
+  // The rules reset the run when the toppling click landed (coins, tools and the stack; ingots are kept for good).
+  // From here on the page shows the game as it now is.
+  shownG = null;
   S.runs.push({stack: lost, at: Date.now()}); S.runs.sort((x,y) => y.stack - x.stack); S.runs = S.runs.slice(0,5);
-  S.stack = 0; if (WORLD_COINS[currentCoin]?.unlock) showStrikeCoin(rollCoin()); struckBatches.length = 0; S.toppled++; lean = 0; shownLean = 0; drops = [];
-  S.coins = 0;
-  rankAction('topple');
-  S.earnedRun = 0;
-  S.owned = {};
-  // ingots from melting down are kept: they are for good
+  struckBatches.length = 0; lean = 0; shownLean = 0; drops = [];
   dropAcc = wobbleLevel = stackRate = prevStackSeen = 0;
-  showStrikeCoin(rollCoin());
+  showStrikeCoin(G.face);
   renderCollection();
   flyers = [];
-  clickTimes = []; toppledAt = graceUntil = performance.now() + 1500;
+  toppledAt = performance.now() + 1500;
   announce(`The stack toppled at ${fmt(lost)} coins. Your balance, tools and enhancements have reset.`);
   ui(true);
 }

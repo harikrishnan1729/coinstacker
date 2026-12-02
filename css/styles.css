@@ -1242,3 +1242,16 @@ body.reduce #stackVisit::before,body.reduce #stackVisit::after{transition:none}
 #stackVisit.closed-curtain .curtain-card{opacity:1;scale:1;transition-delay:.55s}
 body.reduce #stackVisit .curtain-valance,body.reduce #stackVisit .curtain-card{transition:none}
 @media(prefers-reduced-motion:reduce){#stackVisit .curtain-valance,#stackVisit .curtain-card{transition:none}}
+
+/* Season 2: ranked status line, sign-in panel and the human check */
+.rank-bar{margin:4px 0 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;font-size:12px;color:#d9c49b}
+.rank-bar[data-status="playing"]{color:#9fd88a}
+.rank-bar[data-status="paused"],.rank-bar[data-status="ended"]{color:#f3d393}
+.rank-bar .btn{font-size:12px;padding:3px 10px;min-height:0}
+.auth-panel{margin:0 0 10px}
+.auth-panel .muted{margin:0 0 8px;font-size:13px}
+.auth-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.turnstile-box:empty{display:none}
+.turnstile-box{display:flex;justify-content:center;margin-top:6px}
+.visit-mode .rank-bar,.visit-mode .turnstile-box{display:none}
+.rank-bar [hidden],.auth-panel[hidden]{display:none}

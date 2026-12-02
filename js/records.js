@@ -8,10 +8,10 @@ $('meltBtn').addEventListener('click', () => {
   $('melt').showModal();
 });
 $('meltConfirm').addEventListener('click', () => {
-  const g = ingotsFor(); if (!g) return;
-  S.coinRuns.push({coins: Math.floor(S.earnedRun), at: Date.now()}); S.coinRuns.sort((a,b) => b.coins - a.coins); S.coinRuns = S.coinRuns.slice(0,5);
-  rankAction('melt');
-  S.ingots += g; S.meltdowns++; S.coins = 0; S.earnedRun = 0; S.stack = 0; struckBatches.length = 0; S.owned = {}; lean = 0; showStrikeCoin(rollCoin());
+  const g = ingotsFor(), runCoins = Math.floor(S.earnedRun); if (!g) return;
+  if (!Game.act('m')) return;
+  S.coinRuns.push({coins: runCoins, at: Date.now()}); S.coinRuns.sort((a,b) => b.coins - a.coins); S.coinRuns = S.coinRuns.slice(0,5);
+  struckBatches.length = 0; lean = 0; showStrikeCoin(G.face);
   collapse = null;
   $('melt').close(); clink(300, .2, 1.5, .6); announce(`Melted down for ${g} ingots`);
   ui(true);
@@ -28,7 +28,7 @@ function showRecordView(){
   recordCards.forEach((card, i) => { card.hidden = i !== Number($('recordView').value); });
 }
 $('recordView').addEventListener('change', showRecordView);
-$('recordsBtn').addEventListener('click', () => { showRecordView(); $('records').showModal(); renderLb(); if (Cloud.endpoint && Cloud.name) submitRating(); });
+$('recordsBtn').addEventListener('click', () => { showRecordView(); $('records').showModal(); renderLb(); });
 let achievementPage = 0;
 const achievementsPerPage = 2;
 const achievementPages = Math.ceil(ACH.length / achievementsPerPage);
@@ -39,48 +39,72 @@ function changeAchievementPage(step){
 $('achPrev').addEventListener('click', () => changeAchievementPage(-1));
 $('achNext').addEventListener('click', () => changeAchievementPage(1));
 
-/* The ranking as a table: rank, player, country, score. Numbers use a tabular font so the columns line up. */
-const esc = t => String(t).replace(/[<>&"]/g, '');
+/* The ranking as a table: rank, player, country, level, score. Numbers use a tabular font so the columns line up.
+   Built from DOM nodes with textContent only: a player's name can never become markup. */
 const LB_HEAD = {rating:'Rating', stack:'Highest stack', coins:'Coins earned'};
+const SEASON_NOTES = {
+  s2: 'Season 2 · every score here was replayed and checked by the server.',
+  s1: 'Season 1 has ended. Final standings, kept as they were.',
+  legacy: 'Standings from before the verified seasons. Scores were reported by players’ browsers and are not verified.'
+};
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
 // a player's level comes from their highest stack (or, for older entries, the stack they last published)
 function levelCell(r){
-  const coins = r.highest ?? r.snapshot?.stack;
-  if (!Number.isFinite(coins)) return '<span class="none">–</span>';
+  const td = el('td', 'lv'), coins = r.highest ?? r.snapshot?.stack;
+  if (!Number.isFinite(coins)) { td.append(el('span', 'none', '–')); return td; }
   const {level, name} = altitudeLevelFor(coins);
-  return `<b>${level}</b> <span>${esc(name)}</span>`;
+  td.append(el('b', '', String(level)), ' ', el('span', '', name));
+  return td;
 }
-function rankTable(remote, kind){
+function rankTable(remote, kind, scope){
+  const frag = document.createDocumentFragment();
   const fmtV = v => kind === 'rating' ? Math.round(v).toLocaleString('en-US') : fmt(v);
-  const row = (r, index) => `<tr class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(r.name)}${r.online ? '<i class="online" title="Online now" role="img" aria-label="Online"></i>' : ''}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="lv">${levelCell(r)}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
-  const top = remote.top || [];
-  const out = remote.you && !top.some(r => r.me) ? `<tr class="gap"><td colspan="6">&middot;&middot;&middot;</td></tr>` + row(remote.you, -1) : '';
-  const note = remote.legacy ? '<p class="rank-note">Standings from before the verified season. Scores were reported by players’ browsers and are not verified.</p>' : '';
-  const count = note + (remote.total ? `<p class="rank-you">${remote.you ? `You are ranked <b>#${remote.you.rank.toLocaleString('en-US')}</b> of ` : ''}${(remote.total).toLocaleString('en-US')} ${remote.total === 1 ? 'player' : 'players'} worldwide</p>` : '');
-  return count + `<div class="rank-wrap"><table class="rank-table"><thead><tr><th class="rk">#</th><th>Player</th><th class="cc">Country</th><th class="lv">Level</th><th class="sc">${LB_HEAD[kind]}</th><th scope="col">Stack</th></tr></thead><tbody>${top.map(row).join('') + out}</tbody></table></div>`;
+  const row = (r, index) => {
+    const tr = el('tr', [r.me ? 'me' : '', r.rank <= 3 ? 'top' + r.rank : ''].join(' ').trim());
+    const name = el('td', 'nm', String(r.name ?? ''));
+    if (r.online) { const dot = el('i', 'online'); dot.title = 'Online now'; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', 'Online'); name.append(dot); }
+    if (r.me) name.append(' ', el('small', '', 'you'));
+    const visit = el('td');
+    if (!r.me && r.snapshot && index >= 0) { const b = el('button', 'btn visit-link', 'Visit'); b.type = 'button'; b.dataset.visit = index; visit.append(b); }
+    tr.append(el('td', 'rk', String(r.rank)), name, el('td', 'cc', String(r.country || '')), levelCell(r), el('td', 'sc', fmtV(Number(r.value) || 0)), visit);
+    return tr;
+  };
+  const note = SEASON_NOTES[remote.legacy ? 'legacy' : scope];
+  if (note) frag.append(el('p', 'rank-note', note));
+  if (remote.total) {
+    const p = el('p', 'rank-you');
+    if (remote.you) p.append('You are ranked ', el('b', '', '#' + remote.you.rank.toLocaleString('en-US')), ' of ');
+    p.append(`${remote.total.toLocaleString('en-US')} ${remote.total === 1 ? 'player' : 'players'} worldwide`);
+    frag.append(p);
+  }
+  const wrap = el('div', 'rank-wrap'), table = el('table', 'rank-table'), head = el('tr');
+  for (const [cls, text] of [['rk', '#'], ['', 'Player'], ['cc', 'Country'], ['lv', 'Level'], ['sc', LB_HEAD[kind]], ['', 'Stack']]) head.append(el('th', cls, text));
+  head.lastChild.scope = 'col';
+  const thead = el('thead'), tbody = el('tbody'), top = remote.top || [];
+  thead.append(head);
+  top.forEach((r, i) => tbody.append(row(r, i)));
+  if (remote.you && !top.some(r => r.me)) { const gap = el('tr', 'gap'), td = el('td', '', '···'); td.colSpan = 6; gap.append(td); tbody.append(gap, row(remote.you, -1)); }
+  table.append(thead, tbody); wrap.append(table); frag.append(wrap);
+  return frag;
 }
-let lbKind = 'rating', lbScope = 'global';
+let lbKind = 'rating', lbScope = 's2';
 document.querySelectorAll('[data-kind],[data-scope]').forEach(b => b.addEventListener('click', () => {
   const list = b.parentElement.querySelectorAll('button');
   list.forEach(x => x.setAttribute('aria-selected', x === b));
   if (b.dataset.kind) lbKind = b.dataset.kind; else lbScope = b.dataset.scope;
   renderLb();
 }));
+let lbRequest = 0;
 async function renderLb(){
-  const remote = await Cloud.leaderboard(lbKind, lbScope);
-  const el = $('lb');
-  const mins = Math.max(0, S.time / 60);
-  $('rankFormula').innerHTML = `Your rating <b class="num">${myRating().toLocaleString('en-US')}</b> = 100·log(coins) + 80·log(coins per minute) + 25·log(best stack). Earn more, and earn it faster.`;
+  const request = ++lbRequest, kind = lbKind, scope = lbScope;
+  const remote = await Cloud.leaderboard(kind, scope);
+  if (request !== lbRequest) return;
+  const host = $('lb');
+  const f = $('rankFormula'); f.replaceChildren('Your rating ', el('b', 'num', myRating().toLocaleString('en-US')), ' = 100·log(coins) + 80·log(coins per minute) + 25·log(best stack). Earn more, and earn it faster.');
   if (document.activeElement !== $('playerName')) $('playerName').value = Cloud.name;
-  const title = lbScope === 'friends' ? 'Friend rankings are not connected yet' : 'Global rankings are not connected yet';
-  const local = lbKind === 'rating'
-    ? [`<li><span>This device</span><span class="num">${myRating().toLocaleString('en-US')}</span></li>`]
-    : lbKind === 'stack'
-    ? S.runs.map(r => `<li><span>${new Date(r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span><span class="num">${fmt(r.stack)}</span></li>`)
-    : S.coinRuns.concat([{coins:Math.floor(S.earnedRun), at:Date.now(), current:true}]).sort((a,b) => b.coins - a.coins).slice(0,5)
-        .map(r => `<li><span>${r.current ? 'This run' : new Date(r.at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span><span class="num">${fmt(r.coins)}</span></li>`);
-  if (remote) { showRankTable(el, remote, lbKind, true); return; }
-  el.innerHTML = `<div class="empty-state"><b>${title}</b>Rankings appear here once the game has a server. Your best ${lbKind === 'stack' ? 'stacks' : 'runs'} from this session are below</div>
-    <ol class="runs">${local.length ? local.join('') : '<li class="none">Nothing yet. A stack is recorded when it topples</li>'}</ol>`;
+  if (remote) { showRankTable(host, remote, kind, true, scope); return; }
+  const empty = el('div', 'empty-state'); empty.append(el('b', '', 'Rankings could not be loaded'), 'Check your connection and open this again.');
+  host.replaceChildren(empty);
 }
 function renderStats(){
   const owned = Object.values(S.owned).reduce((a,b) => a+b, 0);
@@ -106,7 +130,7 @@ $('ach').addEventListener('click', e => {
   if (VISIT_MODE) return;
   const a = ACH.find(x => x.id === b.dataset.claim);
   if (!a || S.claimed[a.id] || a.val(S) < a.target) return;
-  S.claimed[a.id] = true; S.coins += a.reward;
+  if (!Game.act('a', a.id)) return;
   clink(1320, .16, 2.4, .3); setTimeout(() => clink(1760, .12, 2.4, .3), 90);
   announce(`Claimed ${fmt(a.reward)} coins for ${a.name}`);
   renderAch(); ui(true);
@@ -114,65 +138,50 @@ $('ach').addEventListener('click', e => {
 
 if ($('rankMe')) $('rankMe').addEventListener('submit', e => {
   e.preventDefault();
-  Cloud.name = $('playerName').value.trim().replace(/[<>&]/g, '').slice(0, 16);
-  submitRating(); renderLb();
+  Cloud.name = $('playerName').value.trim().replace(/[<>&"'`\\]/g, '').slice(0, 16);
+  if (Ranked.status === 'needName') Ranked.start();
+  renderLb(); syncRankBar();
 });
-/* Send the rating to the server now and then, and when the Records window opens */
-const rankedQueue = [];
-let rankedPending, rankedBusy = false;
-function rankAction(action){
-  if (VISIT_MODE || TEST_MODE || !Cloud.name) return;
-  const last = rankedQueue.length - 1;
-  if (action === 1 && typeof rankedQueue[last] === 'number' && rankedQueue[last] < 240) rankedQueue[last]++;
-  else if (rankedQueue.length < 512) rankedQueue.push(action);
-}
-async function submitRating(){
-  if (VISIT_MODE || TEST_MODE || rankedBusy || !Cloud.endpoint || !Cloud.name || !Cloud.credential) return;
-  rankedBusy = true;
-  try {
-    if (!rankedPending) rankedPending = {revision:Number(localStorage.getItem('cs.rank.rev')) || 0,
-      batch:crypto.randomUUID(), name:Cloud.name, actions:rankedQueue.splice(0,128)};
-    const response = await fetch(Cloud.endpoint+'/rank/actions',{method:'POST',headers:{
-      Authorization:'Bearer '+Cloud.credential,'Content-Type':'application/json'},body:JSON.stringify(rankedPending)});
-    if (response.ok || response.status === 409){
-      const ack = await response.json();
-      if (Number.isSafeInteger(ack.revision)){
-        localStorage.setItem('cs.rank.rev',String(ack.revision));
-        rankedPending = null; // A concurrent session may already have advanced past this batch.
-      }
-    }
-  } catch { /* Retry an unacknowledged batch with the same identifier. */ }
-  finally { rankedBusy=false; }
-}
-setInterval(submitRating,5000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)submitRating();});
 
-/* Globe button: straight to the Rating tab. First visit asks for a name. */
+/* ---------- sign-in and the ranked status line ---------- */
+const STATUS_TEXT = {guest: 'Playing as a guest, not ranked', starting: 'Starting ranked play', playing: 'Ranked · Season 2', paused: 'Ranked play paused', ended: 'Ranked play paused', needName: 'Pick a name to play ranked'};
+function syncRankBar(){
+  const bar = $('rankBar'); if (!bar) return;
+  const s = Ranked.status;
+  bar.dataset.status = s;
+  $('rankBarText').textContent = STATUS_TEXT[s] + (Ranked.message && s !== 'playing' && s !== 'starting' ? ' · ' + Ranked.message : '');
+  $('rankBarResume').hidden = !(s === 'paused' || s === 'ended');
+  for (const id of ['rankBarIn', 'authPanelGuest']) if ($(id)) $(id).hidden = Ranked.signedIn;
+  if ($('authPanelSigned')) $('authPanelSigned').hidden = !Ranked.signedIn;
+}
+Ranked.onChange(syncRankBar);
+document.querySelectorAll('[data-signin]').forEach(b => b.addEventListener('click', () => Ranked.signIn(b.dataset.signin)));
+document.querySelectorAll('[data-signout]').forEach(b => b.addEventListener('click', () => Ranked.signOut()));
+$('rankBarResume').addEventListener('click', () => Ranked.start());
+$('rankBarIn').addEventListener('click', () => openRanking('s2'));
+
+/* Globe button: straight to the Season 2 ranking. First visit asks for a name. */
 let rankRequest = 0;   // only the latest tab click may fill the list
-async function openRanking(scope = 'global'){
+async function openRanking(scope = 's2'){
   const request = ++rankRequest;
-  $('rankList').innerHTML = '<p>Loading</p>';
+  $('rankList').replaceChildren(el('p', '', 'Loading'));
   if (!$('rankDlg').open) $('rankDlg').showModal();
   document.querySelectorAll('[data-rankscope]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.rankscope === scope)));
-  if (scope === 'global') await submitRating();
-  if (request !== rankRequest) return;
+  syncRankBar();
   const remote = await Cloud.leaderboard('rating', scope);
   if (request !== rankRequest) return;
-  const mine = `<li class="me"><span>${esc(Cloud.name || 'You')} (this device)</span><span class="num">${myRating().toLocaleString('en-US')}</span></li>`;
-  if (!remote){
-    $('rankList').innerHTML = `<div class="empty-state"><b>Global rankings are not connected yet</b>The list appears here once the game has a server.</div><ol class="runs">${mine}</ol>`;
-    return;
-  }
-  if (remote.top?.length) showRankTable($('rankList'), remote, 'rating', true);
-  else $('rankList').textContent = 'No ranked stacks yet.';
+  if (!remote){ const e = el('div', 'empty-state'); e.append(el('b', '', 'Rankings could not be loaded'), 'Check your connection and try again.'); $('rankList').replaceChildren(e); return; }
+  if (remote.top?.length) showRankTable($('rankList'), remote, 'rating', true, scope);
+  else $('rankList').replaceChildren(el('p', 'rank-note', SEASON_NOTES[scope] || ''), el('p', '', 'No ranked stacks yet. Sign in and be the first.'));
 }
 try {
-$('rankBtn').addEventListener('click', () => openRanking('global'));
+$('rankBtn').addEventListener('click', () => openRanking('s2'));
 document.querySelectorAll('[data-rankscope]').forEach(b => b.addEventListener('click', () => openRanking(b.dataset.rankscope)));
 $('welcomeForm').addEventListener('submit', () => {
-  const name = $('welcomeName').value.trim().replace(/[<>&]/g, '').slice(0, 16);
+  const name = $('welcomeName').value.trim().replace(/[<>&"'`\\]/g, '').slice(0, 16);
   if (!name) return;
-  Cloud.name = name; submitRating();
+  Cloud.name = name;
+  if (Ranked.status === 'needName') Ranked.start();
 });
 $('welcome').addEventListener('cancel', e => e.preventDefault());   // a name is needed first
 if (!VISIT_MODE && !Cloud.name) $('welcome').showModal();

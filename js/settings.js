@@ -14,7 +14,10 @@ function applySettings(){
 }
 document.querySelectorAll('[data-set]').forEach(inp => {
   inp.checked = !!S.settings[inp.dataset.set];
-  inp.addEventListener('change', () => { S.settings[inp.dataset.set] = inp.checked; if (inp.dataset.set === 'music' && inp.checked) audio(); applySettings(); requestAnimationFrame(resize); });
+  inp.addEventListener('change', () => { S.settings[inp.dataset.set] = inp.checked;
+    // slow topple changes the rules, so it is an input like a click (in a ranked game it goes into the log)
+    if (inp.dataset.set === 'slow') { Game.act('w', inp.checked ? 1 : 0); inp.checked = S.settings.slow = G.slow; }
+    if (inp.dataset.set === 'music' && inp.checked) audio(); applySettings(); requestAnimationFrame(resize); });
 });
 $('settingsBtn').addEventListener('click', () => $('settings').showModal());
 $('muteBtn').addEventListener('click', () => { S.muted = !S.muted; applySettings(); });

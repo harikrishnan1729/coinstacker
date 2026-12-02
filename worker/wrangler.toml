@@ -4,6 +4,11 @@ compatibility_date = "2025-01-01"
 
 [vars]
 ORIGIN = "https://harikrishnan1729.github.io"   # the site allowed to call this; change if you host elsewhere
+SITE_URL = "https://harikrishnan1729.github.io/coinstacker/"   # where sign-in sends players back to
+# Not secret, so they live here. The secrets (GITHUB_CLIENT_SECRET, GOOGLE_CLIENT_SECRET, TURNSTILE_SECRET) are set
+# with `wrangler secret put NAME` and never go in this file. Fill the two client IDs in once you have created them.
+GITHUB_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = ""
 
 [[d1_databases]]
 binding = "DB"
