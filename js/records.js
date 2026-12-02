@@ -148,12 +148,16 @@ setInterval(submitRating,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)submitRating();});
 
 /* Globe button: straight to the Rating tab. First visit asks for a name. */
+let rankRequest = 0;   // only the latest tab click may fill the list
 async function openRanking(scope = 'global'){
+  const request = ++rankRequest;
   $('rankList').innerHTML = '<p>Loading</p>';
   if (!$('rankDlg').open) $('rankDlg').showModal();
   document.querySelectorAll('[data-rankscope]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.rankscope === scope)));
   if (scope === 'global') await submitRating();
+  if (request !== rankRequest) return;
   const remote = await Cloud.leaderboard('rating', scope);
+  if (request !== rankRequest) return;
   const mine = `<li class="me"><span>${esc(Cloud.name || 'You')} (this device)</span><span class="num">${myRating().toLocaleString('en-US')}</span></li>`;
   if (!remote){
     $('rankList').innerHTML = `<div class="empty-state"><b>Global rankings are not connected yet</b>The list appears here once the game has a server.</div><ol class="runs">${mine}</ol>`;
