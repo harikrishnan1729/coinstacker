@@ -1,19 +1,12 @@
 'use strict';
 
-function publicStack(){
-  const owned = Object.fromEntries(UPGRADES.filter(u => !u.placeholder && own(u.id) > 0)
-    .map(u => [u.id, Math.min(own(u.id), u.max)]));
-  return {stack: Math.floor(S.stack), coins: Math.floor(S.coins),
-    earnedRun: Math.floor(S.earnedRun), ingots: S.ingots, owned,
-    batches: struckBatches.slice(-24), collection:S.collection};
-}
-
 const visitDialog = $('stackVisit');
 const visitStage = $('visitStage');
 const visitReturn = $('visitReturn');
 let visitBusy = false;
 let visitTrigger;
-const curtainTime = () => S.settings.reduce || prefersReduce ? 0 : 430;
+const visitOriginMatches = origin => origin === location.origin || (location.protocol === 'file:' && origin === 'null');
+const curtainTime = () => S.settings.reduce || prefersReduce ? 0 : 720;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function showRankTable(host, remote, kind, global){
@@ -29,7 +22,8 @@ async function openStackVisit(row, trigger){
   visitBusy = true;
   visitTrigger = trigger;
   $('visitTitle').textContent = row.name + "'s coin stack";
-  visitStage.textContent = 'Opening stack…';
+  visitStage.replaceChildren();
+  visitDialog.classList.add('home-visible');
   trigger.closest('dialog')?.close();
   visitDialog.classList.remove('closed-curtain');
   visitDialog.showModal();
@@ -38,7 +32,10 @@ async function openStackVisit(row, trigger){
 
   const frame = document.createElement('iframe');
   frame.title = 'Read-only coin stack';
-  frame.src = location.pathname + '?visit=1' + (TEST_MODE ? '&demo=1' : '');
+  const frameUrl = new URL(location.href);
+  frameUrl.search = TEST_MODE ? '?visit=1&demo=1' : '?visit=1';
+  frameUrl.hash = '';
+  frame.src = frameUrl.href;
   const ready = new Promise(resolve => {
     const timer = setTimeout(() => finish(false), 12000);
     function finish(ok){
@@ -47,19 +44,22 @@ async function openStackVisit(row, trigger){
       resolve(ok);
     }
     function onReady(event){
-      if (event.origin === location.origin && event.source === frame.contentWindow && event.data === 'stack-ready') finish(true);
+      if (visitOriginMatches(event.origin) && event.source === frame.contentWindow && event.data === 'stack-ready') finish(true);
     }
     window.addEventListener('message', onReady);
     frame.addEventListener('load', () => {
-      frame.contentWindow.postMessage({type:'stack-visit', snapshot:row.snapshot}, location.origin);
+      frame.contentWindow.postMessage({type:'stack-visit', snapshot:row.snapshot}, location.protocol === 'file:' ? '*' : location.origin);
     }, {once:true});
   });
   frame.style.visibility = 'hidden';
+  await delay(curtainTime());
   visitStage.replaceChildren(frame);
-  const [loaded] = await Promise.all([ready, delay(curtainTime())]);
+  visitDialog.classList.remove('home-visible');
+  const loaded = await ready;
   if (loaded) frame.style.visibility = '';
   else visitStage.textContent = 'This stack could not load. Return to your stack to try again.';
   visitDialog.classList.remove('closed-curtain');
+  await delay(curtainTime());
   visitBusy = false;
   visitReturn.focus();
 }
@@ -69,10 +69,12 @@ async function closeStackVisit(){
   visitBusy = true;
   visitDialog.classList.add('closed-curtain');
   await delay(curtainTime());
-  visitDialog.close();
+  visitDialog.classList.add('home-visible');
   visitStage.replaceChildren();
   visitDialog.classList.remove('closed-curtain');
+  await delay(curtainTime());
   visitBusy = false;
+  visitDialog.close();
   (visitTrigger?.closest('#records') ? $('recordsBtn') : $('rankBtn')).focus();
 }
 visitReturn.addEventListener('click', closeStackVisit);
@@ -85,7 +87,7 @@ if (VISIT_MODE){
   $('meltBtn').disabled = true;
   for (const item of $('collectionList').querySelectorAll('button')) item.disabled = true;
   const receiveStack = event => {
-    if (window.parent === window || event.origin !== location.origin || event.source !== window.parent || event.data?.type !== 'stack-visit') return;
+    if (window.parent === window || !visitOriginMatches(event.origin) || event.source !== window.parent || event.data?.type !== 'stack-visit') return;
     const {snapshot} = event.data;
     for (const key of ['stack','coins','earnedRun','ingots']){
       if (Number.isFinite(snapshot?.[key])) S[key] = Math.max(0, Math.min(1e21, snapshot[key]));
@@ -112,7 +114,7 @@ if (VISIT_MODE){
       if (tile.upgrade) tile.upgrade.el.disabled = true;
     }
     window.removeEventListener('message', receiveStack);
-    window.parent.postMessage('stack-ready', location.origin);
+    window.parent.postMessage('stack-ready', location.protocol === 'file:' ? '*' : location.origin);
   };
   window.addEventListener('message', receiveStack);
 }
@@ -124,20 +126,39 @@ function restoreRun(){
     const saved = JSON.parse(localStorage.getItem(RUN_SAVE_KEY));
     if (saved?.state){
       const {state, batches} = saved;
-      const settings = S.settings;
-      for (const key of Object.keys(S)) if (Object.hasOwn(state, key)) S[key] = state[key];
-      S.settings = {...settings, ...state.settings};
-      // saves from before the tool upgrades became arrows, and before the enhancements left the store
-      for (const [key, count] of Object.entries(S.owned || {})){
-        const m = /^(\w+)_x\d$/.exec(key);
-        if (m && count) S.owned[m[1] + '_up'] = (S.owned[m[1] + '_up'] || 0) + 1;
-        if (m || !Object.hasOwn(U, key) || U[key].placeholder) delete S.owned[key];
+      const bounded = (value, max = 1e21) => Number.isFinite(value) ? Math.max(0, Math.min(max, value)) : 0;
+      for (const key of Object.keys(S)){
+        if (typeof S[key] === 'number') S[key] = bounded(state[key]);
+      }
+      S.muted = state.muted === true;
+      for (const key of Object.keys(S.settings)){
+        if (typeof state.settings?.[key] === 'boolean') S.settings[key] = state.settings[key];
+      }
+      const owned = {...state.owned};
+      for (const [key, count] of Object.entries(owned)){
+        const legacy = /^(\w+)_x\d$/.exec(key);
+        if (legacy && Number.isInteger(count) && count > 0){
+          const id = legacy[1] + '_up';
+          owned[id] = bounded(owned[id]) + 1;
+        }
+      }
+      S.owned = Object.fromEntries(UPGRADES.filter(u => !u.placeholder && Number.isInteger(owned[u.id]) && owned[u.id] > 0)
+        .map(u => [u.id, Math.min(owned[u.id],u.max)]));
+      S.collection = Object.fromEntries(WORLD_COINS.flatMap((_,i) => {
+        const n = Math.floor(bounded(state.collection?.[i]));
+        return n ? [[i,n]] : [];
+      }));
+      S.claimed = Object.fromEntries(ACH.filter(a=>state.claimed?.[a.id] === true).map(a=>[a.id,true]));
+      for (const [key,stat] of [['runs','stack'],['coinRuns','coins']]){
+        S[key] = (Array.isArray(state[key]) ? state[key].slice(0,5) : [])
+          .filter(r=>Number.isFinite(r?.[stat]) && Number.isFinite(r.at))
+          .map(r=>({[stat]:bounded(r[stat]),at:bounded(r.at,Date.now())}));
       }
       document.querySelectorAll('[data-set]').forEach(input => { input.checked = !!S.settings[input.dataset.set]; });
       renderCollection();
-      for (const batch of (Array.isArray(batches) ? batches : [])){
-        if (Number.isInteger(batch.type) && WORLD_COINS[batch.type] && Number.isFinite(batch.first) &&
-            Number.isFinite(batch.end) && batch.first >= 0 && batch.end > batch.first) struckBatches.push(batch);
+      for (const batch of (Array.isArray(batches) ? batches.slice(-1500) : [])){
+        if (Number.isInteger(batch?.type) && WORLD_COINS[batch.type] && Number.isFinite(batch.first) &&
+            Number.isFinite(batch.end) && batch.first >= 0 && batch.end > batch.first && batch.end <= Math.ceil(S.stack)) struckBatches.push(batch);
       }
     }
   } catch (error) { console.warn('Saved run could not be loaded', error); }

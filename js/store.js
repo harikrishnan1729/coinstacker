@@ -178,6 +178,7 @@ function buy(u, upgrade = false){
     clink(320, .06, 2.1, .08); showPurchaseDetail(); return;
   }
   const cpsBefore = cps(), clickBefore = clickPower();
+  rankAction(u.id);
   S.coins -= p; S.owned[u.id] = n + 1;
   const ratio = {auto:2.76, mult:2.4, chance:3.2}[u.cat];
   clink(520 + u.index*70, .16, ratio, .22);

@@ -1,0 +1,85 @@
+import catalog, {coinHeights} from './economy.mjs';
+const tools = new Map(catalog.map(t => [t.id,t]));
+export const columns = {rating:'rating', stack:'best', coins:'coins'};
+export const fresh = now => ({coins:0,best:0,rating:0,seconds:0,at:now,revision:0,last:'',budget:0,face:0,collection:{},batches:[],stack:0,balance:0,earnedRun:0,ingots:0,owned:{}});
+export function advance(old, input, now){
+  if (!input || !Number.isSafeInteger(input.revision) || typeof input.batch !== 'string' || !/^[a-f0-9-]{36}$/.test(input.batch || '') ||
+      !Array.isArray(input.actions) || input.actions.length > 128 || typeof input.name !== 'string') return {code:400};
+  const name = input.name.replace(/[<>&"\x00-\x1f]/g,'').trim().slice(0,16);
+  if (!name) return {code:400};
+  if (old.last === input.batch) return {code:200,revision:old.revision};
+  if (input.revision !== old.revision) return {code:409,revision:old.revision};
+  if (old.revision && now-old.at < 1000) return {code:429};
+  const s=structuredClone(old), dt=Math.min(60,Math.max(0,(now-old.at)/1000));
+  const count=id=>s.owned[id]||0;
+  const bonus=()=> (1+.1*s.ingots)*(1+.06*Math.log2(1+s.stack/10));
+  function earn(n){const gain=Math.min(n,Math.max(0,1e21-s.coins));s.coins+=gain;s.balance+=gain;s.stack+=gain;s.earnedRun+=gain;s.best=Math.max(s.best,s.stack);}
+  const cps=catalog.reduce((sum,t)=>sum+(t.cps||0)*count(t.id)*2**count(t.id+'_up')*(t.id==='apprentice'?1.5**count('helperup'):1),0);
+  earn(dt*cps*1.5**count('fairy')*bonus());
+  s.seconds+=dt;
+  s.budget=Math.min(240,s.budget+dt*4+(old.revision?0:1));
+  for(const action of input.actions){
+    if(Number.isInteger(action) && action>0 && action<=240){
+      const accepted=Math.min(action,Math.floor(s.budget));s.budget-=accepted;
+      for(let i=0;i<accepted;i++){
+        const first=Math.floor(s.stack);
+        if(Math.random()<.07 || !Object.keys(s.collection).length){
+          const eligible=coinHeights.map((height,id)=>({height,id})).filter(c=>c.height!==null && c.height<=s.stack && c.id!==s.face);
+          const rare=eligible.filter(c=>c.height>0);
+          const pool=rare.length && Math.random()<Math.min(.3,.03*(1+.1*count('fairy'))) ? rare : eligible.filter(c=>c.height===0);
+          s.face=pool[Math.floor(Math.random()*pool.length)].id;
+        }
+        earn(1.25**count('gloves')*bonus());
+        s.collection[s.face]=(s.collection[s.face]||0)+1;
+        const end=Math.floor(s.stack), last=s.batches.at(-1);
+        if(end>first){
+          if(last?.type===s.face && last.end===first) last.end=end;
+          else s.batches.push({first,end,type:s.face});
+          if(s.batches.length>24)s.batches.shift();
+        }
+      }
+    } else if(action==='topple'||action==='melt'){
+      if(action==='melt'){const g=Math.floor(Math.cbrt(s.earnedRun/1e8));if(!g)continue;s.ingots+=g;}
+      s.stack=s.balance=s.earnedRun=0;s.owned={};s.face=0;s.batches=[];
+    } else if(tools.has(action)){
+      const t=tools.get(action), n=count(action);
+      if(n>=t.max || (action!=='apprentice'&&!count('apprentice')) || (t.inline && count(t.inline)<(t.reqs?.[n]||1))) continue;
+      const price=t.prices?.[n]??Math.ceil(t.base*(t.growth||1)**n);
+      if(s.balance>=price){s.balance-=price;s.owned[action]=n+1;}
+    } else return {code:400};
+  }
+  s.name=name;s.at=now;s.revision++;s.last=input.batch;
+  s.rating=Math.max(old.rating,Math.round(100*Math.log10(1+s.coins)+80*Math.log10(1+s.coins/(s.seconds/60+10))+25*Math.log10(1+s.best)));
+  return {code:200,revision:s.revision,state:s};
+}
+export function publicRow(s,kind,rank,me){
+  return {rank,me,name:s.name,country:s.country||'',value:Math.floor(s[columns[kind]||'rating']),highest:Math.floor(s.best),
+    snapshot:{stack:Math.floor(s.stack),coins:Math.floor(s.balance),earnedRun:Math.floor(s.earnedRun),ingots:s.ingots,owned:s.owned,batches:s.batches,collection:s.collection}};
+}
+export async function handler(req,store,origin,address,country=''){
+  const headers={'access-control-allow-origin':origin,'access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,OPTIONS','cache-control':'no-store'};
+  const send=(code,data)=>Response.json(data,{status:code,headers});
+  const url=new URL(req.url);
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+  const token=/^Bearer ([a-f0-9]{64})$/.exec(req.headers.get('authorization')||'')?.[1];
+  const key=token?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),n=>n.toString(16).padStart(2,'0')).join(''):'';
+  if(req.method==='GET' && url.pathname==='/leaderboard'){
+    const requested=url.searchParams.get('kind'),kind=Object.hasOwn(columns,requested)?requested:'rating';
+    return send(200,await store.board(kind,key));
+  }
+  if(req.method!=='POST'||url.pathname!=='/rank/actions')return send(404,{error:'Unknown endpoint'});
+  if(!key)return send(401,{error:'Device credential required'});
+  if(!req.headers.get('content-type')?.startsWith('application/json'))return send(415,{});
+  let size=0,raw='';const reader=req.body?.getReader(),decoder=new TextDecoder();
+  if(!reader)return send(400,{});
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8192){await reader.cancel();return send(413,{});}raw+=decoder.decode(value,{stream:true});}
+  let input;try{input=JSON.parse(raw+decoder.decode());}catch{return send(400,{});}
+  const now=Date.now(), existing=await store.get(key);
+  const result=advance(existing||fresh(now),input,now);
+  if(result.state){
+    if(!existing && !await store.admit(address,now))return send(429,{});
+    result.state.country=country||existing?.country||'';
+    if(!await store.put(key,result.state,existing?.revision||0))return send(409,{revision:(await store.get(key))?.revision||0});
+  }
+  return send(result.code,{revision:result.revision});
+}

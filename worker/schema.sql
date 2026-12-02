@@ -17,3 +17,10 @@ CREATE TABLE IF NOT EXISTS stack_snapshots (
   player_id TEXT PRIMARY KEY REFERENCES players(id),
   snapshot TEXT NOT NULL
 );
+
+-- Fresh ranked season. Historical client-reported records stay in their original tables.
+CREATE TABLE IF NOT EXISTS ranked_players(id TEXT PRIMARY KEY, state TEXT NOT NULL, revision INTEGER NOT NULL, coins REAL NOT NULL, best REAL NOT NULL, rating INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS verified_rating ON ranked_players(rating DESC,id);
+CREATE INDEX IF NOT EXISTS verified_best ON ranked_players(best DESC,id);
+CREATE INDEX IF NOT EXISTS verified_coins ON ranked_players(coins DESC,id);
+CREATE TABLE IF NOT EXISTS rank_admission(ip TEXT NOT NULL,bucket INTEGER NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(ip,bucket));

@@ -1189,3 +1189,17 @@ body.reduce .milestone{animation:none}
 /* Fonts: "Coin Stacker" in the Collection's italic lettering; "Upgrades" back to how it was */
 .brand{font-style:italic;font-size:26px;letter-spacing:.5px}
 #storeLabel{font-family:"Local Pixelitta","Stack Arcade Display",monospace!important;font-style:normal}
+
+/* The two velvet panels cover the scene swap in both directions. */
+#stackVisit::backdrop{background:transparent}
+#stackVisit.home-visible{background:transparent}
+#stackVisit.home-visible>header,#stackVisit.home-visible>#visitStage{visibility:hidden}
+#stackVisit::before,#stackVisit::after{
+  width:calc(50% + 2px);
+  background:linear-gradient(180deg,#210913a8,transparent 17%,transparent 80%,#250b16a3),
+    repeating-linear-gradient(92deg,#490f23 0%,#7f2038 5%,#a63b4f 8%,#641829 13%,#3b0c1a 17%);
+  transition:transform .72s cubic-bezier(.45,.02,.16,1);
+}
+#stackVisit::after{left:auto;right:0;background-position:right top}
+body.reduce #stackVisit::before,body.reduce #stackVisit::after{transition:none}
+@media(prefers-reduced-motion:reduce){#stackVisit::before,#stackVisit::after{transition:none}}

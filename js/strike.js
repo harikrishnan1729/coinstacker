@@ -6,6 +6,7 @@ const coinEl = $('coin');
 let clickTimes = [], graceUntil = 0, toppledAt = 0, toppleDue = false;
 function strike(clientX, clientY){
   if (VISIT_MODE || toppleDue) return;   // a stack that is already going over takes no more coins
+  rankAction(1);
   audio(); syncMusic();
   const now = performance.now();
   clickTimes.push(now); clickTimes = clickTimes.filter(t => now - t < 1000);

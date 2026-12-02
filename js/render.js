@@ -191,6 +191,7 @@ function topple(){
   S.runs.push({stack: lost, at: Date.now()}); S.runs.sort((x,y) => y.stack - x.stack); S.runs = S.runs.slice(0,5);
   S.stack = 0; if (WORLD_COINS[currentCoin]?.unlock) showStrikeCoin(rollCoin()); struckBatches.length = 0; S.toppled++; lean = 0; shownLean = 0; drops = [];
   S.coins = 0;
+  rankAction('topple');
   S.earnedRun = 0;
   S.owned = {};
   // ingots from melting down are kept: they are for good

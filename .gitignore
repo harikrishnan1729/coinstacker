@@ -13,3 +13,5 @@ server/players.json
 # wrangler local cache (holds account details)
 worker/.wrangler/
 node_modules/
+
+server/ranked-players.json*

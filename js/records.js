@@ -10,6 +10,7 @@ $('meltBtn').addEventListener('click', () => {
 $('meltConfirm').addEventListener('click', () => {
   const g = ingotsFor(); if (!g) return;
   S.coinRuns.push({coins: Math.floor(S.earnedRun), at: Date.now()}); S.coinRuns.sort((a,b) => b.coins - a.coins); S.coinRuns = S.coinRuns.slice(0,5);
+  rankAction('melt');
   S.ingots += g; S.meltdowns++; S.coins = 0; S.earnedRun = 0; S.stack = 0; struckBatches.length = 0; S.owned = {}; lean = 0; showStrikeCoin(rollCoin());
   collapse = null;
   $('melt').close(); clink(300, .2, 1.5, .6); announce(`Melted down for ${g} ingots`);
@@ -101,8 +102,9 @@ function renderAch(){
 }
 $('ach').addEventListener('click', e => {
   const b = e.target.closest('[data-claim]'); if (!b) return;
+  if (VISIT_MODE) return;
   const a = ACH.find(x => x.id === b.dataset.claim);
-  if (S.claimed[a.id] || a.val(S) < a.target) return;
+  if (!a || S.claimed[a.id] || a.val(S) < a.target) return;
   S.claimed[a.id] = true; S.coins += a.reward;
   clink(1320, .16, 2.4, .3); setTimeout(() => clink(1760, .12, 2.4, .3), 90);
   announce(`Claimed ${fmt(a.reward)} coins for ${a.name}`);
@@ -115,26 +117,48 @@ if ($('rankMe')) $('rankMe').addEventListener('submit', e => {
   submitRating(); renderLb();
 });
 /* Send the rating to the server now and then, and when the Records window opens */
-let lastSent = 0;
-function submitRating(){
-  if (VISIT_MODE || TEST_MODE) return;
-  lastSent = Date.now();
-  return Cloud.submit({coins: Math.floor(S.earnedAll), seconds: Math.floor(S.time), best: Math.floor(S.bestStack), snapshot: publicStack()});
+const rankedQueue = [];
+let rankedPending, rankedBusy = false;
+function rankAction(action){
+  if (VISIT_MODE || TEST_MODE || !Cloud.name) return;
+  const last = rankedQueue.length - 1;
+  if (action === 1 && typeof rankedQueue[last] === 'number' && rankedQueue[last] < 240) rankedQueue[last]++;
+  else if (rankedQueue.length < 512) rankedQueue.push(action);
 }
-setInterval(() => { if (Cloud.endpoint && Date.now() - lastSent > 60000) submitRating(); }, 15000);
+async function submitRating(){
+  if (VISIT_MODE || TEST_MODE || rankedBusy || !Cloud.endpoint || !Cloud.name || !Cloud.credential) return;
+  rankedBusy = true;
+  try {
+    if (!rankedPending) rankedPending = {revision:Number(localStorage.getItem('cs.rank.rev')) || 0,
+      batch:crypto.randomUUID(), name:Cloud.name, actions:rankedQueue.splice(0,128)};
+    const response = await fetch(Cloud.endpoint+'/rank/actions',{method:'POST',headers:{
+      Authorization:'Bearer '+Cloud.credential,'Content-Type':'application/json'},body:JSON.stringify(rankedPending)});
+    if (response.ok || response.status === 409){
+      const ack = await response.json();
+      if (Number.isSafeInteger(ack.revision)){
+        localStorage.setItem('cs.rank.rev',String(ack.revision));
+        rankedPending = null; // A concurrent session may already have advanced past this batch.
+      }
+    }
+  } catch { /* Retry an unacknowledged batch with the same identifier. */ }
+  finally { rankedBusy=false; }
+}
+setInterval(submitRating,5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)submitRating();});
 
 /* Globe button: straight to the Rating tab. First visit asks for a name. */
 async function openRanking(){
   $('rankList').innerHTML = '<p>Loading</p>';
   $('rankDlg').showModal();
+  await submitRating();
   const remote = await Cloud.leaderboard('rating', 'global');
-  const mine = `<li class="me"><span>${Cloud.name || 'You'} (this device)</span><span class="num">${myRating().toLocaleString('en-US')}</span></li>`;
+  const mine = `<li class="me"><span>${esc(Cloud.name || 'You')} (this device)</span><span class="num">${myRating().toLocaleString('en-US')}</span></li>`;
   if (!remote){
     $('rankList').innerHTML = `<div class="empty-state"><b>Global rankings are not connected yet</b>The list appears here once the game has a server.</div><ol class="runs">${mine}</ol>`;
     return;
   }
   if (remote.top?.length) showRankTable($('rankList'), remote, 'rating', true);
-  else $('rankList').innerHTML = '<ol class="runs">' + mine + '</ol>';
+  else $('rankList').textContent = 'No ranked stacks yet.';
 }
 try {
 $('rankBtn').addEventListener('click', openRanking);

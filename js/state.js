@@ -13,7 +13,16 @@ const S = defaults();
 /* Server-ready seam. Point `endpoint` at a backend to enable cloud saves and rankings. */
 const Cloud = {
   endpoint: VISIT_MODE ? null : window.COINSTACKER_SERVER || null,   // e.g. 'https://your-host.example', see server/README.md
-  get id(){ try { let v = localStorage.getItem('cs.id'); if (!v){ v = crypto.randomUUID(); localStorage.setItem('cs.id', v); } return v; } catch (e) { return 'anon'; } },
+  get credential(){
+    try {
+      let token = localStorage.getItem('cs.rank.credential');
+      if (!/^[a-f0-9]{64}$/.test(token || '')){
+        token = Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => byte.toString(16).padStart(2,'0')).join('');
+        localStorage.setItem('cs.rank.credential',token);
+      }
+      return token;
+    } catch { return ''; }
+  },
   // a guess from the browser's language (en-IN gives IN); the server uses its own view of where you are when it has one
   get region(){ try { return (new Intl.Locale(navigator.language).maximize().region || '').toUpperCase(); } catch (e) { return ''; } },
   get name(){ try { return localStorage.getItem('cs.name') || ''; } catch (e) { return ''; } },
@@ -21,14 +30,10 @@ const Cloud = {
   async leaderboard(kind, scope){
     if (TEST_MODE && typeof demoBoard === 'function') return demoBoard(kind);   // test mode: made-up players, nothing sent or fetched
     if (!this.endpoint) return null;
-    try { const r = await fetch(`${this.endpoint}/leaderboard?kind=${kind}&scope=${scope}&id=${this.id}`); return r.ok ? r.json() : null; }
+    try { const r = await fetch(`${this.endpoint}/leaderboard?kind=${kind}&scope=${scope}`, {headers:this.credential ? {Authorization:`Bearer ${this.credential}`} : {}}); return r.ok ? r.json() : null; }
     catch (e) { return null; }
   },
-  async submit(stats){
-    if (!this.endpoint || !this.name) return null;
-    try { const r = await fetch(`${this.endpoint}/score`, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({id:this.id, name:this.name, country:this.region, ...stats})}); return r.ok ? r.json() : null; }
-    catch (e) { return null; }
-  }
+
 };
 
 /* ---------- formulas ---------- */
