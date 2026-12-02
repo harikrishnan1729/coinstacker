@@ -27,10 +27,10 @@ const Cloud = {
   get region(){ try { return (new Intl.Locale(navigator.language).maximize().region || '').toUpperCase(); } catch (e) { return ''; } },
   get name(){ try { return localStorage.getItem('cs.name') || ''; } catch (e) { return ''; } },
   set name(v){ try { localStorage.setItem('cs.name', v); } catch (e) {} },
-  async leaderboard(kind, scope){
+  async leaderboard(kind){
     if (TEST_MODE && typeof demoBoard === 'function') return demoBoard(kind);   // test mode: made-up players, nothing sent or fetched
     if (!this.endpoint) return null;
-    try { const r = await fetch(`${this.endpoint}/leaderboard?kind=${kind}&scope=${scope}`, {headers:this.credential ? {Authorization:`Bearer ${this.credential}`} : {}}); return r.ok ? r.json() : null; }
+    try { const r = await fetch(`${this.endpoint}/leaderboard?kind=${kind}`, {headers:this.credential ? {Authorization:`Bearer ${this.credential}`} : {}}); return r.ok ? r.json() : null; }
     catch (e) { return null; }
   },
 

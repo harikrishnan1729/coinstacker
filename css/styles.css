@@ -1205,7 +1205,6 @@ body.reduce #stackVisit::before,body.reduce #stackVisit::after{transition:none}
 @media(prefers-reduced-motion:reduce){#stackVisit::before,#stackVisit::after{transition:none}}
 
 .rank-note{margin:0 0 8px;padding:7px 10px;border-left:3px solid #c99a4a;background:rgba(201,154,74,.12);font-size:12px;line-height:17px;color:var(--t2)}
-#rankScope{margin:6px 0 10px}
 
 /* Green dot beside players who are playing right now */
 .rank-table .online{display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:#4ade6b;vertical-align:middle}

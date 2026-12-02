@@ -300,10 +300,6 @@
             <button role="tab" aria-selected="false" data-kind="stack">Highest stack</button>
             <button role="tab" aria-selected="false" data-kind="coins">Most coins</button>
           </div>
-          <div class="tabs" role="tablist" aria-label="Players">
-            <button role="tab" aria-selected="true" data-scope="global">Global</button>
-            <button role="tab" aria-selected="false" data-scope="legacy">Legacy</button>
-          </div>
         </div>
         <form class="rank-me" id="rankMe"><label for="playerName">Your name</label><input id="playerName" maxlength="16" autocomplete="off" placeholder="Pick a name to be ranked"><button class="btn" type="submit">Save</button></form>
         <p class="rank-formula" id="rankFormula"></p>
@@ -348,11 +344,7 @@
 
 <dialog id="rankDlg" class="rank-dlg" aria-labelledby="rankDlgTitle">
   <h2 id="rankDlgTitle">Global ranking</h2>
-  <p class="muted">Ranked stacks start fresh and grow from online play. Visits show the stack recorded by the ranking server.</p>
-  <div class="tabs" id="rankScope" role="tablist" aria-label="Season">
-    <button role="tab" aria-selected="true" data-rankscope="global">This season</button>
-    <button role="tab" aria-selected="false" data-rankscope="legacy">Legacy</button>
-  </div>
+  <p class="muted">Every player in one list. Visit a stack to see how it was built.</p>
   <div id="rankList"></div>
   <div class="dlg-actions"><button class="btn" type="button" data-close>Close</button></div>
 </dialog>

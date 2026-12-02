@@ -54,24 +54,23 @@ function rankTable(remote, kind){
   const row = (r, index) => `<tr class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(r.name)}${r.online ? '<i class="online" title="Online now" role="img" aria-label="Online"></i>' : ''}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="lv">${levelCell(r)}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
   const top = remote.top || [];
   const out = remote.you && !top.some(r => r.me) ? `<tr class="gap"><td colspan="6">&middot;&middot;&middot;</td></tr>` + row(remote.you, -1) : '';
-  const note = remote.legacy ? '<p class="rank-note">Standings from before the verified season. Scores were reported by players’ browsers and are not verified.</p>' : '';
-  const count = note + (remote.total ? `<p class="rank-you">${remote.you ? `You are ranked <b>#${remote.you.rank.toLocaleString('en-US')}</b> of ` : ''}${(remote.total).toLocaleString('en-US')} ${remote.total === 1 ? 'player' : 'players'} worldwide</p>` : '');
+  const count = (remote.total ? `<p class="rank-you">${remote.you ? `You are ranked <b>#${remote.you.rank.toLocaleString('en-US')}</b> of ` : ''}${(remote.total).toLocaleString('en-US')} ${remote.total === 1 ? 'player' : 'players'} worldwide</p>` : '');
   return count + `<div class="rank-wrap"><table class="rank-table"><thead><tr><th class="rk">#</th><th>Player</th><th class="cc">Country</th><th class="lv">Level</th><th class="sc">${LB_HEAD[kind]}</th><th scope="col">Stack</th></tr></thead><tbody>${top.map(row).join('') + out}</tbody></table></div>`;
 }
-let lbKind = 'rating', lbScope = 'global';
-document.querySelectorAll('[data-kind],[data-scope]').forEach(b => b.addEventListener('click', () => {
+let lbKind = 'rating';
+document.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => {
   const list = b.parentElement.querySelectorAll('button');
   list.forEach(x => x.setAttribute('aria-selected', x === b));
-  if (b.dataset.kind) lbKind = b.dataset.kind; else lbScope = b.dataset.scope;
+  lbKind = b.dataset.kind;
   renderLb();
 }));
 async function renderLb(){
-  const remote = await Cloud.leaderboard(lbKind, lbScope);
+  const remote = await Cloud.leaderboard(lbKind);
   const el = $('lb');
   const mins = Math.max(0, S.time / 60);
   $('rankFormula').innerHTML = `Your rating <b class="num">${myRating().toLocaleString('en-US')}</b> = 100·log(coins) + 80·log(coins per minute) + 25·log(best stack). Earn more, and earn it faster.`;
   if (document.activeElement !== $('playerName')) $('playerName').value = Cloud.name;
-  const title = lbScope === 'friends' ? 'Friend rankings are not connected yet' : 'Global rankings are not connected yet';
+  const title = 'Global rankings are not connected yet';
   const local = lbKind === 'rating'
     ? [`<li><span>This device</span><span class="num">${myRating().toLocaleString('en-US')}</span></li>`]
     : lbKind === 'stack'
@@ -149,14 +148,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)submitRatin
 
 /* Globe button: straight to the Rating tab. First visit asks for a name. */
 let rankRequest = 0;   // only the latest tab click may fill the list
-async function openRanking(scope = 'global'){
+async function openRanking(){
   const request = ++rankRequest;
   $('rankList').innerHTML = '<p>Loading</p>';
   if (!$('rankDlg').open) $('rankDlg').showModal();
-  document.querySelectorAll('[data-rankscope]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.rankscope === scope)));
-  if (scope === 'global') await submitRating();
+  await submitRating();
   if (request !== rankRequest) return;
-  const remote = await Cloud.leaderboard('rating', scope);
+  const remote = await Cloud.leaderboard('rating');
   if (request !== rankRequest) return;
   const mine = `<li class="me"><span>${esc(Cloud.name || 'You')} (this device)</span><span class="num">${myRating().toLocaleString('en-US')}</span></li>`;
   if (!remote){
@@ -167,8 +165,7 @@ async function openRanking(scope = 'global'){
   else $('rankList').textContent = 'No ranked stacks yet.';
 }
 try {
-$('rankBtn').addEventListener('click', () => openRanking('global'));
-document.querySelectorAll('[data-rankscope]').forEach(b => b.addEventListener('click', () => openRanking(b.dataset.rankscope)));
+$('rankBtn').addEventListener('click', () => openRanking());
 $('welcomeForm').addEventListener('submit', () => {
   const name = $('welcomeName').value.trim().replace(/[<>&]/g, '').slice(0, 16);
   if (!name) return;
