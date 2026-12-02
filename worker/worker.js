@@ -24,5 +24,15 @@ export default {async fetch(req,env){
       return {top,you,total:(await db.prepare('SELECT COUNT(*) n FROM ranked_players').first()).n};
     }
   };
+  // The standings from before the verified season: read-only, straight from the original table. Scores were reported by
+  // each player's browser, so they are shown apart from the verified board and labelled as unverified.
+  const url=new URL(req.url);
+  if(req.method==='GET'&&url.pathname==='/leaderboard'&&url.searchParams.get('scope')==='legacy'){
+    const col={rating:'rating',stack:'best',coins:'coins'}[url.searchParams.get('kind')]||'rating';
+    const rows=(await db.prepare(`SELECT name,country,best AS highest,${col} AS value,(SELECT snapshot FROM stack_snapshots WHERE player_id=players.id) AS snapshot FROM players ORDER BY ${col} DESC,name LIMIT 100`).all()).results;
+    const total=(await db.prepare('SELECT COUNT(*) n FROM players').first()).n;
+    return Response.json({legacy:true,total,you:null,top:rows.map((r,i)=>({rank:i+1,me:false,name:r.name,country:r.country||'',value:r.value,highest:r.highest,snapshot:r.snapshot?JSON.parse(r.snapshot):null}))},
+      {headers:{'access-control-allow-origin':env.ORIGIN||'*','cache-control':'no-store'}});
+  }
   return handler(req,store,env.ORIGIN||'*',req.headers.get('CF-Connecting-IP')||'unknown',/^[A-Z]{2}$/.test(req.cf?.country)?req.cf.country:'');
 }};

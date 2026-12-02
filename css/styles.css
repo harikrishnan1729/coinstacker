@@ -1203,3 +1203,6 @@ body.reduce .milestone{animation:none}
 #stackVisit::after{left:auto;right:0;background-position:right top}
 body.reduce #stackVisit::before,body.reduce #stackVisit::after{transition:none}
 @media(prefers-reduced-motion:reduce){#stackVisit::before,#stackVisit::after{transition:none}}
+
+.rank-note{margin:0 0 8px;padding:7px 10px;border-left:3px solid #c99a4a;background:rgba(201,154,74,.12);font-size:12px;line-height:17px;color:var(--t2)}
+#rankScope{margin:6px 0 10px}
