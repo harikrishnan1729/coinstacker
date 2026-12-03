@@ -5,7 +5,7 @@
 const prefersReduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const defaults = () => ({
   collection:{}, coins:0, earnedRun:0, earnedAll:0, stack:0, bestStack:0, toppled:0, clicks:0, time:0,
-  owned:{}, cd:{}, ingots:0, meltdowns:0, shines:0, claimed:{}, runs:[], coinRuns:[], savedAt:0, muted:false,
+  owned:{}, rebuild:{}, cd:{}, ingots:0, meltdowns:0, shines:0, claimed:{}, runs:[], coinRuns:[], savedAt:0, muted:false,
   settings:{sfx:true, music:false, big:false, slow:false, reduce:prefersReduce}
 });
 const S = defaults();
@@ -44,7 +44,12 @@ const TEST_BALANCE = 1e30;
 const growthOf = u => u.growth || CATS[u.cat].growth;
 // set price lists where given (helpers, gloves, fairies, the helper upgrade), otherwise growth per one owned
 const priceAt = (u, n) => u.prices ? u.prices[Math.min(n, u.prices.length - 1)] : Math.ceil(u.base * Math.pow(growthOf(u), n));
-const price = u => priceAt(u, own(u.id));
+// After a topple, whatever you had before costs 95% less until you are back to it (the ranking server does the same).
+const rebuilding = (u, n = own(u.id)) => n < (S.rebuild[u.id] || 0);
+const costAt = (u, n) => rebuilding(u, n) ? Math.ceil(priceAt(u, n) / 20) : priceAt(u, n);
+const price = u => costAt(u, own(u.id));
+// remember the most you ever had of each thing, just before a topple takes it
+const rememberForRebuild = () => { for (const [id, n] of Object.entries(S.owned)) S.rebuild[id] = Math.max(n, S.rebuild[id] || 0); };
 const autoCount = () => UPGRADES.filter(u => u.cps).reduce((a,u) => a + own(u.id), 0);
 const handsSteady = () => 1 - .03 * own('hands');                      // wobble from placing a coin left after steady hands
 // Helpers buy tools and enchantments for you, so nothing else can be bought until one is hired.
@@ -60,7 +65,7 @@ const INGOT_BONUS = .1;
 const globalMult = () => (1 + .05*own('ledger')) * (1 + INGOT_BONUS*S.ingots) * buffMult();
 const stackBonus = () => 1 + .06*Math.log2(1 + S.stack/10);
 // each owned "twice as fast" upgrade doubles its tool; helpers instead get 50% faster per level of their arrow upgrade
-const toolMult = id => Math.pow(2, own(id + '_up')) * (id === 'apprentice' ? Math.pow(HELPER_UP_STEP, own('helperup')) : 1);
+const toolMult = id => upgradeMult(id, own(id + '_up')) * (id === 'apprentice' ? Math.pow(HELPER_UP_STEP, own('helperup')) : 1);
 const baseCps = () => UPGRADES.reduce((a,u) => a + (u.cps ? u.cps*own(u.id)*toolMult(u.id) : 0), 0);
 // Shining coins: a Gold rush (x7 per second for 77 s) or a Golden touch (x77 per click for 13 s)
 const buffs = {rushUntil: 0, touchUntil: 0};

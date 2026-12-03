@@ -1254,3 +1254,12 @@ body.reduce #stackVisit .curtain-valance,body.reduce #stackVisit .curtain-card{t
 /* Inventory: eight large squares, one for each enchantment */
 .foot-row .inventory .slot img{inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);image-rendering:auto}
 .foot-row .inventory .inventory-level{font-size:11px}
+
+/* Things you had before a topple, on sale again */
+.panel.store .tile.rebuild .tile-price{color:#1f6b2a;font-weight:700}
+.panel.store .tile.rebuild:not(.can) .tile-price{color:#9fd08a}
+
+/* "Coin Stacker" and "Upgrades" in the same lettering as "Collection" */
+.brand .brand-title,.store-head #storeLabel{font-family:Pixelitta,Pixelta,"Stack Arcade Display",ui-monospace,monospace!important;font-style:italic!important}
+.store-head #storeLabel{font-size:26px;line-height:30px;text-transform:none}
+.brand .brand-title{text-transform:none}

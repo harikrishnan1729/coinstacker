@@ -143,7 +143,7 @@ function ui(full){
       t.el.classList.toggle('locked-icon', !ready);
       t.el.setAttribute('aria-disabled', String(!can));
       // a black arrow until its first level is bought; its price stays hidden till then
-      const secret = !n && !VISIT_MODE;
+      const secret = !n && !VISIT_MODE && !S.rebuild[u.id];
       if (t.mystery !== secret){ t.mystery = secret; t.el.classList.toggle('mystery', secret); }
       setText(t.level, maxed ? 'Max' : n ? 'Lv ' + n : '');
       t.el.setAttribute('aria-label', !ready ? 'Locked upgrade. Buy this tool first' : `${u.name}, level ${n} of ${u.max}. ${u.effect}. ${maxed ? 'Fully upgraded' : `Price ${fmt(p)} coins`}`);
@@ -153,9 +153,10 @@ function ui(full){
     // Nothing is revealed until it is bought: before that an item is a black silhouette named ??? (its price shows).
     // It glows once you can afford it, and buying it blind reveals it. The Helper is the one exception: it starts the game.
     const visible = !VISIT_MODE || n > 0;   // every tool is on show from the start; a visit shows only what they own
-    const show = visible, mystery = visible && !n && u.id !== 'apprentice';
+    const show = visible, mystery = visible && !n && u.id !== 'apprentice' && !S.rebuild[u.id];
     const can = !VISIT_MODE && !maxed && !needsHelper(u) && S.coins >= p;
     t.el.classList.toggle('can', can); t.el.classList.toggle('maxed', maxed);
+    t.el.classList.toggle('rebuild', !VISIT_MODE && rebuilding(u));
     t.el.classList.toggle('unlocked', n > 0 || u.id === 'apprentice');
     (t.wrap || t.el).hidden = !show;
     if (t.mystery !== mystery){ t.mystery = mystery; t.el.classList.toggle('mystery', mystery); }
@@ -182,7 +183,7 @@ function ui(full){
       setText(t.upgrade.level, maxed ? 'Max' : n ? 'Lv ' + (u.id === 'sticks' ? n : n - 1) : '');
     }
     if (u.cd && n) setText(t.price, cooldownLeft(u.id) ? cooldownLeft(u.id) + ' s' : u.passive ? 'Ready' : 'Cast');
-    else setText(t.price, maxed ? 'Max' : p ? fmt(p) : 'Free');
+    else setText(t.price, maxed ? 'Max' : p ? (rebuilding(u) ? 'Rebuild ' : '') + fmt(p) : 'Free');
     setTransform(t.bar, `scaleX(${mystery ? 0 : maxed ? 1 : (p ? Math.min(1, S.coins/p) : 1)})`);
   }
   const g = ingotsFor();

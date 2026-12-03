@@ -11,7 +11,7 @@ $('meltConfirm').addEventListener('click', () => {
   const g = ingotsFor(); if (!g) return;
   S.coinRuns.push({coins: Math.floor(S.earnedRun), at: Date.now()}); S.coinRuns.sort((a,b) => b.coins - a.coins); S.coinRuns = S.coinRuns.slice(0,5);
   rankAction('melt'); endMagic();
-  S.ingots += g; S.meltdowns++; S.coins = 0; S.earnedRun = 0; S.stack = 0; struckBatches.length = 0; S.owned = {}; lean = 0; showStrikeCoin(rollCoin());
+  S.ingots += g; S.meltdowns++; S.coins = 0; S.earnedRun = 0; S.stack = 0; struckBatches.length = 0; S.owned = {}; S.rebuild = {}; lean = 0; showStrikeCoin(rollCoin());
   collapse = null;
   $('melt').close(); clink(300, .2, 1.5, .6); announce(`Melted down for ${g} ingots`);
   ui(true);

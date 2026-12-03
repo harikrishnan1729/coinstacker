@@ -2,6 +2,8 @@ import catalog, {coinHeights} from './economy.mjs';
 const tools = new Map(catalog.map(t => [t.id,t]));
 export const columns = {rating:'rating', stack:'best', coins:'coins'};
 export const MIN_WRITE_MS = 25000;
+// must match upgradeMult in js/data.js
+export const upgradeMult = level => 2**Math.min(level,4) * 1.12**Math.max(0,level-4);
 export const fresh = now => ({coins:0,best:0,rating:0,seconds:0,at:now,revision:0,last:'',budget:0,face:0,collection:{},batches:[],stack:0,balance:0,earnedRun:0,ingots:0,owned:{}});
 export function advance(old, input, now){
   if (!input || !Number.isSafeInteger(input.revision) || typeof input.batch !== 'string' || !/^[a-f0-9-]{36}$/.test(input.batch || '') ||
@@ -15,7 +17,7 @@ export function advance(old, input, now){
   const count=id=>s.owned[id]||0;
   const bonus=()=> (1+.1*s.ingots)*(1+.06*Math.log2(1+s.stack/10));
   function earn(n){const gain=Math.min(n,Math.max(0,1e21-s.coins));s.coins+=gain;s.balance+=gain;s.stack+=gain;s.earnedRun+=gain;s.best=Math.max(s.best,s.stack);}
-  const cps=catalog.reduce((sum,t)=>sum+(t.cps||0)*count(t.id)*2**count(t.id+'_up')*(t.id==='apprentice'?1.5**count('helperup'):1),0);
+  const cps=catalog.reduce((sum,t)=>sum+(t.cps||0)*count(t.id)*upgradeMult(count(t.id+'_up'))*(t.id==='apprentice'?1.5**count('helperup'):1),0);
   earn(dt*cps*1.5**count('fairy')*bonus());
   s.seconds+=dt;
   s.budget=Math.min(240,s.budget+dt*4+(old.revision?0:1));
@@ -41,6 +43,9 @@ export function advance(old, input, now){
       }
     } else if(action==='topple'||action==='melt'){
       if(action==='melt'){const g=Math.floor(Math.cbrt(s.earnedRun/1e8));if(!g)continue;s.ingots+=g;}
+      // a topple remembers what you had, to sell it back at 95% off; melting down starts clean
+      if(action==='topple'){s.rebuild={...s.rebuild};for(const [id,n] of Object.entries(s.owned))s.rebuild[id]=Math.max(n,s.rebuild[id]||0);}
+      else s.rebuild={};
       s.stack=s.balance=s.earnedRun=0;s.owned={};s.face=0;s.batches=[];
     } else if(action==='cast:phoenix'){
       if(count('phoenix')&&now-(s.phoenixAt||0)>=600000){s.phoenixAt=now;s.stack=Math.floor(s.stack/2);s.batches=[];}
@@ -50,7 +55,8 @@ export function advance(old, input, now){
     } else if(tools.has(action)){
       const t=tools.get(action), n=count(action);
       if(n>=t.max || (action!=='apprentice'&&!count('apprentice')) || (t.inline && count(t.inline)<(t.reqs?.[n]||1))) continue;
-      const price=t.prices?.[n]??Math.ceil(t.base*(t.growth||1)**n);
+      const full=t.prices?.[n]??Math.ceil(t.base*(t.growth||1)**n);
+      const price=n<(s.rebuild?.[action]||0)?Math.ceil(full/20):full;
       if(s.balance>=price){s.balance-=price;s.owned[action]=n+1;}
     } else return {code:400};
   }

@@ -40,7 +40,7 @@ function syncToolScene(){
     prop.style.setProperty('--slot', slot++);
     const advanced = own(id + '_up');
     prop.style.setProperty('--hue', (count - 1) * 5 + advanced * 28 + 'deg');
-    prop.style.setProperty('--charge', Math.min(1, count / U[id].max + advanced / 8));
+    prop.style.setProperty('--charge', Math.min(1, count / U[id].max + advanced / U[id + '_up'].max));
     prop.classList.toggle('masterwork', count >= U[id].max);
   }
 }

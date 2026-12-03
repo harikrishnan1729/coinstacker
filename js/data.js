@@ -62,19 +62,45 @@ const TOOLS = [
   // id, name, icon, base price, coins per second, description
   ['apprentice', 'Helper', 'palms', 50, .5, 'Silent hands that stack for a small payout, and do your buying'],
   ['handpress', 'Hand press', 'hammer', 1500, 8, 'Strikes blanks one at a time'],
-  ['steampress', 'Steam press', 'factory', 20000, 50, 'Keeps striking while you rest'],
-  ['crane', 'Crane', 'factory', 2e6, 1500, 'Swings whole pallets of coins up to the top of the stack'],
+  ['steampress', 'Steam press', 'factory', 8200, 50, 'Keeps striking while you rest'],
+  ['crane', 'Crane', 'factory', 2e9, 25000, 'Swings whole pallets of coins up to the top of the stack'],
   ['mill', 'Rolling mill', 'cylinder', 3e5, 300, 'Rolls metal into blanks by the sheet'],
   ['line', 'Minting line', 'cog', 5e6, 2000, 'A full line from blank to finished coin'],
   ['night', 'Night shift', 'moon', 8e7, 12000, 'Keeps every press running until morning'],
   ['vault', 'Vault', 'landmark', 9e8, 80000, 'Lends its reserve to your stack'],
-  ['cart', 'Rail cart', 'layers', 5e9, 280000, 'Brings loaded wagons up a winding rail'],
-  ['airship', 'Mint airship', 'cog', 6e10, 1000000, 'Ferries coin crates under a lifting balloon'],
-  ['dragon', 'Mint dragon', 'zap', 9e11, 3700000, 'Carries whole vaults in its claws'],
-  ['spaceship', 'Orbital freighter', 'zap', 1.5e13, 14000000, 'Winches cargo down from orbit'],
-  ['foundry', 'Ringworld foundry', 'cog', 3e14, 52000000, 'Runs a ring of mints around the tower']
+  ['cart', 'Rail cart', 'layers', 1.7e11, 280000, 'Brings loaded wagons up a winding rail'],
+  ['airship', 'Mint airship', 'cog', 3.8e12, 1000000, 'Ferries coin crates under a lifting balloon'],
+  ['dragon', 'Mint dragon', 'zap', 2.2e13, 3700000, 'Carries whole vaults in its claws'],
+  ['spaceship', 'Orbital freighter', 'zap', 1.3e14, 14000000, 'Winches cargo down from orbit'],
+  ['foundry', 'Ringworld foundry', 'cog', 9e14, 52000000, 'Runs a ring of mints around the tower']
 ];
-// Four upgrades per tool, each making that tool twice as fast: [owned needed, price as a multiple of base]
+/* The long game. Each tool on sale has a long upgrade ladder: you spend most of your time improving what you have,
+   and every upgrade of a tool costs less than the next new tool. A new tool is a rare event (roughly 45 minutes,
+   then 4, 12, 27, 49, 82 and 134 hours with the game on screen, buying well and never toppling). */
+const LADDER = ['steampress', 'crane', 'cart', 'airship', 'dragon', 'spaceship', 'foundry'];   // tools on sale, cheapest first
+const LADDER_GROWTH = 1.22;        // each extra copy of a tool costs 22% more, so upgrading beats hoarding
+const LADDER_LEVELS = 25;
+const LADDER_FIRST = 4;            // the first upgrade costs up to 4 times the tool
+const LADDER_TOP = .5;             // the last one costs half of the next tool
+// levels 1 to 4 each double the tool (as they always have); every later level adds 12%
+const upgradeMult = (id, level) => Math.pow(2, Math.min(level, 4)) * Math.pow(1.12, Math.max(0, level - 4));
+// How many of the tool each level asks for: 1 at first, rising to as many as can be bought for under half the next
+// new tool (24 at most), so no upgrade ever waits on a copy that costs more than something new.
+const ladderReqs = (base, next) => {
+  const most = Math.max(1, Math.min(24, 1 + Math.floor(Math.log(next * LADDER_TOP / base) / Math.log(LADDER_GROWTH))));
+  return Array.from({length: LADDER_LEVELS}, (_, i) => 1 + Math.floor((most - 1) * Math.pow(i / (LADDER_LEVELS - 1), 2)));
+};
+const NUMERALS = ['', ' II', ' III', ' IV', ' V', ' VI', ' VII'];
+function ladderUpgrade(tool, base){
+  const i = LADDER.indexOf(tool);
+  const baseOf = id => TOOLS.find(t => t[0] === id)[3];
+  const next = i + 1 < LADDER.length ? baseOf(LADDER[i + 1]) : base * 40;
+  const first = Math.min(base * LADDER_FIRST, next * LADDER_TOP / 10), step = Math.pow(next * LADDER_TOP / first, 1 / (LADDER_LEVELS - 1));
+  return {base: first, prices: Array.from({length: LADDER_LEVELS}, (_, n) => +(first * Math.pow(step, n)).toPrecision(3)),
+    max: LADDER_LEVELS, reqs: ladderReqs(base, next),
+    levelNames: Array.from({length: LADDER_LEVELS}, (_, n) => TOOL_UPGRADE_NAMES[tool][n % 4] + NUMERALS[Math.floor(n / 4)])};
+}
+// Tools not on sale keep four doublings: [owned needed, price as a multiple of base]
 const TOOL_TIERS = [[1, 8], [5, 30], [15, 180], [30, 1200]];
 const TOOL_UPGRADE_NAMES = {
   apprentice: ['Patient hands', 'Quiet hands', 'Tireless hands', 'Bound hands'],
@@ -106,7 +132,7 @@ const TOOL_PLURALS = {apprentice:'Helpers', fairy:'Coin fairies', handpress:'Han
 const ALL_UPGRADES = [
   // the tools list runs Helper, Gloves, Support sticks, Coin fairy, then the presses and the rest.
   // Gloves, sticks and the fairy show as ??? until you have earned a third of their price.
-  ...TOOLS.map(([id, name, icon, base, cps, desc]) => ({id, cat:'auto', name, icon, base, growth: 1.16, max: id === 'apprentice' ? MAX_HELPERS : 40, cps, desc,
+  ...TOOLS.map(([id, name, icon, base, cps, desc]) => ({id, cat:'auto', name, icon, base, growth: LADDER.includes(id) ? LADDER_GROWTH : 1.16, max: id === 'apprentice' ? MAX_HELPERS : 40, cps, desc,
     prices: id === 'apprentice' ? HELPER_PRICES : undefined,
     effect: id === 'apprentice' ? `Up to ${MAX_HELPERS} helpers in all` : ''})).flatMap(u => u.id !== 'apprentice' ? [u] : [u,
     {id:'gloves', cat:'auto', name:'Gloves', icon:'pointer', base:GLOVES_PRICES[0], prices:GLOVES_PRICES, max:GLOVES_PRICES.length, reveal:true, effect:'+25% coins per click each pair', desc:'Golden gloves. Every pair you wear makes each strike land heavier'},
@@ -124,7 +150,10 @@ const ALL_UPGRADES = [
   ...TOOLS.filter(([tool]) => tool !== 'apprentice').map(([tool, toolName, icon, base]) => ({
     id: tool + '_up', cat:'auto', name: toolName + ' upgrades', icon, base: base * TOOL_TIERS[0][1], prices: TOOL_TIERS.map(([, m]) => base * m),
     max: TOOL_TIERS.length, reqs: TOOL_TIERS.map(([req]) => req), levelNames: TOOL_UPGRADE_NAMES[tool], inline: tool,
-    effect: `Each level makes ${TOOL_PLURALS[tool].toLowerCase()} twice as fast`, desc: `Unlocked by owning ${TOOL_TIERS.map(([r]) => r).join(', ')} ${TOOL_PLURALS[tool].toLowerCase()}`
+    effect: `Each level makes ${TOOL_PLURALS[tool].toLowerCase()} twice as fast`, desc: `Unlocked by owning ${TOOL_TIERS.map(([r]) => r).join(', ')} ${TOOL_PLURALS[tool].toLowerCase()}`,
+    ...(LADDER.includes(tool) ? {...ladderUpgrade(tool, base),
+      effect: `Levels 1 to 4 make ${TOOL_PLURALS[tool].toLowerCase()} twice as fast; later levels add 12% each`,
+      desc: 'Improve the ones you have while you save for something new'} : {})
   })),
   // Empty slots for tools and enchantments still to come: always "???", never buyable. Fill one in by giving it
   // a real id, name, price and effect (and drop the placeholder flag).

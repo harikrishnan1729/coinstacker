@@ -146,6 +146,8 @@ function restoreRun(){
       }
       S.owned = Object.fromEntries(UPGRADES.filter(u => !u.placeholder && Number.isInteger(owned[u.id]) && owned[u.id] > 0)
         .map(u => [u.id, Math.min(owned[u.id],u.max)]));
+      S.rebuild = Object.fromEntries(UPGRADES.filter(u => !u.placeholder && Number.isInteger(state.rebuild?.[u.id]) && state.rebuild[u.id] > 0)
+        .map(u => [u.id, Math.min(state.rebuild[u.id], u.max)]));
       S.collection = Object.fromEntries(WORLD_COINS.flatMap((_,i) => {
         const n = Math.floor(bounded(state.collection?.[i]));
         return n ? [[i,n]] : [];

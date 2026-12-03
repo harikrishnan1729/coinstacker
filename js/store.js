@@ -109,15 +109,17 @@ function effectText(u){
       (n < u.max ? `. Next: ${supportDesign(n+1).name} — ${supportDesign(n+1).detail}` : '. Fully reinforced');
   }
   if (u.cps){   // base, with its upgrades and every multiplier, and what all you own add up to
-    const n = own(u.id), per = toolPer(u), ups = Math.round(Math.log2(toolMult(u.id) / (u.id === 'apprentice' ? Math.pow(HELPER_UP_STEP, own('helperup')) : 1)));
+    const n = own(u.id), per = toolPer(u), ups = own(u.id + '_up');
     return `Base ${fmtRate(u.cps)}/s each, now ${fmtRate(per)}/s each` + (ups ? ` (${ups} upgrade${ups === 1 ? '' : 's'})` : '') +
       (n ? `. ${n} owned: ${fmtRate(per * n)}/s` + (cps() ? ` (${(100 * per * n / cps()).toFixed(per * n / cps() < .1 ? 1 : 0)}% of ${fmtRate(cps())}/s)` : '') : '') + (u.effect ? '. ' + u.effect : '');
   }
   if (u.reqs){   // a tool's doubling arrow: exact change in what each one and all of them make
     const tool = U[u.inline], n = own(tool.id), per = toolPer(tool), lvl = own(u.id);
-    if (lvl >= u.max) return `${tool.name} output ×${toolMult(tool.id)}, fully upgraded`;
-    return `${tool.name} output ×${toolMult(tool.id)} → ×${toolMult(tool.id) * 2}. Each: ${fmtRate(per)} → ${fmtRate(per * 2)}/s` +
-      (n ? `. Your ${n}: ${fmtRate(per * n)} → ${fmtRate(per * n * 2)}/s` : '') + `. Needs ${u.reqs[lvl]} owned`;
+    const times = m => +m.toFixed(2);
+    if (lvl >= u.max) return `${tool.name} output ×${times(toolMult(tool.id))}, fully upgraded`;
+    const gain = upgradeMult(tool.id, lvl + 1) / upgradeMult(tool.id, lvl);
+    return `${tool.name} output ×${times(toolMult(tool.id))} → ×${times(toolMult(tool.id) * gain)}. Each: ${fmtRate(per)} → ${fmtRate(per * gain)}/s` +
+      (n ? `. Your ${n}: ${fmtRate(per * n)} → ${fmtRate(per * n * gain)}/s` : '') + `. Needs ${u.reqs[lvl]} owned`;
   }
   const now = {gloves: glovesMult(), musicbox: musicMult(), fairy: fairyMult(), helperup: Math.pow(HELPER_UP_STEP, own('helperup'))}[u.id];
   if (now !== undefined && own(u.id)) return `${u.effect} (now ×${now < 10 ? now.toFixed(2) : fmt(now)})`;
@@ -136,7 +138,7 @@ function upgradeTip(u){
     name: u.levelNames && n < u.max ? u.levelNames[n] : u.name,
     meta: u.inline ? `${U[u.inline].name} upgrade · level ${n} of ${u.max}` : `${cat.name} · owned ${n} of ${u.max}`,
     lines: [u.desc, effectText(u),
-      maxed ? 'Fully bought' : (u.max === 1 ? `Price ${fmt(p)}` : `Price ${fmt(p)} · next ${fmt(priceAt(u, n + 1))}`),
+      maxed ? 'Fully bought' : (u.max === 1 ? `Price ${fmt(p)}` : `${rebuilding(u) ? 'Rebuild price (95% off)' : 'Price'} ${fmt(p)} · next ${fmt(costAt(u, n + 1))}`),
       needsHelper(u) ? 'Hire a helper first: helpers do the buying' : (!maxed && need ? `${fmt(need)} more needed` : '')]
   };
 }

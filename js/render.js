@@ -199,6 +199,7 @@ function topple(){
   S.coins = 0;
   rankAction('topple');
   S.earnedRun = 0;
+  rememberForRebuild();
   S.owned = {};
   // ingots from melting down are kept: they are for good
   dropAcc = wobbleLevel = stackRate = prevStackSeen = 0;
