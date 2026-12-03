@@ -118,7 +118,7 @@ if ($('rankMe')) $('rankMe').addEventListener('submit', e => {
 });
 /* Send the rating to the server now and then, and when the Records window opens */
 const rankedQueue = [];
-let rankedPending, rankedBusy = false;
+let rankedPending, rankedBusy = false, rankedNext = 0, rankedFails = 0;
 function rankAction(action){
   if (VISIT_MODE || TEST_MODE || !Cloud.name) return;
   const last = rankedQueue.length - 1;
@@ -126,13 +126,17 @@ function rankAction(action){
   else if (rankedQueue.length < 512) rankedQueue.push(action);
 }
 async function submitRating(){
-  if (VISIT_MODE || TEST_MODE || rankedBusy || !Cloud.endpoint || !Cloud.name || !Cloud.credential) return;
+  if (VISIT_MODE || TEST_MODE || rankedBusy || Date.now() < rankedNext || !Cloud.endpoint || !Cloud.name || !Cloud.credential) return;
+  if (document.hidden && !rankedPending && !rankedQueue.length) return;   // nothing new to report
   rankedBusy = true;
   try {
     if (!rankedPending) rankedPending = {revision:Number(localStorage.getItem('cs.rank.rev')) || 0,
       batch:crypto.randomUUID(), name:Cloud.name, actions:rankedQueue.splice(0,128)};
     const response = await fetch(Cloud.endpoint+'/rank/actions',{method:'POST',headers:{
       Authorization:'Bearer '+Cloud.credential,'Content-Type':'application/json'},body:JSON.stringify(rankedPending)});
+    // the server takes one batch every 25 s; after errors wait longer each time, up to 5 minutes
+    rankedFails = response.ok || response.status === 409 || response.status === 429 ? 0 : rankedFails + 1;
+    rankedNext = Date.now() + Math.min(300000, 28000 * 2 ** rankedFails);
     if (response.ok || response.status === 409){
       const ack = await response.json();
       if (Number.isSafeInteger(ack.revision)){
@@ -140,7 +144,7 @@ async function submitRating(){
         rankedPending = null; // A concurrent session may already have advanced past this batch.
       }
     }
-  } catch { /* Retry an unacknowledged batch with the same identifier. */ }
+  } catch { rankedNext = Date.now() + Math.min(300000, 28000 * 2 ** ++rankedFails); /* Retry an unacknowledged batch with the same identifier. */ }
   finally { rankedBusy=false; }
 }
 setInterval(submitRating,5000);

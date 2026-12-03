@@ -30,7 +30,7 @@ export default {async fetch(req,env){
         let snapshot=r.doc?JSON.parse(r.doc):null;
         if(snapshot&&r.key[0]==='r')snapshot={stack:Math.floor(snapshot.stack),coins:Math.floor(snapshot.balance),earnedRun:Math.floor(snapshot.earnedRun),
           ingots:snapshot.ingots,owned:snapshot.owned,batches:snapshot.batches,collection:snapshot.collection};
-        return {rank,me:r.key===mine,online:Date.now()-r.seen<45000,name:r.name,country:r.country||'',value:Math.floor(r[col]),highest:Math.floor(r.best),snapshot};
+        return {rank,me:r.key===mine,online:Date.now()-r.seen<90000,name:r.name,country:r.country||'',value:Math.floor(r[col]),highest:Math.floor(r.best),snapshot};
       };
       const top=(await db.prepare(`${all} SELECT * FROM everyone ORDER BY ${col} DESC,key LIMIT 100`).all()).results.map((r,i)=>row(r,i+1));
       let you=top.find(r=>r.me)||null;

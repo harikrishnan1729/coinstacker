@@ -1,6 +1,7 @@
 import catalog, {coinHeights} from './economy.mjs';
 const tools = new Map(catalog.map(t => [t.id,t]));
 export const columns = {rating:'rating', stack:'best', coins:'coins'};
+export const MIN_WRITE_MS = 25000;
 export const fresh = now => ({coins:0,best:0,rating:0,seconds:0,at:now,revision:0,last:'',budget:0,face:0,collection:{},batches:[],stack:0,balance:0,earnedRun:0,ingots:0,owned:{}});
 export function advance(old, input, now){
   if (!input || !Number.isSafeInteger(input.revision) || typeof input.batch !== 'string' || !/^[a-f0-9-]{36}$/.test(input.batch || '') ||
@@ -9,7 +10,7 @@ export function advance(old, input, now){
   if (!name) return {code:400};
   if (old.last === input.batch) return {code:200,revision:old.revision};
   if (input.revision !== old.revision) return {code:409,revision:old.revision};
-  if (old.revision && now-old.at < 1000) return {code:429};
+  if (old.revision && now-old.at < MIN_WRITE_MS) return {code:429};   // each accepted batch is a database write
   const s=structuredClone(old), dt=Math.min(60,Math.max(0,(now-old.at)/1000));
   const count=id=>s.owned[id]||0;
   const bonus=()=> (1+.1*s.ingots)*(1+.06*Math.log2(1+s.stack/10));
@@ -53,7 +54,7 @@ export function advance(old, input, now){
   return {code:200,revision:s.revision,state:s};
 }
 export function publicRow(s,kind,rank,me){
-  return {rank,me,online:Date.now()-s.at<45000,name:s.name,country:s.country||'',value:Math.floor(s[columns[kind]||'rating']),highest:Math.floor(s.best),
+  return {rank,me,online:Date.now()-s.at<90000,name:s.name,country:s.country||'',value:Math.floor(s[columns[kind]||'rating']),highest:Math.floor(s.best),
     snapshot:{stack:Math.floor(s.stack),coins:Math.floor(s.balance),earnedRun:Math.floor(s.earnedRun),ingots:s.ingots,owned:s.owned,batches:s.batches,collection:s.collection}};
 }
 export async function handler(req,store,origin,address,country=''){
