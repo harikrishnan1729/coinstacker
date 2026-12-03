@@ -21,9 +21,9 @@ function strike(clientX, clientY){
   if (S.stack > S.bestStack) S.bestStack = S.stack;
 
   const safe = safeRate();
-  if (rate > safe && now > graceUntil && !(Math.random() < .1*own('nerves'))) {
+  if (rate > safe && now > graceUntil && !gravityOn() && !(Math.random() < .1*own('nerves'))) {
     const hf = Math.min(1.8, .6 + .25*Math.log10(1 + S.stack));
-    lean += (rate - safe) * (S.settings.slow ? .22 : .35) * hf * stickBrace();
+    lean += (rate - safe) * (S.settings.slow ? .22 : .35) * hf * stickBrace() * (wagerOn() ? 2 : 1);
     if (S.stack < 10) lean = Math.min(lean, leanLimit()*.9);
   }
   const L = layout();
@@ -38,7 +38,7 @@ function strike(clientX, clientY){
   coinEl.classList.remove('struck','shake'); void coinEl.offsetWidth;
   coinEl.classList.add(risky && !S.settings.reduce ? 'shake' : 'struck');
   // More than 7 clicks in a second topples the stack outright; below that, leaning too far does
-  if (rate > TOPPLE_CLICK_RATE || lean >= leanLimit()){
+  if (!gravityOn() && now > graceUntil - 1000 && (rate > TOPPLE_CLICK_RATE || lean >= leanLimit())){
     // the meter fills to the top for a moment, then the stack goes over
     toppleDue = true; setTransform($('leanBar'), 'scaleX(1)'); $('lean').classList.add('warn');
     setTimeout(() => { toppleDue = false; topple(); }, S.settings.reduce ? 0 : 220);

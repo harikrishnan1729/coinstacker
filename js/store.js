@@ -16,7 +16,13 @@ const ICON_IMAGES = {
   airship: 'assets/icons/mint-airship.png',
   dragon: 'assets/icons/mint-dragon.png',
   spaceship: 'assets/icons/orbital-freighter.png',
-  foundry: 'assets/icons/ringworld-foundry.png'
+  foundry: 'assets/icons/ringworld-foundry.png',
+  crane: 'assets/icons/crane.png',
+  phoenix: 'assets/icons/phoenix-coin.png',
+  wager: 'assets/icons/devils-wager.png',
+  gravity: 'assets/icons/gravity-flip.png',
+  blackhole: 'assets/icons/black-hole.png',
+  storm: 'assets/icons/coin-storm.png'
 };
 // Tools earn coins by themselves; enhancements make every strike and the whole stack worth more.
 const SECTIONS = [
@@ -45,7 +51,8 @@ function buildStore(){
         <span class="owned"></span></span>
         <span class="bar" aria-hidden="true"><i style="background:${cat.color}"></i></span>`;
       b.addEventListener('click', () => {
-        if (repeatTools.has(u.id) && own(u.id)) showRepeatUpgrade(u);
+        if (u.cd && own(u.id)) { castEnchant(u); showDetail(u); }
+        else if (repeatTools.has(u.id) && own(u.id)) showRepeatUpgrade(u);
         else buy(u);
       });
       b.addEventListener('mouseenter', () => showDetail(u));
@@ -96,6 +103,11 @@ function buildStore(){
 }
 let detailId = null;
 function effectText(u){
+  if (u.id === 'sticks'){
+    const n = own('sticks'), current = n ? supportDesign(n) : null;
+    return (current ? `Level ${n}: ${current.name}. ${current.detail} ` : '') + u.effect +
+      (n < u.max ? `. Next: ${supportDesign(n+1).name} — ${supportDesign(n+1).detail}` : '. Fully reinforced');
+  }
   if (u.cps){   // base, with its upgrades and every multiplier, and what all you own add up to
     const n = own(u.id), per = toolPer(u), ups = Math.round(Math.log2(toolMult(u.id) / (u.id === 'apprentice' ? Math.pow(HELPER_UP_STEP, own('helperup')) : 1)));
     return `Base ${fmtRate(u.cps)}/s each, now ${fmtRate(per)}/s each` + (ups ? ` (${ups} upgrade${ups === 1 ? '' : 's'})` : '') +

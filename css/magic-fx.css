@@ -1,0 +1,192 @@
+/* Coin Stacker — place after the game's stylesheet.
+ * All moving CSS properties are transform and opacity.
+ * .storm-coin is deliberately untouched: its existing fall animation owns transform.
+ */
+
+.magicfx-overlay,
+.magicfx-overlay * {
+  pointer-events: none !important;
+  user-select: none;
+}
+
+.magicfx-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  contain: strict;
+}
+
+.magicfx-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* THEATRE CURTAIN
+ * Works with <dialog id="stackVisit"> or an element with that ID inside a dialog.
+ * The closed-curtain class may be on #stackVisit or one of its ancestors.
+ * Existing pseudo-element curtains are replaced; no extra markup is needed.
+ * Keep any existing .curtain-valance element inside #stackVisit.
+ */
+#stackVisit {
+  isolation: isolate;
+  overflow: hidden;
+}
+
+/* Native dialogs already have positioned layout. Only position a non-dialog box. */
+#stackVisit:not(dialog) {
+  position: relative;
+}
+
+#stackVisit::before,
+#stackVisit::after {
+  --magicfx-away: -106%;
+  --magicfx-gather: -48%;
+  --magicfx-overshoot: -110%;
+  --magicfx-rebound: -103%;
+  --magicfx-sway: -1.65deg;
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  inset: 0 auto 0 0 !important;
+  width: calc(50% + 1px) !important;
+  height: auto !important;
+  min-height: 100%;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box;
+  z-index: 50 !important;
+  pointer-events: none !important;
+  opacity: 1;
+  border: 0;
+  border-right: 1px solid rgba(239, 157, 111, 0.22);
+  border-radius: 0 0 5px 3px;
+  transform-origin: left top;
+  transform: translateX(var(--magicfx-away)) scaleX(0.69);
+  /* Uneven broad folds, fine nap, soft bounce light, and a deep upper shadow.
+   * Everything is painted once; the whole sheet moves as a composited surface.
+   */
+  background-color: #4a0617 !important;
+  background-image:
+    linear-gradient(180deg, rgba(8, 0, 5, 0.81) 0%, rgba(18, 0, 8, 0.13) 15%, transparent 38%, rgba(19, 0, 9, 0.32) 92%, rgba(6, 0, 3, 0.8) 100%),
+    linear-gradient(103deg, transparent 23%, rgba(255, 164, 143, 0.06) 44%, transparent 57%),
+    repeating-linear-gradient(91deg, rgba(255, 203, 182, 0.022) 0px, transparent 1px, rgba(0, 0, 0, 0.065) 2px, transparent 3px),
+    linear-gradient(90deg,
+      #16020a 0%, #3b0615 2%, #7d142c 5%, #a22a42 7%, #701126 10%, #290310 13%,
+      #130108 15%, #4a081b 18%, #8a1b34 22%, #b3354a 24%, #5f0b22 28%, #23030e 32%,
+      #51091e 35%, #902039 38%, #a92c43 40%, #6d1028 44%, #20020d 48%, #110107 50%,
+      #570b20 54%, #9c2941 58%, #b3384e 60%, #75112a 64%, #290310 69%, #16020a 71%,
+      #5c0c21 75%, #98243b 78%, #a82d43 80%, #57091c 85%, #19020b 89%,
+      #5e1026 93%, #93283d 96%, #4a091b 99%, #1b030c 100%) !important;
+  background-size: 100% 100% !important;
+  box-shadow:
+    inset -12px 0 18px rgba(8, 0, 5, 0.45),
+    inset 0 -9px 6px -6px rgba(207, 117, 72, 0.38),
+    8px 4px 18px rgba(0, 0, 0, 0.48);
+  /* Cancel a legacy transition so it cannot fight the gathering keyframes. */
+  transition: none !important;
+  animation: none;
+  --curtain-run: 0.95s cubic-bezier(0.22, 0.64, 0.25, 1) both !important;
+}
+
+#stackVisit::after {
+  --magicfx-away: 106%;
+  --magicfx-gather: 48%;
+  --magicfx-overshoot: 110%;
+  --magicfx-rebound: 103%;
+  --magicfx-sway: 1.65deg;
+  inset: 0 0 0 auto !important;
+  transform-origin: right top;
+  border-right: 0;
+  border-left: 1px solid rgba(239, 157, 111, 0.22);
+  border-radius: 0 0 3px 5px;
+  /* Reversing the texture makes the two centre seams meet naturally. */
+  background-position: right top !important;
+  box-shadow:
+    inset 12px 0 18px rgba(8, 0, 5, 0.45),
+    inset 0 -9px 6px -6px rgba(207, 117, 72, 0.38),
+    -8px 4px 18px rgba(0, 0, 0, 0.48);
+}
+
+#stackVisit.closed-curtain::before,
+#stackVisit.closed-curtain::after,
+.closed-curtain #stackVisit::before,
+.closed-curtain #stackVisit::after {
+  transform: translateX(0);
+  animation-name: magicfx-curtain-close !important;
+}
+
+@keyframes magicfx-curtain-open {
+  0% { transform: translateX(0) scaleX(1) skewY(0deg); }
+  40% { transform: translateX(var(--magicfx-gather)) scaleX(0.83) skewY(var(--magicfx-sway)); }
+  76% { transform: translateX(var(--magicfx-overshoot)) scaleX(0.65) skewY(calc(var(--magicfx-sway) * -0.45)); }
+  90% { transform: translateX(var(--magicfx-rebound)) scaleX(0.72) skewY(calc(var(--magicfx-sway) * 0.2)); }
+  100% { transform: translateX(var(--magicfx-away)) scaleX(0.69) skewY(0deg); }
+}
+
+@keyframes magicfx-curtain-close {
+  0% { transform: translateX(var(--magicfx-away)) scaleX(0.69) skewY(0deg); }
+  40% { transform: translateX(var(--magicfx-gather)) scaleX(0.84) skewY(calc(var(--magicfx-sway) * -0.7)); }
+  78% { transform: translateX(0) scaleX(1) skewY(calc(var(--magicfx-sway) * 0.32)); }
+  90% { transform: translateX(0) scaleX(1) skewY(calc(var(--magicfx-sway) * -0.12)); }
+  100% { transform: translateX(0); }
+}
+
+#stackVisit .curtain-valance {
+  position: absolute !important;
+  left: -2px; right: -2px; top: -1px; 
+  width: auto !important;
+  height: clamp(38px, 9vw, 72px) !important;
+  z-index: 51 !important;
+  pointer-events: none !important;
+  overflow: hidden;
+  border: 0;
+  border-bottom: 3px solid #a8793a;
+  border-radius: 0 0 48% 48% / 0 0 25% 25%;
+  transform-origin: center top;
+  background-color: #480719;
+  background-image:
+    linear-gradient(180deg, rgba(10, 0, 5, 0.7), transparent 42%, rgba(14, 0, 7, 0.6)),
+    repeating-linear-gradient(90deg, #26020e 0%, #6e1026 3%, #a93247 5%, #6a0d22 8%, #2c0310 11%, #18010a 13%),
+    linear-gradient(#6b1128, #320410);
+  box-shadow: 0 9px 15px rgba(0, 0, 0, 0.48), inset 0 -6px 8px rgba(16, 0, 6, 0.45);  
+}
+
+#stackVisit .curtain-valance::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, #c1934c 0 1px, #533114 1px 3px, #e0b76d 3px 4px);
+  opacity: 0.72;
+}
+
+/* Animate only once the curtain has been drawn, not when the dialog first appears. */
+#stackVisit.curtain-used::before, #stackVisit.curtain-used::after { animation: magicfx-curtain-open 0.95s cubic-bezier(0.22, 0.64, 0.25, 1) both !important; }
+#stackVisit.curtain-used.closed-curtain::before, #stackVisit.curtain-used.closed-curtain::after { animation-name: magicfx-curtain-close !important; }
+
+/* Honor both switches immediately, including changes while an effect is running.
+ * Curtains retain their open/closed state but move instantly without animation.
+ */
+body.reduce .magicfx-overlay {
+  display: none !important;
+}
+
+body.reduce #stackVisit::before,
+body.reduce #stackVisit::after,
+body.reduce #stackVisit .curtain-valance {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .magicfx-overlay { display: none !important; }
+  #stackVisit::before,
+  #stackVisit::after,
+  #stackVisit .curtain-valance {
+    animation: none !important;
+    transition: none !important;
+  }
+}

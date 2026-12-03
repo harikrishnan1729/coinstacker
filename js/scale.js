@@ -89,61 +89,28 @@ function drawScale(c, L, angle, first, end){
   }
   c.restore();
 }
-// Draw the purchased braces in the same world coordinates as the stack.
+// Pixel-art supports are tiled in world coordinates, anchored to the table.
 function drawSupportSticks(context, stackLayout){
-  if (!own('sticks') || stackLayout.n < 1) return;
-  const halfWidth = coinWidth() / 2;
-  const level = own('sticks');
-  const finish = [25, 31, 37, 14, 188, 211, 257, 282, 168, 44][Math.min(9, level - 1)];
-  const thickness = Math.max(4, Math.min(12, coinWidth() * (.04 + level * .005)));
-  const topY = stackCoinY(stackLayout.floorY, stackLayout.n - 1, stackSpriteHeight())
-    - stackSpriteHeight() / 2 - 7;
-  const bottomY = stackLayout.floorY;
-  const visibleTop = Math.max(-20, topY);
-  const visibleBottom = Math.min(H + 20, bottomY);
-  if (visibleBottom <= visibleTop) return;
-  context.save();
-  context.lineJoin = 'round';
-  for (const side of [-1, 1]){
-    const x = stackLayout.cxm + side * (halfWidth + thickness * .7 + 4);
-    const wood = context.createLinearGradient(x - thickness, 0, x + thickness, 0);
-    wood.addColorStop(0, '#62351c');
-    wood.addColorStop(.3, 'hsl(' + finish + ' 64% ' + (58 + level) + '%)');
-    wood.addColorStop(.6, 'hsl(' + finish + ' 46% 37%)');
-    wood.addColorStop(1, '#603119');
-    context.fillStyle = wood;
-    context.strokeStyle = '#422516';
-    context.lineWidth = 1.5;
-    context.fillRect(x - thickness/2, visibleTop, thickness, visibleBottom - visibleTop);
-    context.strokeRect(x - thickness/2, visibleTop, thickness, visibleBottom - visibleTop);
-    context.strokeStyle = '#ecc17b';
-    context.lineWidth = 1;
-    context.beginPath();
-    context.moveTo(x - thickness*.22, visibleTop + 2);
-    context.lineTo(x - thickness*.22, visibleBottom - 2);
-    context.stroke();
-    // Grain is anchored to the tabletop so it follows vertical camera movement.
-    context.strokeStyle = '#78431f';
-    for (let y = visibleTop + ((bottomY - visibleTop) % 47); y < visibleBottom; y += 47){
-      context.beginPath();
-      context.moveTo(x + thickness*.18, y);
-      context.lineTo(x + thickness*.05, Math.min(y + 15, visibleBottom));
-      context.stroke();
-      if (level >= 4){
-        context.fillStyle = level === 10 ? '#ffe095' : '#f1d2a4';
-        context.fillRect(x - thickness / 2, y, thickness, level >= 8 ? 3 : 2);
-        if (level === 10){
-          context.shadowColor = '#ffe095';
-          context.shadowBlur = 8;
-          context.fillRect(x - thickness / 4, y - 3, thickness / 2, 9);
-          context.shadowBlur = 0;
-        }
-      }
+  const level=own('sticks');
+  if(!level || stackLayout.n<1)return;
+  const art=supportArt(level), scale=Math.max(.6,Math.min(1,coinWidth()/150));
+  const top=stackCoinY(stackLayout.floorY,stackLayout.n-1,stackSpriteHeight())-stackSpriteHeight()/2-7;
+  const bottom=stackLayout.floorY, tileH=64*scale;
+  if(bottom<-32 || top>H+32)return;
+  const start=Math.max(top,0), end=Math.min(bottom,H);
+  context.save();context.imageSmoothingEnabled=false;
+  for(const side of [-1,1]){
+    const center=stackLayout.cxm+side*(coinWidth()/2+16*scale+3);
+    const x=Math.round(center-16*scale), width=32*scale;
+    if(end>start){
+      context.save();context.beginPath();context.rect(x,start,width,end-start);context.clip();
+      const first=Math.max(0,Math.floor((bottom-end)/tileH));
+      const last=Math.ceil((bottom-start)/tileH);
+      for(let i=first;i<last;i++)context.drawImage(art.body,x,bottom-(i+1)*tileH,width,tileH);
+      context.restore();
     }
-    if (bottomY <= H){
-      context.fillStyle = '#54311e';
-      context.fillRect(x - thickness, bottomY - 3, thickness * 2, 3);
-    }
+    if(top>-32*scale && top<H+32)context.drawImage(art.cap,x,Math.round(top-18*scale),width,32*scale);
+    if(bottom>=0 && bottom<H+16)context.drawImage(art.foot,x,Math.round(bottom-15*scale),width,16*scale);
   }
   context.restore();
 }

@@ -3,7 +3,7 @@
 
 /* ---------- fx overlay: coins flying to the stack ---------- */
 const fx = $('fx'), fxc = fx.getContext('2d');
-let flyers = [];
+let flyers = [], fxDirty = false;
 function launch(fromX, fromY, n, sprite){
   if (S.settings.reduce) return;
   const sr = canvasRect();
@@ -11,7 +11,9 @@ function launch(fromX, fromY, n, sprite){
     flyers.push({sprite, sx: fromX + (Math.random()-.5)*60, sy: fromY + (Math.random()-.5)*40, t: 0, d: .45 + Math.random()*.2, ox: sr.left, oy: sr.top, lift: 120 + Math.random()*80});
 }
 function drawFx(now, dt){
+  if (!flyers.length && !fxDirty) return;
   fxc.clearRect(0,0,innerWidth,innerHeight);
+  fxDirty = flyers.length > 0;
   if (!flyers.length) return;
   const tp = topPoint(now/1000), sr = canvasRect();
   for (let i=flyers.length-1;i>=0;i--){

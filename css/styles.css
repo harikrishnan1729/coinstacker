@@ -283,7 +283,7 @@ body.reduce *,body.reduce *::before,body.reduce *::after{animation:none!importan
 .play{grid-template-columns:minmax(0,1fr) 400px;gap:20px;height:auto;min-height:0;align-items:stretch;padding:24px 0}
 .panel,.card{border:2px solid #65452c;border-radius:5px;box-shadow:0 5px 0 #1d130e}
 .workshop{display:flex;flex-direction:column;align-self:start;overflow:hidden}
-.tabletop{position:relative;isolation:isolate;width:100%;aspect-ratio:1672/941;min-height:360px;--table-art:url("../assets/img/table-art.png");background:#71432c}
+.tabletop{position:relative;isolation:isolate;width:100%;aspect-ratio:1672/941;min-height:360px;--table-art:url("../assets/img/table-art.webp");background:#71432c}
 .tabletop::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 36px #2b160f44;z-index:-1}
 .stage{position:absolute;inset:0;margin:0;min-height:0;z-index:0}
 .stage canvas{image-rendering:auto}
@@ -710,7 +710,7 @@ body.reduce .coin-tip{transition:none}
 }
 .farmhouse-picture{
   position:absolute;left:0;top:0;width:var(--farmhouse-width,100%);aspect-ratio:724/2172;z-index:-2;
-  background:url("../assets/img/farmhouse.png") center / 100% 100% no-repeat;
+  background:url("../assets/img/farmhouse.webp") center / 100% 100% no-repeat;
   transform:translate(var(--farmhouse-x,0px),var(--farmhouse-y,0px)) scaleX(-1);pointer-events:none;
 }
 .farmhouse-exterior{mask:var(--exit-mask) center / 100% 100% no-repeat}
@@ -800,12 +800,12 @@ svg.i.globe{width:22px;height:22px;image-rendering:pixelated;stroke:none}
 #welcome input{width:100%;box-sizing:border-box;height:34px;padding:0 10px;margin-bottom:14px;border:1px solid #7d5435;border-radius:3px;background:#2e1e16;color:#ffe7b3;font:inherit;font-size:15px}
 
 /* Natural alternating wood and quieter framing. */
-.mint{background:#203c49 url("../assets/img/wood-blue.png") center top / 640px 640px repeat}
+.mint{background:#203c49 url("../assets/img/wood-blue.webp") center top / 640px 640px repeat}
 .mint,.store,.stack{border-color:#967345;box-shadow:inset 0 0 0 1px #332519}
 .mint::before,.mint::after{display:none}
 .mint .balance-box{background:#30271feF;box-shadow:none;border-color:#8d7550}
 .workshop .tabletop{
- background-image:url("../assets/img/natural-sky.png");
+ background-image:url("../assets/img/natural-sky.webp");
  background-size:cover;background-position:center!important;background-repeat:no-repeat;
 }
 
@@ -904,8 +904,8 @@ body.reduce .collection-head.fresh{animation:none}
 .barn-part{position:absolute;left:0;top:0;width:var(--farmhouse-width,100%);z-index:-2;pointer-events:none;will-change:transform;display:none}
 .tall-barn .barn-part{display:block}
 .tall-barn .barn-part[hidden]{display:none}
-.barn-lower{aspect-ratio:724/2172;background:url("../assets/img/farmhouse.png") center / 100% 100% no-repeat;clip-path:inset(72.08% 0 0 0)}
-.barn-wall{background:url("../assets/img/barn-oak.png") 0 0 / 100% auto repeat-y}
+.barn-lower{aspect-ratio:724/2172;background:url("../assets/img/farmhouse.webp") center / 100% 100% no-repeat;clip-path:inset(72.08% 0 0 0)}
+.barn-wall{background:url("../assets/img/barn-oak.webp") 0 0 / 100% auto repeat-y}
 .tall-barn .farmhouse-exterior{clip-path:inset(0 0 27.88% 0)}
 /* With the jump buttons showing, the header buttons wrap onto a second line on narrow screens */
 .top-right{flex-wrap:wrap;justify-content:flex-end;row-gap:6px}
@@ -1080,19 +1080,19 @@ body.reduce .tool-prop,body.reduce .scene-upgrade{animation:none}
 .tool-prop.art.masterwork{filter:saturate(1.5) drop-shadow(0 0 5px #ffe393) drop-shadow(0 0 10px #cb8336)}
 
 /* ---------- dark oak: the heading bar and every button ---------- */
-.play{background:#26190f url("../assets/img/dark-oak.png") center top / 512px 256px repeat}
-.top{background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.34)),url("../assets/img/dark-oak.png") 0 0 / 512px 256px repeat;
+.play{background:#26190f url("../assets/img/dark-oak.webp") center top / 512px 256px repeat}
+.top{background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.34)),url("../assets/img/dark-oak.webp") 0 0 / 512px 256px repeat;
   border-bottom:3px solid #120a05;box-shadow:inset 0 -1px 0 #7a5530,0 3px 8px rgba(0,0,0,.5)}
 .brand,.brand .ver{text-shadow:0 2px 0 #120a05}
 .btn:not(.primary):not(.accent),.top-right .test-pick{
   border:1px solid #130b06;border-radius:3px;color:#f1dcae;text-shadow:0 1px 0 #120a05;
-  background:linear-gradient(180deg,rgba(255,226,170,.16),rgba(255,226,170,0) 40%,rgba(0,0,0,.22)),url("../assets/img/dark-oak.png") 40px 10px / 384px 192px repeat;
+  background:linear-gradient(180deg,rgba(255,226,170,.16),rgba(255,226,170,0) 40%,rgba(0,0,0,.22)),url("../assets/img/dark-oak.webp") 40px 10px / 384px 192px repeat;
   box-shadow:inset 0 1px 0 rgba(255,222,170,.28),inset 0 -2px 0 rgba(0,0,0,.4),inset 0 0 0 1px rgba(160,110,60,.14),0 2px 0 #0c0603,0 3px 5px rgba(0,0,0,.45)}
 .btn:not(.primary):not(.accent):hover{filter:brightness(1.28);background-color:transparent}
 .btn:not(.primary):not(.accent):active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,222,170,.18),inset 0 -1px 0 rgba(0,0,0,.4),0 1px 0 #0c0603}
 .btn:not(.primary):not(.accent)[aria-pressed="true"],.view-switch .btn[aria-pressed="true"]{
   color:#ffe39a;border-color:#2a1a0c;
-  background:linear-gradient(180deg,rgba(255,210,120,.34),rgba(255,210,120,.08) 55%,rgba(0,0,0,.12)),url("../assets/img/dark-oak.png") 40px 10px / 384px 192px repeat;
+  background:linear-gradient(180deg,rgba(255,210,120,.34),rgba(255,210,120,.08) 55%,rgba(0,0,0,.12)),url("../assets/img/dark-oak.webp") 40px 10px / 384px 192px repeat;
   box-shadow:inset 0 1px 0 rgba(255,228,170,.5),inset 0 -2px 0 rgba(0,0,0,.35),inset 0 0 12px rgba(255,200,100,.2),0 2px 0 #0c0603,0 3px 5px rgba(0,0,0,.45)}
 .btn:not(.primary):not(.accent)[disabled]{filter:saturate(.6)}
 .top-right .test-toggle[aria-pressed="true"]{color:#ffe39a}
@@ -1212,7 +1212,7 @@ body.reduce #stackVisit::before,body.reduce #stackVisit::after{transition:none}
 /* Inventory: one even border all round, equal gaps, bigger squares */
 .stack-foot{padding-left:8px;padding-right:8px}
 .stack-foot .foot-row{grid-template-columns:minmax(96px,.52fr) minmax(0,1.7fr);gap:8px}
-.foot-row .inventory{align-self:center;width:100%;box-sizing:border-box;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;gap:3px;padding:4px;height:auto;flex:none;
+.foot-row .inventory{align-self:center;width:100%;box-sizing:border-box;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;gap:3px;padding:4px;height:auto;flex:none;
   background:#8a5f36;border:2px solid #2a190c;box-shadow:inset 0 0 0 1px #c79a62,2px 2px 0 #26180c77}
 .foot-row .inventory .slot{width:100%;height:auto;aspect-ratio:1;box-shadow:inset 0 0 0 1px #2d1b0d,inset 0 0 0 2px #b8895a;border-radius:1px}
 @media(max-width:600px){.stack-foot .foot-row{grid-template-columns:minmax(0,1fr)}}
@@ -1241,3 +1241,16 @@ body.reduce #stackVisit::before,body.reduce #stackVisit::after{transition:none}
 #stackVisit.closed-curtain .curtain-card{opacity:1;scale:1;transition-delay:.55s}
 body.reduce #stackVisit .curtain-valance,body.reduce #stackVisit .curtain-card{transition:none}
 @media(prefers-reduced-motion:reduce){#stackVisit .curtain-valance,#stackVisit .curtain-card{transition:none}}
+
+/* Wild enchantments */
+.panel.store .tile.castable{filter:none;opacity:1;cursor:pointer;box-shadow:0 0 0 2px #e6b65a}
+.storm-coin{position:fixed;top:-60px;z-index:60;width:44px;height:44px;padding:0;border-radius:50%;border:3px solid #7d500c;cursor:pointer;touch-action:none;
+  background:radial-gradient(circle at 36% 30%,#fff3b8,#f2c14e 45%,#b97d17);animation:storm-fall 2.4s linear forwards;will-change:transform}
+@keyframes storm-fall{to{transform:translateY(calc(100vh + 80px)) rotate(540deg)}}
+
+/* Support sticks: smaller name so it is not cut off beside the level */
+.panel.store .tile.sticks-tile:not(.mystery) .tile-name{font-size:13px;line-height:15px}
+
+/* Inventory: eight large squares, one for each enchantment */
+.foot-row .inventory .slot img{inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);image-rendering:auto}
+.foot-row .inventory .inventory-level{font-size:11px}

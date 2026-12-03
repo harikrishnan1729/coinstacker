@@ -42,6 +42,11 @@ export function advance(old, input, now){
     } else if(action==='topple'||action==='melt'){
       if(action==='melt'){const g=Math.floor(Math.cbrt(s.earnedRun/1e8));if(!g)continue;s.ingots+=g;}
       s.stack=s.balance=s.earnedRun=0;s.owned={};s.face=0;s.batches=[];
+    } else if(action==='cast:phoenix'){
+      if(count('phoenix')&&now-(s.phoenixAt||0)>=600000){s.phoenixAt=now;s.stack=Math.floor(s.stack/2);s.batches=[];}
+    } else if(action==='cast:blackhole'){
+      if(count('blackhole')&&now-(s.holeAt||0)>=300000){s.holeAt=now;
+        const gain=Math.min(cps*1.5**count('fairy')*bonus()*300,Math.max(0,1e21-s.coins));s.coins+=gain;s.balance+=gain;s.earnedRun+=gain;s.stack=0;s.batches=[];}
     } else if(tools.has(action)){
       const t=tools.get(action), n=count(action);
       if(n>=t.max || (action!=='apprentice'&&!count('apprentice')) || (t.inline && count(t.inline)<(t.reqs?.[n]||1))) continue;

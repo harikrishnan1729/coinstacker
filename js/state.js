@@ -5,7 +5,7 @@
 const prefersReduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const defaults = () => ({
   collection:{}, coins:0, earnedRun:0, earnedAll:0, stack:0, bestStack:0, toppled:0, clicks:0, time:0,
-  owned:{}, ingots:0, meltdowns:0, shines:0, claimed:{}, runs:[], coinRuns:[], savedAt:0, muted:false,
+  owned:{}, cd:{}, ingots:0, meltdowns:0, shines:0, claimed:{}, runs:[], coinRuns:[], savedAt:0, muted:false,
   settings:{sfx:true, music:false, big:false, slow:false, reduce:prefersReduce}
 });
 const S = defaults();

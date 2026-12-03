@@ -9,6 +9,10 @@ function drawStack(t, dt){
   const L = layout(), floorY = L.floorY, cxm = L.cxm;
   drawTreeTops(L);
   drawSkyFx(L, t);
+  // Rear machinery: one scene crane appears on the first purchase (also in visits).
+  const craneCount = own('crane');
+  drawArcadeCrane(c, L, t, craneCount);
+  drawArcadeCrane(gx, L, t, craneCount);
   drawCollapse(c, L, dt);
   // Contact and cast shadows anchor the stack to the illustrated tabletop.
   if (L.n && floorY < H + EH){
@@ -183,6 +187,8 @@ function drawCollapse(c, layout, dt){
 }
 
 function topple(){
+  if (phoenixSave()) return;
+  endMagic();
   const t = performance.now()/1000;
   const L = layout();
   if (S.settings.reduce || !L.n) thud();

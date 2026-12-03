@@ -41,7 +41,7 @@ const ICON = {
   vol:'<path d="M11 5 6 9H2v6h4l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
   volx:'<path d="M11 5 6 9H2v6h4l5 4Z"/><path d="m22 9-6 6M16 9l6 6"/>'
 };
-const apprenticeIcon = 'assets/icons/apprentice-palms.png';
+const apprenticeIcon = 'assets/icons/apprentice-palms-192.png';
 const svg = (name, cls='i') => name === 'palms' ? `<img class="${cls} apprentice-icon" src="${apprenticeIcon}" alt="" />` : `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
 
 /* ---------- content ---------- */
@@ -63,6 +63,7 @@ const TOOLS = [
   ['apprentice', 'Helper', 'palms', 50, .5, 'Silent hands that stack for a small payout, and do your buying'],
   ['handpress', 'Hand press', 'hammer', 1500, 8, 'Strikes blanks one at a time'],
   ['steampress', 'Steam press', 'factory', 20000, 50, 'Keeps striking while you rest'],
+  ['crane', 'Crane', 'factory', 2e6, 1500, 'Swings whole pallets of coins up to the top of the stack'],
   ['mill', 'Rolling mill', 'cylinder', 3e5, 300, 'Rolls metal into blanks by the sheet'],
   ['line', 'Minting line', 'cog', 5e6, 2000, 'A full line from blank to finished coin'],
   ['night', 'Night shift', 'moon', 8e7, 12000, 'Keeps every press running until morning'],
@@ -80,6 +81,7 @@ const TOOL_UPGRADE_NAMES = {
   fairy: ['Fairy dust', 'Moonlit wings', 'Fairy ring', 'Fairy court'],
   handpress: ['Oiled lever', 'Iron dies', 'Twin dies', 'Press guild'],
   steampress: ['Copper boiler', 'Pressure valve', 'Coal cart', 'Engine house'],
+  crane: ['Steel cable', 'Counterweight', 'Long jib', 'Sky crane'],
   mill: ['Steel rollers', 'Water wheel', 'Ingot chute', 'Mill town'],
   line: ['Conveyor belt', "Inspector's eye", 'Second line', 'Minting hall'],
   night: ['Lantern oil', 'Strong coffee', 'Double shift', 'Sleepless town'],
@@ -100,7 +102,7 @@ const GLOVES_STEP = 1.25, GLOVES_PRICES = [40, 90, 160, 300, 600, 1200, 2500, 70
 const MUSIC_PRICES = [120, 300, 700, 1600, 3600, 8500, 20000, 50000];   // music box: steady clicking builds a tune
 const MUSIC_PER_NOTE = .02, MUSIC_MAX_NOTES = 10;   // each box: +2% per note, up to 10 notes, so +20% a box in full swing
 const FAIRY_STEP = 1.5, FAIRY_PRICES = [7777, 80000, 1000000, 16000000, 300000000, 6500000000, 160000000000];
-const TOOL_PLURALS = {apprentice:'Helpers', fairy:'Coin fairies', handpress:'Hand presses', steampress:'Steam presses', mill:'Rolling mills', line:'Minting lines', night:'Night shifts', vault:'Vaults', cart:'Rail carts', airship:'Mint airships', dragon:'Mint dragons', spaceship:'Orbital freighters', foundry:'Ringworld foundries'};
+const TOOL_PLURALS = {apprentice:'Helpers', fairy:'Coin fairies', handpress:'Hand presses', steampress:'Steam presses', mill:'Rolling mills', crane:'Cranes', line:'Minting lines', night:'Night shifts', vault:'Vaults', cart:'Rail carts', airship:'Mint airships', dragon:'Mint dragons', spaceship:'Orbital freighters', foundry:'Ringworld foundries'};
 const ALL_UPGRADES = [
   // the tools list runs Helper, Gloves, Support sticks, Coin fairy, then the presses and the rest.
   // Gloves, sticks and the fairy show as ??? until you have earned a third of their price.
@@ -127,7 +129,13 @@ const ALL_UPGRADES = [
   // Empty slots for tools and enchantments still to come: always "???", never buyable. Fill one in by giving it
   // a real id, name, price and effect (and drop the placeholder flag).
   ...Array.from({length: 8}, (_, i) => ({id: 'slot_tool_' + (i + 1), cat:'auto', name:'Coming soon', icon:'pointer', base:0, max:1, placeholder:true, desc:'A tool still to be added'})),
-  ...Array.from({length: 8}, (_, i) => ({id: 'slot_ench_' + (i + 1), cat:'mult', name:'Coming soon', icon:'lock', base:0, max:1, placeholder:true, desc:'An enchantment still to be added'})),
+  // Wild enchantments: bought once and kept until the stack falls. Those with a cooldown are cast from their tile.
+  {id:'phoenix', cat:'mult', name:'Phoenix Coin', icon:'zap', base:20000, max:1, cd:600, passive:true, effect:'A falling stack rises again at half height and keeps everything. Recharges in 10 minutes', desc:'A coin that has been through the fire and came back'},
+  {id:'wager', cat:'mult', name:"Devil's Wager", icon:'dice', base:50000, max:1, cd:180, effect:'Cast: 20 s of double wobble. Survive and everything earned in them is tripled', desc:'Sign here. What could go wrong?'},
+  {id:'gravity', cat:'mult', name:'Gravity Flip', icon:'layers', base:150000, max:1, cd:180, effect:'Cast: 15 s where the stack cannot topple. It lands with a heavy lean', desc:'Up is only a suggestion'},
+  {id:'blackhole', cat:'mult', name:'Black Hole Coin', icon:'moon', base:500000, max:1, cd:300, effect:'Cast: swallows the stack and pays 5 minutes of earnings', desc:'Very small, very hungry'},
+  {id:'storm', cat:'mult', name:'Coin Storm', icon:'zap', base:100000, max:1, cd:180, effect:'Cast: 8 s of falling coins. Catch them for earnings; missed ones add lean', desc:'Cloudy, with a chance of money'},
+  ...Array.from({length: 3}, (_, i) => ({id: 'slot_ench_' + (i + 1), cat:'mult', name:'Coming soon', icon:'lock', base:0, max:1, placeholder:true, desc:'An enchantment still to be added'})),
   // kept for later, not in the store
   {id:'base', cat:'mult', name:'Wider base', icon:'base', base:300, max:10, effect:'+1 safe click per second', desc:'The stack takes one more click per second before it leans'},
   {id:'ledger', cat:'mult', name:'Ledger', icon:'book', base:500, max:20, effect:'+5% all output', desc:'Careful books add 5% to everything you earn'},
@@ -148,7 +156,7 @@ for (const u of ALL_UPGRADES){
 const UNSOLD_TOOLS = ['handpress', 'mill', 'line', 'night', 'vault'];
 const STORE_IDS = ALL_UPGRADES.filter(u => u.cat === 'auto' && !u.placeholder && u.id !== 'musicbox' && !UNSOLD_TOOLS.includes(u.id) && !UNSOLD_TOOLS.some(t => u.id === t + '_up')).map(u => u.id);
 const STORE_TOOLS = TOOLS.map(t => t[0]).filter(id => !UNSOLD_TOOLS.includes(id));   // the tools on sale, in order
-const UPGRADES = ALL_UPGRADES.filter(u => STORE_IDS.includes(u.id) || (u.cat === 'mult' && u.placeholder));
+const UPGRADES = ALL_UPGRADES.filter(u => STORE_IDS.includes(u.id) || (u.cat === 'mult' && (u.placeholder || u.cd)));
 const U = Object.fromEntries(UPGRADES.map((u,i) => [u.id, Object.assign(u,{index:i})]));
 const ACH = [
   {id:'ten', name:'First ten', desc:'Stack 10 coins', target:10, val:s=>s.bestStack, reward:50},

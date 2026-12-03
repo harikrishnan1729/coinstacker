@@ -227,7 +227,14 @@ export default [
       15,
       30
     ]
-  }
+  },
+  {"id": "crane", "base": 10000000, "max": 40, "growth": 1.16, "cps": 1500},
+  {"id": "crane_up", "base": 80000000, "max": 4, "prices": [80000000, 300000000, 1800000000, 12000000000], "inline": "crane", "reqs": [1, 5, 15, 30]},
+  {"id": "phoenix", "base": 100000, "max": 1},
+  {"id": "wager", "base": 250000, "max": 1},
+  {"id": "gravity", "base": 750000, "max": 1},
+  {"id": "blackhole", "base": 2500000, "max": 1},
+  {"id": "storm", "base": 500000, "max": 1}
 ];
 
 export const coinHeights = [0,0,0,0,0,5128,15178,19485,0,0,null,0,0,null,0,null,0,null,1846,3179,5948,7999,11076,13332,18049,25638,37944,65633];

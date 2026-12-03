@@ -26,10 +26,10 @@ async function openStackVisit(row, trigger){
   visitStage.replaceChildren();
   visitDialog.classList.add('home-visible');
   trigger.closest('dialog')?.close();
-  visitDialog.classList.remove('closed-curtain');
+  visitDialog.classList.remove('closed-curtain', 'curtain-used');
   visitDialog.showModal();
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  visitDialog.classList.add('closed-curtain');
+  visitDialog.classList.add('curtain-used', 'closed-curtain');
 
   const frame = document.createElement('iframe');
   frame.title = 'Read-only coin stack';
@@ -150,6 +150,7 @@ function restoreRun(){
         const n = Math.floor(bounded(state.collection?.[i]));
         return n ? [[i,n]] : [];
       }));
+      S.cd = Object.fromEntries(UPGRADES.filter(u => u.cd && Number.isFinite(state.cd?.[u.id])).map(u => [u.id, bounded(state.cd[u.id], Date.now() + u.cd * 1000)]));
       S.claimed = Object.fromEntries(ACH.filter(a=>state.claimed?.[a.id] === true).map(a=>[a.id,true]));
       for (const [key,stat] of [['runs','stack'],['coinRuns','coins']]){
         S[key] = (Array.isArray(state[key]) ? state[key].slice(0,5) : [])

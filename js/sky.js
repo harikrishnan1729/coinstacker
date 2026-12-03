@@ -19,52 +19,63 @@ let nextFlockIn = 0;
 function spawnFlock(){
   const dir = Math.random() < .5 ? -1 : 1, size = .55 + Math.random() * .7;
   flocks.push({dir, size, x: dir > 0 ? -60 : W + 60, y: H * (.06 + Math.random() * .38),   // against the sky, above the horizon
-    speed: 28 + Math.random() * 50, flap: 5 + Math.random() * 3, phase: Math.random() * 9, birds: 1 + Math.floor(Math.random() * 6)});
+    speed: 34 + Math.random() * 46, flap: 11 + Math.random() * 4, phase: Math.random() * 9, birds: 1 + Math.floor(Math.random() * 6)});
 }
-function drawBird(c, x, y, s, flapPhase){
-  // Broad wings taper toward their tips, with short glide pauses between strokes.
-  const flap = Math.sin(flapPhase) * Math.max(0, Math.sin(flapPhase * .24));
-  c.save();
-  c.translate(x, y);
-  c.fillStyle = '#36454d';
-  c.beginPath();
-  c.ellipse(0, 0, s * .14, s * .38, -.2, 0, Math.PI * 2);
-  c.fill();
-  for (const side of [-1, 1]){
+// One wingbeat, from +1 (wing up) to -1 (wing down): a quick, strong downstroke and a slower recovery.
+function wingStroke(phase){
+  const u = ((phase / (Math.PI * 2)) % 1 + 1) % 1, down = .42;
+  return u < down ? Math.cos(Math.PI * u / down) : -Math.cos(Math.PI * (u - down) / (1 - down));
+}
+// A bird seen from the side, head first in the direction it flies.
+function drawBird(c, x, y, s, dir, tilt, phase, effort){
+  const glide = .16;   // wings held a little raised while coasting
+  const lift = glide + (wingStroke(phase) - glide) * effort;
+  const tip = glide + (wingStroke(phase - .7) - glide) * effort;   // the tip trails the shoulder
+  const fold = effort * Math.max(0, -Math.sin(phase - .5));        // wing draws in on the way up
+  const wing = (dx, size, color) => {
+    c.fillStyle = color;
     c.beginPath();
-    c.moveTo(0, -s * .15);
-    c.quadraticCurveTo(side * s * .45, -s * (.25 + flap * .7), side * s, -s * flap);
-    c.lineTo(side * s * .68, s * (.13 - flap * .45));
-    c.quadraticCurveTo(side * s * .25, s * .12, 0, s * .2);
+    c.moveTo(s * .24 + dx, -s * .04);
+    c.quadraticCurveTo(s * .22 + dx, -s * lift * .62 * size - s * .08, s * (-.18 - fold * .3) + dx, -s * tip * .95 * size);
+    c.quadraticCurveTo(s * (-.22 - fold * .1) + dx, -s * lift * .36 * size + s * .03, -s * .22 + dx, s * .04);
     c.closePath();
     c.fill();
-  }
-  c.beginPath();
-  c.moveTo(-s * .09, s * .2);
-  c.lineTo(-s * .2, s * .58);
-  c.lineTo(s * .18, s * .52);
-  c.lineTo(s * .08, s * .2);
-  c.fill();
+  };
+  c.save();
+  c.translate(x, y - s * effort * wingStroke(phase - 1.7) * .07);   // the body bobs against the wingbeat
+  c.scale(dir, 1);
+  c.rotate(tilt);
+  wing(s * .12, .8, '#546670');   // far wing
+  c.fillStyle = '#36454d';
+  c.beginPath(); c.ellipse(0, 0, s * .42, s * .13, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(s * .42, -s * .06, s * .11, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.moveTo(s * .5, -s * .1); c.lineTo(s * .7, -s * .04); c.lineTo(s * .5, 0); c.fill();   // beak
+  c.beginPath(); c.moveTo(-s * .3, -s * .06); c.lineTo(-s * .74, -s * .12); c.lineTo(-s * .7, s * .07); c.lineTo(-s * .3, s * .08); c.fill();   // tail
+  wing(0, 1, '#2b383f');   // near wing
   c.restore();
 }
 function drawBirds(c, t, dt, climbed, density){
   if (density > .05 && flocks.length < 4 && (nextFlockIn -= dt) <= 0){ spawnFlock(); nextFlockIn = 5 + Math.random() * 7; }
   const cw = coinWidth();
   c.save();
-  c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#26324a';
   c.globalAlpha = .85 * density;
   for (let i = flocks.length - 1; i >= 0; i--){
     const f = flocks[i];
     f.x += f.dir * f.speed * dt;
-    f.y += climbed * .3;                     // far away: they slip down slowly as you rise
+    f.y += Math.max(-14 * dt, Math.min(14 * dt, climbed * .3));   // far away: they slip only gently as you climb, however fast
     const s = cw * .09 * f.size, lead = f.x;
     if ((f.dir > 0 && lead - f.birds * s * 2 > W + 40) || (f.dir < 0 && lead + f.birds * s * 2 < -40) || f.y > H + 40){ flocks.splice(i, 1); continue; }
-    c.lineWidth = Math.max(1.2, s * .17);
     for (let k = 0; k < f.birds; k++){
-      // a loose V behind the leader
-      const side = k % 2 ? 1 : -1, rank = Math.ceil(k / 2);
-      const bx = lead - f.dir * rank * s * 2.6, by = f.y + side * rank * s * 1.05 + (k ? Math.sin(t * .7 + k) * s * .2 : 0);
-      drawBird(c, bx, by, s * (1 - rank * .05), t * f.flap + k * 1.3 + f.phase);
+      // a loose V behind the leader; each bird keeps its own wingbeat
+      const side = k % 2 ? 1 : -1, rank = Math.ceil(k / 2), own = f.phase + k * 1.7;
+      // bursts of flapping that climb a little, then a glide that sinks
+      const cycle = t * 1.5 + own * .35;
+      const effort = smooth01(.5 + Math.sin(cycle) * 1.4);
+      const rise = Math.cos(cycle) * s * .8;   // positive is downwards
+      const bx = lead - f.dir * rank * s * 2.7;
+      const by = f.y + side * rank * s * 1.05 + rise + (k ? Math.sin(t * .7 + k) * s * .2 : 0);
+      const tilt = Math.atan2(-Math.sin(cycle) * s * .8 * 1.5, f.speed) * .8;   // nose follows the flight path
+      drawBird(c, bx, by, s * 1.7 * (1 - rank * .05), f.dir, tilt, t * f.flap + own, effort);
     }
   }
   c.restore();

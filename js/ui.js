@@ -99,7 +99,7 @@ function renderInventory(){
     const label = level > 1 ? `${u.name}, level ${level}` : u.name;
     slot.title = label;
     slot.setAttribute('aria-label', label);
-    slot.innerHTML = svg(u.icon, 'i inventory-icon');
+    slot.innerHTML = ICON_IMAGES[u.id] ? `<img src="${ICON_IMAGES[u.id]}" alt="" draggable="false">` : svg(u.icon, 'i inventory-icon');
     if (level > 1){
       const badge = document.createElement('span');
       badge.className = 'inventory-level';
@@ -162,19 +162,27 @@ function ui(full){
     t.el.classList.toggle('locked-icon', mystery || needsHelper(u));
     t.el.style.setProperty('--level', n / u.max);
     setText(t.el.querySelector('.tile-name'), mystery ? '???' : u.name);
-    const canBuy = can && (!t.upgrade || !n);
+    if (u.id === 'sticks' && t.supportLevel !== n){   // the store picture follows the level of the supports
+      t.supportLevel = n;
+      t.el.classList.add('sticks-tile');
+      t.el.querySelector('.icon').src = supportIcon(Math.max(1, n));
+    }
+    const castable = !!u.cd && !u.passive && n > 0 && !VISIT_MODE && !cooldownLeft(u.id);
+    if (u.cd) t.el.classList.toggle('castable', castable);
+    const canBuy = (can && (!t.upgrade || !n)) || castable;
     if (t.blocked !== !canBuy){ t.blocked = !canBuy; t.el.setAttribute('aria-disabled', String(!canBuy)); }
-    setHTML(t.owned, u.id === 'sticks' && n ? '1' : t.row ? String(n) : `${n}<small>/${u.max}</small>`);
+    setHTML(t.owned, u.id === 'sticks' && n ? 'Lv ' + n : t.row ? String(n) : `${n}<small>/${u.max}</small>`);
     if (t.upgrade){
       t.upgrade.el.classList.toggle('can', can && n > 0);
       t.upgrade.el.classList.toggle('locked-icon', !n);
       t.upgrade.el.classList.toggle('maxed', maxed);
       t.upgrade.el.setAttribute('aria-disabled', String(!can || !n));
       t.upgrade.el.setAttribute('aria-label', !n ? 'Locked upgrade. Buy this tool first' :
-        `Upgrade ${u.name}, level ${n - 1} of ${u.max - 1}. ${maxed ? 'Fully upgraded' : `Price ${fmt(p)} coins`}`);
-      setText(t.upgrade.level, maxed ? 'Max' : n ? 'Lv ' + (n - 1) : '');
+        `Upgrade ${u.name}, level ${u.id === 'sticks' ? n : n - 1} of ${u.id === 'sticks' ? u.max : u.max - 1}. ${maxed ? 'Fully upgraded' : `Price ${fmt(p)} coins`}`);
+      setText(t.upgrade.level, maxed ? 'Max' : n ? 'Lv ' + (u.id === 'sticks' ? n : n - 1) : '');
     }
-    setText(t.price, maxed ? 'Max' : p ? fmt(p) : 'Free');
+    if (u.cd && n) setText(t.price, cooldownLeft(u.id) ? cooldownLeft(u.id) + ' s' : u.passive ? 'Ready' : 'Cast');
+    else setText(t.price, maxed ? 'Max' : p ? fmt(p) : 'Free');
     setTransform(t.bar, `scaleX(${mystery ? 0 : maxed ? 1 : (p ? Math.min(1, S.coins/p) : 1)})`);
   }
   const g = ingotsFor();
