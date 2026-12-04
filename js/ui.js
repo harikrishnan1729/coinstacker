@@ -156,6 +156,8 @@ function ui(full){
     const show = visible, mystery = visible && !n && u.id !== 'apprentice' && !S.rebuild[u.id];
     const can = !VISIT_MODE && !maxed && !needsHelper(u) && S.coins >= p;
     t.el.classList.toggle('can', can); t.el.classList.toggle('maxed', maxed);
+    // a tool you cannot pay for yet is dimmed, like the locked ones
+    t.el.classList.toggle('poor', !VISIT_MODE && u.cat === 'auto' && !mystery && !maxed && !can);
     t.el.classList.toggle('rebuild', !VISIT_MODE && rebuilding(u));
     t.el.classList.toggle('unlocked', n > 0 || u.id === 'apprentice');
     (t.wrap || t.el).hidden = !show;

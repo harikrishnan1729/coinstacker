@@ -47,7 +47,10 @@ function buildStore(){
     g.dataset.group = key;
     g.innerHTML = `<div class="grid" id="${id}"></div>`;
     const grid = g.querySelector('.grid');
-    for (const u of UPGRADES.filter(x => x.cat === key && !x.inline)){
+    // Tools run from cheapest to dearest by starting price. The Helper stays on top: nothing can be bought without one.
+    const listed = UPGRADES.filter(x => x.cat === key && !x.inline);
+    if (key === 'auto') listed.sort((a, b) => (b.id === 'apprentice') - (a.id === 'apprentice') || a.base - b.base);
+    for (const u of listed){
       const b = document.createElement('button');
       const row = true;
       b.type = 'button'; b.className = 'tile'; b.dataset.id = u.id;

@@ -1309,3 +1309,6 @@ html body .foot-row #inventory.inventory{grid-template-columns:repeat(6,minmax(0
 .float.spell{color:#ffe9a8;text-shadow:0 2px 0 #1a0f07,0 0 10px rgba(255,200,90,.8);white-space:nowrap}
 .spell-clock{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
 .spell-clock span{padding:3px 10px;white-space:nowrap;background:#2e1e16ee;border:1px solid #e6b65a;border-radius:4px;color:#ffe9a8;font:400 14px/18px var(--sans)}
+
+/* Tools you cannot afford yet sit in the same dim light as the locked ones */
+.panel.store .tile.poor,.panel.store .tile.poor:hover{filter:sepia(.55) brightness(.54) saturate(.75)!important}
