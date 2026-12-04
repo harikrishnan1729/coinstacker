@@ -138,6 +138,8 @@ function effectText(u){
 function upgradeTip(u){
   if (u.placeholder) return {name: '???', color: CATS[u.cat].color, meta: 'Locked enchantment', lines: [u.desc]};
   if (u.inline && !own(u.inline)) return {name: '???', color: CATS[u.cat].color, meta: 'Locked upgrade', lines: ['Buy this tool first']};
+  if (isMystery(u) && u.cat === 'auto' && !u.inline) return {name: '???', color: CATS[u.cat].color, meta: 'Locked',
+    lines: ['Stack more to unlock this tool', `Price ${fmt(price(u))}`]};
   if (isMystery(u)) return {name: '???', color: CATS[u.cat].color, meta: 'Locked',
     lines: [u.inline === 'apprentice' ? 'Something for your helpers' : u.inline ? `An upgrade for this tool. Needs ${u.reqs[0]} owned` : 'Something new for your stack',
       `Price ${fmt(price(u))}`,
