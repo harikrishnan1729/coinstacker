@@ -168,7 +168,6 @@ const ALL_UPGRADES = [
   {id:'featherfall', cat:'mult', name:'Featherfall', icon:'zap', base:2e8, max:1, cd:1800, passive:true, effect:'A falling stack floats down: stack and coins are lost, tools are kept. Recharges in 30 minutes', desc:'Lighter than bad luck'},
   {id:'mighty', cat:'mult', name:'Production Spell', icon:'zap', base:5000, max:1, effect:'Every helper glows and works twice as fast', desc:'A bottled boost for the whole crew'},
   {id:'phoenix', cat:'mult', name:'Phoenix Coin', icon:'zap', base:20000, max:1, cd:600, passive:true, effect:'A falling stack rises again at half height and keeps everything. Recharges in 10 minutes', desc:'A coin that has been through the fire and came back'},
-  {id:'storm', cat:'mult', name:'Coin Storm', icon:'zap', base:100000, max:1, cd:180, effect:'Cast: 8 s of falling coins. Catch them for earnings; missed ones add lean', desc:'Cloudy, with a chance of money'},
   // kept for later, not in the store
   {id:'base', cat:'mult', name:'Wider base', icon:'base', base:300, max:10, effect:'+1 safe click per second', desc:'The stack takes one more click per second before it leans'},
   {id:'ledger', cat:'mult', name:'Ledger', icon:'book', base:500, max:20, effect:'+5% all output', desc:'Careful books add 5% to everything you earn'},

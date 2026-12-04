@@ -1,4 +1,4 @@
-/* Coin Stacker's deep-sky layer. Classic script, no network or image dependencies. */
+/* Coin Stacker's deep-sky layer. Classic script, painted images where we have them. */
 (() => {
   'use strict';
 
@@ -348,6 +348,33 @@
     c.restore();
   }
 
+  // The satellite is painted art; the drawn one below stands in until it has loaded.
+  const satellite = new Image();
+  satellite.src = 'assets/img/satellite.png';
+
+  // Painted art for the station and the far destinations, fetched the first time space needs it.
+  // The drawn versions stand in until a picture has loaded.
+  const paintings = {};
+  function painting(key) {
+    const file = {station: 'station', asteroid: 'asteroids', kuiper: 'kuiper',
+      stars: 'stars', nebula: 'nebula', galaxies: 'galaxies'}[key];
+    if (!file) return null;
+    if (!paintings[key]) { paintings[key] = new Image(); paintings[key].src = `assets/img/space-${file}.webp`; }
+    const art = paintings[key];
+    return art.complete && art.naturalWidth ? art : null;
+  }
+
+  function paint(c, art, x, y, wide, angle) {
+    const tall = wide * art.naturalHeight / art.naturalWidth;
+    c.save();
+    c.translate(x, y);
+    c.rotate(angle || 0);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(art, -wide / 2, -tall / 2, wide, tall);
+    c.restore();
+  }
+
   function orbital(c, key, flight, t, w, h, span) {
     const ship = key === 'station', sway = t * .14;
     const across = (ship ? .64 : .34) + flight * .27;
@@ -356,13 +383,25 @@
       c.save();
       c.translate(x, y);
       c.rotate(angle);
-      stamp(c, craft(station), 0, 0, breadth, breadth / 2);
+      if (!station && satellite.complete && satellite.naturalWidth) {
+        const wide = breadth * 1.15, tall = wide * satellite.naturalHeight / satellite.naturalWidth;
+        c.imageSmoothingEnabled = true;
+        c.imageSmoothingQuality = 'high';
+        c.drawImage(satellite, -wide / 2, -tall / 2, wide, tall);
+      } else stamp(c, craft(station), 0, 0, breadth, breadth / 2);
       c.restore();
     };
     if (key === 'orbit') {
       c.save();
       c.globalAlpha *= .7;
       draw(false, w * .72 + flight * span * .1, h * .38, breadth, -.51);
+      c.restore();
+    } else if (ship && painting('station')) {
+      paint(c, painting('station'), w * (.62 + flight * .2) + Math.sin(sway) * span * .02,
+        h * (.30 + flight * .23), span * 1.15, -.08 + .025 * Math.sin(sway * 1.4));
+      c.save();
+      c.globalAlpha *= .66;
+      draw(false, w * .2 + flight * span * .08, h * (.60 + flight * .12), .16 * span, .25);
       c.restore();
     } else {
       draw(ship, w * across + Math.sin(sway) * span * .027, h * (.29 + flight * .23),
@@ -502,16 +541,24 @@
     c.restore();
   }
 
+  // big and partly out of frame, so each planet reads as massive beside the stack
   const poses = {
-    moon: [.67,.43,.51], mars: [.34,.45,.57], jupiter: [.69,.48,.82],
-    saturn: [.52,.44,.64], uranus: [.32,.49,.52], neptune: [.68,.43,.57]
+    moon: [.80,.40,1.05], mars: [.20,.43,1.15], jupiter: [.86,.46,1.75],
+    saturn: [.70,.42,1.12], uranus: [.17,.46,1.08], neptune: [.83,.42,1.18]
   };
 
   function flyby(c, key, opacity, flight, time, w, h, span) {
     c.save();
     c.globalAlpha *= opacity;
     c.imageSmoothingEnabled = span < 410;
-    if (key in poses) {
+    const art = key !== 'station' && painting(key);
+    if (art) {
+      const belt = key === 'asteroid' || key === 'kuiper';
+      // black-backed skies are added as light, so only their stars and gas show
+      if (!belt) c.globalCompositeOperation = 'screen';
+      paint(c, art, w * .5 + span * (flight * .33 + Math.sin(time * .07) * .015),
+        h * .40 + span * flight * .42, Math.max(w * 1.5, h * 1.1), 0);
+    } else if (key in poses) {
       const [lane, height, scale] = poses[key];
       const x = w * lane + span * (flight * .33 + Math.sin(time * .11) * .023);
       const y = h * height + span * (flight * .48 + Math.sin(time * .08) * .014);
