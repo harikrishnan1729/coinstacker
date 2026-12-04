@@ -17,7 +17,8 @@ export default {async fetch(req,env){
     },
     // Every player in one list, read straight from both tables (nothing is copied or changed): 'l' entries from the
     // original ranking, 'r' entries counted by the server.
-    async board(kind,id){
+    async board(kind,id,page=1){
+      const size=100,offset=(page-1)*size;
       const col=columns[kind];
       const all=`WITH everyone AS (
         SELECT 'l:'||id AS key,name,country,rating,best,coins,0 AS seen,
@@ -32,13 +33,16 @@ export default {async fetch(req,env){
           ingots:snapshot.ingots,owned:snapshot.owned,batches:snapshot.batches,collection:snapshot.collection};
         return {rank,me:r.key===mine,online:Date.now()-r.seen<90000,name:r.name,country:r.country||'',value:Math.floor(r[col]),highest:Math.floor(r.best),snapshot};
       };
-      const top=(await db.prepare(`${all} SELECT * FROM everyone ORDER BY ${col} DESC,key LIMIT 100`).all()).results.map((r,i)=>row(r,i+1));
+      const top=(await db.prepare(`${all} SELECT * FROM everyone ORDER BY ${col} DESC,key LIMIT ${size} OFFSET ?`).bind(offset).all()).results.map((r,i)=>row(r,offset+i+1));
       let you=top.find(r=>r.me)||null;
       if(mine&&!you){
         const r=await db.prepare(`${all} SELECT * FROM everyone WHERE key=?`).bind(mine).first();
         if(r){const ahead=await db.prepare(`${all} SELECT COUNT(*) n FROM everyone WHERE ${col}>? OR (${col}=? AND key<?)`).bind(r[col],r[col],mine).first();you=row(r,ahead.n+1);}
       }
-      return {top,you,total:(await db.prepare(`${all} SELECT COUNT(*) n FROM everyone`).first()).n};
+      const total=(await db.prepare(`${all} SELECT COUNT(*) n FROM everyone`).first()).n;
+      // online: server-counted players heard from in the last 90 seconds (the same rule as the green dot)
+      const online=(await db.prepare(`SELECT COUNT(*) n FROM ranked_players WHERE json_extract(state,'$.at')>?`).bind(Date.now()-90000).first()).n;
+      return {top,you,total,online,page,pages:Math.max(1,Math.ceil(total/size))};
     }
   };
   return handler(req,store,env.ORIGIN||'*',req.headers.get('CF-Connecting-IP')||'unknown',/^[A-Z]{2}$/.test(req.cf?.country)?req.cf.country:'');

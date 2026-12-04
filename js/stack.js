@@ -126,11 +126,12 @@ function stackTop(layout, angle){
   return {...pose, y: stackCoinY(layout.floorY, index, pose.height)};
 }
 
+const STACK_TOP_AT = .55;   // where a tall stack's top sits, as a share of the view's height from the top
 function stackCameraTarget(total = S.stack){
-  // One steady speed: the camera waits until the top is a third of the way down the view, then rises
-  // exactly one coin for every coin, with no speeding up or slowing down anywhere on the way.
+  // One steady speed: the camera waits until the top reaches just below the middle of the view, then rises
+  // exactly one coin for every coin. That keeps the helpers and machines above the stack's top clear of it.
   const height = projectedLevels(Math.floor(total)) * T;
-  return Math.max(0, height - H * .33);
+  return Math.max(0, height - (tableLevel() - H * STACK_TOP_AT));
 }
 
 function smoothstep(value){
@@ -218,8 +219,8 @@ function updateCamera(dt){
   if (collapse && collapse.age < 1.15) return;
   const target = stackCameraTarget();
   if (S.settings.reduce){ positionCamera(target); return; }
-  // Keep the top in view even after a single strike adds a large batch.
-  const lagLimit = .28;
+  // A fast-growing stack may run only a little ahead of the camera, so its top stays near the middle.
+  const lagLimit = .06;
   const startingLift = Math.max(cameraLift, target - H * lagLimit);
   const eased = startingLift + (target - startingLift) * -Math.expm1(-2.6 * dt);
   positionCamera(Math.abs(target - eased) < .05 ? target : eased);

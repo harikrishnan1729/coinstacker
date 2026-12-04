@@ -54,7 +54,8 @@ function rankTable(remote, kind){
   const row = (r, index) => `<tr class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${r.rank}</td><td class="nm">${esc(r.name)}${r.online ? '<i class="online" title="Online now" role="img" aria-label="Online"></i>' : ''}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="lv">${levelCell(r)}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
   const top = remote.top || [];
   const out = remote.you && !top.some(r => r.me) ? `<tr class="gap"><td colspan="6">&middot;&middot;&middot;</td></tr>` + row(remote.you, -1) : '';
-  const count = (remote.total ? `<p class="rank-you">${remote.you ? `You are ranked <b>#${remote.you.rank.toLocaleString('en-US')}</b> of ` : ''}${(remote.total).toLocaleString('en-US')} ${remote.total === 1 ? 'player' : 'players'} worldwide</p>` : '');
+  const online = Number.isFinite(remote.online) ? `<span class="rank-online"><i></i>${remote.online.toLocaleString('en-US')} online now</span>` : '';
+  const count = (remote.total ? `<div class="rank-summary"><p class="rank-you">${remote.you ? `You are ranked <b>#${remote.you.rank.toLocaleString('en-US')}</b> of ` : ''}${(remote.total).toLocaleString('en-US')} ${remote.total === 1 ? 'player' : 'players'} worldwide</p>${online}</div>` : '');
   return count + `<div class="rank-wrap"><table class="rank-table"><thead><tr><th class="rk">#</th><th>Player</th><th class="cc">Country</th><th class="lv">Level</th><th class="sc">${LB_HEAD[kind]}</th><th scope="col">Stack</th></tr></thead><tbody>${top.map(row).join('') + out}</tbody></table></div>`;
 }
 let lbKind = 'rating';
@@ -152,13 +153,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)submitRatin
 
 /* Globe button: straight to the Rating tab. First visit asks for a name. */
 let rankRequest = 0;   // only the latest tab click may fill the list
-async function openRanking(){
+async function openRanking(page = 1){
   const request = ++rankRequest;
   $('rankList').innerHTML = '<p>Loading</p>';
   if (!$('rankDlg').open) $('rankDlg').showModal();
   await submitRating();
   if (request !== rankRequest) return;
-  const remote = await Cloud.leaderboard('rating');
+  const remote = await Cloud.leaderboard('rating', page);
   if (request !== rankRequest) return;
   const mine = `<li class="me"><span>${esc(Cloud.name || 'You')} (this device)</span><span class="num">${myRating().toLocaleString('en-US')}</span></li>`;
   if (!remote){
@@ -167,9 +168,23 @@ async function openRanking(){
   }
   if (remote.top?.length) showRankTable($('rankList'), remote, 'rating', true);
   else $('rankList').textContent = 'No ranked stacks yet.';
+  if (remote.pages > 1){   // a hundred players a page
+    const pager = document.createElement('nav');
+    pager.className = 'rank-pages'; pager.setAttribute('aria-label', 'Ranking pages');
+    const step = (label, to) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn'; b.textContent = label; b.disabled = to < 1 || to > remote.pages;
+      b.addEventListener('click', () => openRanking(to));
+      return b;
+    };
+    const at = document.createElement('span');
+    at.textContent = `Page ${remote.page} of ${remote.pages}`;
+    pager.append(step('Previous', remote.page - 1), at, step('Next', remote.page + 1));
+    $('rankList').appendChild(pager);
+  }
 }
 try {
-$('rankBtn').addEventListener('click', () => openRanking());
+$('rankBtn').addEventListener('click', () => openRanking(1));
 $('welcomeForm').addEventListener('submit', () => {
   const name = $('welcomeName').value.trim().replace(/[<>&]/g, '').slice(0, 16);
   if (!name) return;

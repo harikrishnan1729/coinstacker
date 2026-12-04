@@ -19,5 +19,5 @@ function demoBoard(kind){
     return {name, country, value, online: i % 3 === 0, highest: stack, me: false, snapshot: {stack, coins: Math.round(coins / 3), earnedRun: coins, ingots, owned, batches, collection: {}}};
   }).sort((a, b) => b.value - a.value);
   rows.forEach((r, i) => r.rank = i + 1);
-  return Promise.resolve({top: rows, total: rows.length, you: null});
+  return Promise.resolve({top: rows, total: rows.length, you: null, online: rows.filter(r => r.online).length, page: 1, pages: 1});
 }

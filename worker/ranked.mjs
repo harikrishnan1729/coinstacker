@@ -79,7 +79,8 @@ export async function handler(req,store,origin,address,country=''){
   const key=token?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),n=>n.toString(16).padStart(2,'0')).join(''):'';
   if(req.method==='GET' && url.pathname==='/leaderboard'){
     const requested=url.searchParams.get('kind'),kind=Object.hasOwn(columns,requested)?requested:'rating';
-    return send(200,await store.board(kind,key));
+    const page=Math.min(1000,Math.max(1,Math.floor(Number(url.searchParams.get('page')))||1));
+    return send(200,await store.board(kind,key,page));
   }
   if(req.method!=='POST'||url.pathname!=='/rank/actions')return send(404,{error:'Unknown endpoint'});
   if(!key)return send(401,{error:'Device credential required'});

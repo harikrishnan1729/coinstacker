@@ -31,7 +31,7 @@ The current normal run, upgrades, collection, and records save in this browser. 
 Tuned on Cookie Clicker's numbers and checked with a pacing simulation:
 
 - **Every price is 5× the numbers below** (`PRICE_SCALE` in `js/data.js`, the one knob for how long the game takes). At 5 a perfect player reaches the skylight in about 11 minutes and buys a first hand press at about 14.
-- **Helpers** (up to 12, 0.5 coins a second each) have set prices: 50, 75, 150, 200, 500, 750, 2,000, 6,000, 15,000, 30,000, 65,000 and 140,000.
+- **Helpers** (up to 7, 0.5 coins a second each) have set shop prices: 250, 1,000, 5,000, 20,000, 75,000, 250,000 and 700,000.
 - The **arrow** on the Helper button makes helpers place coins 50% faster per level (10 levels, 100 to 3M coins).
 - **Gloves** add 25% to the coins each click places, per pair (12 pairs, 40 to 180,000 coins: a gentler version of the helper prices).
 - **Coin fairies** are rare and dear: each multiplies coins per second by 1.5 and makes rare coins 10% more common. They cost 7,777, 80,000, 1M, 16M, 300M, 6.5B and 160B. Each fairy adds a firefly that loops around the coin you strike, changing colour as you collect more.
@@ -40,7 +40,7 @@ Tuned on Cookie Clicker's numbers and checked with a pacing simulation:
 - **Toppling** takes the stack, coins, tools and upgrades; the coin collection and ingots stay. Everything you had before then costs 95% less until you are back to it (simulated: about 14 minutes to regain a crane, 7 hours to regain the last tool). Melting down clears the discount.
 - Every tool is on show from the start, but nothing is revealed until you buy it (the Helper excepted): a locked tool is a dark silhouette named "???" with its price showing. It glows once you can afford it, and buying it blind reveals what it is. The Enhancements column is empty for now.
 - Clicking more than 7 times in a second topples the stack outright. The store sells tools only: the old enhancements (Steady hands, Lucky strike, Assay scale) and the music box are kept in the code for later but are not sold.
-- Every helper you hire hangs from a rope at the top of the stack scene (up to 12 on show).
+- Every helper you hire hangs from a rope at the top of the stack scene (up to 7 on show).
 - Melting down needs 100M coins in one run (about an hour). Ingots grow with the cube root of the run's earnings and add 10% each, for good; a topple does not take them.
 
 ## Project layout

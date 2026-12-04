@@ -57,7 +57,7 @@ const CATS = {
    - every tool has four "twice as fast" upgrades, unlocked at 1, 5, 25 and 50 owned, priced at 10, 50, 500
      and 50,000 times the tool's base price: big doublings, but each one is earned and costs more than the last */
 // Only this many helpers can be hired in a run; each one hangs in the stack scene.
-const MAX_HELPERS = 12;
+const MAX_HELPERS = 7;
 const TOOLS = [
   // id, name, icon, base price, coins per second, description
   ['apprentice', 'Helper', 'palms', 50, .5, 'Silent hands that stack for a small payout, and do your buying'],
@@ -119,7 +119,7 @@ const TOOL_UPGRADE_NAMES = {
   foundry: ['Heat shields', 'Twin rings', 'Stellar furnaces', 'Crown of mints']
 };
 // Prices set by hand, one per purchase (the last repeats if more could be bought)
-const HELPER_PRICES = [50, 75, 150, 200, 500, 750, 2000, 6000, 15000, 30000, 65000, 140000];
+const HELPER_PRICES = [50, 200, 1000, 4000, 15000, 50000, 140000];
 // Helper upgrade, the arrow on the Helper button: each level makes helpers place coins 50% faster
 const HELPER_UP_STEP = 1.5, HELPER_UP_PRICES = [100, 300, 1000, 3000, 10000, 30000, 1e5, 3e5, 1e6, 3e6];
 // Gloves: each pair adds 25% to the coins every click places (compounding). Priced like helpers, a little gentler.
