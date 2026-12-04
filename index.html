@@ -15,172 +15,28 @@
 <div id="loader" aria-busy="true">
   <style>
     #loader {
-      position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center;
-      box-sizing: border-box; padding: 24px; overflow: hidden; color-scheme: dark;
-      width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0;
-      color: #f3dcaa; background: radial-gradient(ellipse at 50% 31%, #33251b, #17130f 58%, #110e0c);
-      transition: opacity 220ms ease-in; touch-action: none;
+      position: fixed; inset: 0; z-index: 100000; display: grid; place-content: center; justify-items: center;
+      width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; padding: 16px;
+      box-sizing: border-box; overflow: hidden; background: #000; color: #f2c14e; touch-action: none;
+      transition: opacity 220ms ease-in;
     }
     #loader[data-ready] { opacity: 0; pointer-events: none; }
-    #loader .ld-plate {
-      position: relative; display: grid; justify-items: center; gap: 0;
-      width: min(100%, 322px); padding: 22px 20px 25px; box-sizing: border-box;
-      background:
-        linear-gradient(#9b7348,#9b7348) left top/16px 1px,
-        linear-gradient(#9b7348,#9b7348) left top/1px 16px,
-        linear-gradient(#9b7348,#9b7348) right top/16px 1px,
-        linear-gradient(#9b7348,#9b7348) right top/1px 16px,
-        linear-gradient(#9b7348,#9b7348) left bottom/16px 1px,
-        linear-gradient(#9b7348,#9b7348) left bottom/1px 16px,
-        linear-gradient(#9b7348,#9b7348) right bottom/16px 1px,
-        linear-gradient(#9b7348,#9b7348) right bottom/1px 16px;
-      background-repeat: no-repeat;
-    }
-    #loader .ld-mint { position: relative; width: 126px; height: 91px; margin-bottom: 12px; }
-    #loader .ld-floor {
-      position: absolute; left: 9px; right: 9px; bottom: 13px; height: 1px;
-      background: linear-gradient(90deg, transparent, #ba9360 46%, #60432b 73%, transparent);
-    }
-    #loader .ld-shadow {
-      position: absolute; width: 86px; height: 10px; left: 25px; bottom: 13px;
-      border-radius: 50%; background: #100b08; transform: skewX(-22deg);
-    }
-    #loader .ld-disc {
-      position: absolute; left: 26px; width: 73px; height: 29px; bottom: var(--ld-bottom);
-      box-sizing: border-box; border: 1px solid #70421c; border-radius: 50%;
-      background: repeating-linear-gradient(90deg,#0000 0 3px,#54280885 3px 4px),
-        linear-gradient(100deg,#aa6e2c,#ac732e 12%,#f1cc76 35%,#a8672a 69%,#603516);
-      box-shadow: 0 2px 0 #22150d;
-    }
-    #loader .ld-disc::before, #loader .ld-drop::after {
-      content: ""; position: absolute; inset: -1px -1px 7px; border-radius: 50%;
-      border: 1px solid #e8b968; background: linear-gradient(155deg,#ffe2a1,#ba792e 72%,#86501f);
-      box-shadow: inset 0 0 0 2px #985d27, inset 0 0 0 4px #e1ad55;
-    }
-    #loader .ld-drop { --ld-bottom: 30px; animation: cs-loader-strike 1.7s infinite; }
-    #loader .ld-drop::after {
-      inset: 4px 24px 10px; background: #b67d38;
-      border: 1px solid #ffda83; box-shadow: inset 0 1px 2px #754317;
-    }
-    #loader .ld-title {
-      margin: 0; font: 700 clamp(23px, 7vw, 32px)/1.08 Georgia, serif; letter-spacing: .035em;
-      text-shadow: 0 2px #0e0a07;
-    }
-    #loader .ld-readout {
-      display: flex; justify-content: space-between; width: min(100%, 228px); margin: 20px 0 7px;
-      font: 600 10px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase;
-      color: #d1aa77;
-    }
-    #loader .ld-meter {
-      width: min(100%, 228px); height: 8px; padding: 1px; box-sizing: border-box;
-      border: 1px solid #805b3b; background: #130e0b; overflow: hidden;
-    }
-    #loader .ld-fill {
-      height: 100%; transform: scaleX(.08); transform-origin: left; transition: transform 180ms ease-out;
-      background: repeating-linear-gradient(90deg, #d5a65c 0 5px,#9b692f 5px 7px);
-    }
-    @keyframes cs-loader-strike {
-      0% { transform: translateY(-37px) rotate(-13deg); animation-timing-function: cubic-bezier(.61,.05,.91,.49); }
-      25% { transform: translateY(0) rotate(0); animation-timing-function: ease-out; }
-      31% { transform: translateY(-4px) rotate(2deg); animation-timing-function: ease-in; }
-      38%, 81% { transform: none; }
-      100% { transform: translateY(-37px) rotate(-13deg); }
-    }
-    body.reduce #loader, body.reduce #loader .ld-fill { transition: none; }
-    body.reduce #loader .ld-drop { animation: none; }
-    @media (prefers-reduced-motion: reduce) {
-      #loader, #loader .ld-fill { transition: none; }
-      #loader .ld-drop { animation: none; }
-    }
+    #loader .ld-title { width: 344px; max-width: 100%; height: auto; image-rendering: pixelated; }
+    #loader .ld-coin { margin: 14px 0 18px; height: 190px; font: 10px/10px Consolas, "Courier New", monospace;
+      white-space: pre; text-shadow: 0 0 6px rgba(242, 170, 40, .35); }
+    #loader .ld-meter { box-sizing: content-box; flex: none; width: 198px; height: 4px; padding: 2px; border: 2px solid #b8861c;
+      clip-path: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px,
+        100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%,
+        2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px)); }
+    #loader .ld-meter i { display: block; height: 100%; width: 0;
+      background: repeating-linear-gradient(90deg, #f2c14e 0 8px, transparent 8px 10px); }
   </style>
-  <div class="ld-plate">
-    <div class="ld-mint" aria-hidden="true">
-      <div class="ld-shadow"></div><div class="ld-floor"></div>
-      <div class="ld-disc" style="--ld-bottom:14px"></div>
-      <div class="ld-disc" style="--ld-bottom:22px"></div>
-      <div class="ld-disc ld-drop"></div>
-    </div>
-    <p class="ld-title">Coin Stacker</p>
-    <div class="ld-readout" aria-hidden="true"><span>Loading</span><span class="ld-number">08%</span></div>
-    <div class="ld-meter" role="progressbar" aria-label="Loading Coin Stacker" aria-valuenow="8">
-      <div class="ld-fill"></div>
-    </div>
-  </div>
+  <img class="ld-title" width="344" height="72" alt="Coin Stacker" src="data:image/png;base64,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">
+  <pre class="ld-coin" aria-hidden="true"></pre>
+  <div class="ld-meter" role="progressbar" aria-label="Loading Coin Stacker" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
   <noscript><style>#loader { display: none; }</style></noscript>
 </div>
-<script>
-(() => {
-  const loader = document.getElementById('loader');
-  if (new URLSearchParams(location.search).has('visit')) {
-    loader.remove();
-    return;
-  }
-
-  // Keep the splash above the game's welcome dialog until loading is finished.
-  let dialogs;
-  if (typeof loader.showPopover === 'function') {
-    loader.popover = 'manual';
-    loader.showPopover();
-    dialogs = new MutationObserver(records => {
-      if (!records.some(record => record.target.matches('dialog:modal'))) return;
-      loader.hidePopover();
-      loader.showPopover();
-    });
-    dialogs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
-  }
-
-  const meter = loader.querySelector('.ld-meter');
-  const fill = loader.querySelector('.ld-fill');
-  const number = loader.querySelector('.ld-number');
-  const started = performance.now();
-  let value = 8;
-  let finished = false;
-  const show = next => {
-    if (next <= value) return;
-    value = next;
-    meter.setAttribute('aria-valuenow', value);
-    fill.style.transform = 'scaleX(' + value / 100 + ')';
-    number.textContent = String(value).padStart(2, '0') + '%';
-  };
-
-  // Parsing sets the first checkpoint. The estimated tail slows until the real load event.
-  const tail = setInterval(() => {
-    const parsed = document.readyState !== 'loading';
-    const elapsed = performance.now() - started;
-    show(Math.floor((parsed ? 65 : 8) + (parsed ? 29 : 51) * (1 - Math.exp(-elapsed / 2100))));
-  }, 160);
-
-  const hardStop = setTimeout(() => {
-    clearInterval(tail);
-    finished = true;
-    dialogs?.disconnect();
-    loader.remove();
-  }, 12000);
-
-  function ready() {
-    if (finished) return;
-    finished = true;
-    dialogs?.disconnect();
-    clearInterval(tail);
-    show(100);
-    loader.setAttribute('aria-busy', 'false');
-    loader.dataset.ready = '';
-    const remove = () => {
-      clearTimeout(hardStop);
-      loader.remove();
-    };
-    if (document.body.classList.contains('reduce') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      remove();
-    } else {
-      loader.addEventListener('transitionend', remove, { once: true });
-      setTimeout(remove, Math.min(250, Math.max(0, 12000 - (performance.now() - started))));
-    }
-  }
-
-  if (document.readyState === 'complete') ready();
-  else addEventListener('load', ready, { once: true });
-})();
-</script>
+<script src="js/loader.js"></script>
 <header class="top">
   <div class="top-in">
     <p class="brand">
