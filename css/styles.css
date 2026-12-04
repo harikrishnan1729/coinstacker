@@ -710,7 +710,7 @@ body.reduce .coin-tip{transition:none}
 }
 .farmhouse-picture{
   position:absolute;left:0;top:0;width:var(--farmhouse-width,100%);aspect-ratio:724/2172;z-index:-2;
-  background:url("../assets/img/farmhouse.webp") center / 100% 100% no-repeat;
+  background:url("../assets/img/farmhouse.webp?v=5ee8c482") center / 100% 100% no-repeat;
   transform:translate(var(--farmhouse-x,0px),var(--farmhouse-y,0px)) scaleX(-1);pointer-events:none;
 }
 .farmhouse-exterior{mask:var(--exit-mask) center / 100% 100% no-repeat}
@@ -904,7 +904,7 @@ body.reduce .collection-head.fresh{animation:none}
 .barn-part{position:absolute;left:0;top:0;width:var(--farmhouse-width,100%);z-index:-2;pointer-events:none;will-change:transform;display:none}
 .tall-barn .barn-part{display:block}
 .tall-barn .barn-part[hidden]{display:none}
-.barn-lower{aspect-ratio:724/2172;background:url("../assets/img/farmhouse.webp") center / 100% 100% no-repeat;clip-path:inset(72.08% 0 0 0)}
+.barn-lower{aspect-ratio:724/2172;background:url("../assets/img/farmhouse.webp?v=5ee8c482") center / 100% 100% no-repeat;clip-path:inset(72.08% 0 0 0)}
 .barn-wall{background:url("../assets/img/barn-oak.webp") 0 0 / 100% auto repeat-y}
 .tall-barn .farmhouse-exterior{clip-path:inset(0 0 27.88% 0)}
 /* With the jump buttons showing, the header buttons wrap onto a second line on narrow screens */

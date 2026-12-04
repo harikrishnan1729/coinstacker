@@ -109,7 +109,7 @@
 
   function planet(key) {
     return bake(key, () => {
-      const size = key === 'earth' ? 252 : 208;
+      const size = key === 'earth' ? 640 : 480;   // drawn large, so painted large
       const r = size * .477;
       return raster(size, size, (px, py, rgb) => {
         const x = (px + .5 - size / 2) / r;
@@ -337,7 +337,7 @@
     const x = w * .45 - span * .065 * foreground;
     c.save();
     c.globalAlpha *= opacity * reveal;
-    c.imageSmoothingEnabled = span < 410;
+    c.imageSmoothingEnabled = true;
     c.save();
     // The atmosphere is a thin illuminated limb, strongest at the same upper-left sun angle.
     c.translate(x, y);
@@ -550,7 +550,7 @@
   function flyby(c, key, opacity, flight, time, w, h, span) {
     c.save();
     c.globalAlpha *= opacity;
-    c.imageSmoothingEnabled = span < 410;
+    c.imageSmoothingEnabled = true;
     const art = key !== 'station' && painting(key);
     if (art) {
       const belt = key === 'asteroid' || key === 'kuiper';
