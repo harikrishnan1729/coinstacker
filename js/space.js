@@ -4,7 +4,7 @@
 
   const destinations = [
     [1e5, 'Low Earth orbit', 'orbit'], [2e5, 'Satellites', 'satellites'],
-    [4.2e5, 'Space Station', 'station'], [3.844e8, 'Moon', 'moon'],
+    [4.2e5, 'Space Station', 'station'], [3.6e7, 'Ring station', 'ring'], [3.844e8, 'Moon', 'moon'],
     [8e10, 'Mars', 'mars'], [3.3e11, 'Asteroid belt', 'asteroid'],
     [6.3e11, 'Jupiter', 'jupiter'], [1.3e12, 'Saturn', 'saturn'],
     [2.7e12, 'Uranus', 'uranus'], [4.4e12, 'Neptune', 'neptune'],
@@ -356,7 +356,7 @@
   // The drawn versions stand in until a picture has loaded.
   const paintings = {};
   function painting(key) {
-    const file = {station: 'station', asteroid: 'asteroids', kuiper: 'kuiper',
+    const file = {station: 'iss', ring: 'station', asteroid: 'asteroids', kuiper: 'kuiper',
       stars: 'stars', nebula: 'nebula', galaxies: 'galaxies'}[key];
     if (!file) return null;
     if (!paintings[key]) { paintings[key] = new Image(); paintings[key].src = `assets/img/space-${file}.webp`; }
@@ -396,9 +396,9 @@
       c.globalAlpha *= .7;
       draw(false, w * .72 + flight * span * .1, h * .38, breadth, -.51);
       c.restore();
-    } else if (ship && painting('station')) {
-      paint(c, painting('station'), w * (.62 + flight * .2) + Math.sin(sway) * span * .02,
-        h * (.30 + flight * .23), span * 1.15, -.08 + .025 * Math.sin(sway * 1.4));
+    } else if (ship && painting('station')) {   // the International Space Station
+      paint(c, painting('station'), w * (.50 + flight * .2) + Math.sin(sway) * span * .02,
+        h * (.28 + flight * .23), span * 1.04, -.13 + .025 * Math.sin(sway * 1.4));
       c.save();
       c.globalAlpha *= .66;
       draw(false, w * .2 + flight * span * .08, h * (.60 + flight * .12), .16 * span, .25);
@@ -551,6 +551,12 @@
     c.save();
     c.globalAlpha *= opacity;
     c.imageSmoothingEnabled = true;
+    if (key === 'ring' && painting('ring')) {     // the great ring station, higher up
+      paint(c, painting('ring'), w * (.62 + flight * .2) + Math.sin(time * .14) * span * .02,
+        h * (.31 + flight * .3), span * 1.15, -.08 + .025 * Math.sin(time * .2));
+      c.restore();
+      return;
+    }
     const art = key !== 'station' && painting(key);
     if (art) {
       const belt = key === 'asteroid' || key === 'kuiper';
