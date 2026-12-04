@@ -22,6 +22,7 @@ function drawStack(t, dt){
     c.fillStyle = '#35200da8';
     c.beginPath();c.ellipse(cxm, floorY-2, coinWidth*.39, coinWidth*.046, 0, 0, Math.PI*2);c.fill();
   }
+  if (typeof drawPotionAura === 'function') drawPotionAura(c, L, swayDeg(t) * Math.PI / 180, false);
   // tower
   const a = swayDeg(t) * Math.PI / 180;
   const {first, end} = visibleDiscs(L);
@@ -32,6 +33,7 @@ function drawStack(t, dt){
     c.drawImage(sprite, pose.x - pose.width / 2, y - pose.height / 2, pose.width, pose.height);
     gx.drawImage(sprite, pose.x - pose.width / 2, y - pose.height / 2, pose.width, pose.height);
   }
+  if (typeof drawPotionAura === 'function') drawPotionAura(c, L, a, true);
   drawScale(sx, L, a, first, end);
   drawSupportSticks(c, L);
   drawSupportSticks(gx, L);
