@@ -1242,6 +1242,9 @@ body.reduce #stackVisit::before,body.reduce #stackVisit::after{transition:none}
 body.reduce #stackVisit .curtain-valance,body.reduce #stackVisit .curtain-card{transition:none}
 @media(prefers-reduced-motion:reduce){#stackVisit .curtain-valance,#stackVisit .curtain-card{transition:none}}
 
+/* while a visit loads, keep its Return button above the curtain */
+#stackVisit.loading-visit>header{position:relative;z-index:8}
+
 /* Wild enchantments */
 .panel.store .tile.castable{filter:none;opacity:1;cursor:pointer;box-shadow:0 0 0 2px #e6b65a}
 .storm-coin{position:fixed;top:-60px;z-index:60;width:44px;height:44px;padding:0;border-radius:50%;border:3px solid #7d500c;cursor:pointer;touch-action:none;

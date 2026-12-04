@@ -5,6 +5,8 @@ const visitStage = $('visitStage');
 const visitReturn = $('visitReturn');
 let visitBusy = false;
 let visitTrigger;
+let cancelVisit = null;   // set while a visit is still loading, so the player can back out
+const VISIT_TIMEOUT = 60000, VISIT_ART_WAIT = 6000;
 const visitOriginMatches = origin => origin === location.origin || (location.protocol === 'file:' && origin === 'null');
 const curtainTime = () => S.settings.reduce || prefersReduce ? 0 : 950;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -37,26 +39,39 @@ async function openStackVisit(row, trigger){
   frameUrl.search = TEST_MODE ? '?visit=1&demo=1' : '?visit=1';
   frameUrl.hash = '';
   frame.src = frameUrl.href;
+  let cancelled = false, stop;
+  const stopped = new Promise(resolve => { stop = resolve; });
+  const artLoaded = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
+  const send = () => frame.contentWindow?.postMessage({type:'stack-visit', snapshot:row.snapshot}, location.protocol === 'file:' ? '*' : location.origin);
   const ready = new Promise(resolve => {
-    const timer = setTimeout(() => finish(false), 12000);
+    const timer = setTimeout(() => finish(false), VISIT_TIMEOUT);
+    cancelVisit = () => { cancelled = true; finish(false); stop(); };
     function finish(ok){
       clearTimeout(timer);
       window.removeEventListener('message', onReady);
       resolve(ok);
     }
     function onReady(event){
-      if (visitOriginMatches(event.origin) && event.source === frame.contentWindow && event.data === 'stack-ready') finish(true);
+      if (!visitOriginMatches(event.origin) || event.source !== frame.contentWindow) return;
+      // the copy asks for the stack as soon as its scripts have run, without waiting for the pictures
+      if (event.data === 'stack-listening') send();
+      else if (event.data === 'stack-ready') finish(true);
     }
     window.addEventListener('message', onReady);
-    frame.addEventListener('load', () => {
-      frame.contentWindow.postMessage({type:'stack-visit', snapshot:row.snapshot}, location.protocol === 'file:' ? '*' : location.origin);
-    }, {once:true});
+    frame.addEventListener('load', send, {once:true});
   });
   frame.style.visibility = 'hidden';
   await delay(curtainTime());
   visitStage.replaceChildren(frame);
   visitDialog.classList.remove('home-visible');
+  visitDialog.classList.add('loading-visit');
+  visitReturn.focus();
   const loaded = await ready;
+  // give the pictures a moment before opening the curtain; on a slow line they fill in afterwards
+  if (loaded) await Promise.race([artLoaded, delay(VISIT_ART_WAIT), stopped]);
+  cancelVisit = null;
+  visitDialog.classList.remove('loading-visit');
+  if (cancelled){ visitBusy = false; return closeStackVisit(); }
   if (loaded) frame.style.visibility = '';
   else visitStage.textContent = 'This stack could not load. Return to your stack to try again.';
   visitDialog.classList.remove('closed-curtain');
@@ -79,8 +94,9 @@ async function closeStackVisit(){
   visitDialog.close();
   (visitTrigger?.closest('#records') ? $('recordsBtn') : $('rankBtn')).focus();
 }
-visitReturn.addEventListener('click', closeStackVisit);
-visitDialog.addEventListener('cancel', event => { event.preventDefault(); closeStackVisit(); });
+const leaveVisit = () => cancelVisit ? cancelVisit() : closeStackVisit();
+visitReturn.addEventListener('click', leaveVisit);
+visitDialog.addEventListener('cancel', event => { event.preventDefault(); leaveVisit(); });
 
 if (VISIT_MODE){
   document.body.classList.add('visit-mode');
@@ -119,6 +135,10 @@ if (VISIT_MODE){
     window.parent.postMessage('stack-ready', location.protocol === 'file:' ? '*' : location.origin);
   };
   window.addEventListener('message', receiveStack);
+  // main.js comes after this file, so ask only once every script has run
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.parent !== window) window.parent.postMessage('stack-listening', location.protocol === 'file:' ? '*' : location.origin);
+  }, {once:true});
 }
 
 const RUN_SAVE_KEY = 'cs.run.v1';
