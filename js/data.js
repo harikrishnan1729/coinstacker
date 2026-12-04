@@ -135,6 +135,7 @@ const ALL_UPGRADES = [
   ...TOOLS.map(([id, name, icon, base, cps, desc]) => ({id, cat:'auto', name, icon, base, growth: LADDER.includes(id) ? LADDER_GROWTH : 1.16, max: id === 'apprentice' ? MAX_HELPERS : 40, cps, desc,
     prices: id === 'apprentice' ? HELPER_PRICES : undefined,
     effect: id === 'apprentice' ? `Up to ${MAX_HELPERS} helpers in all` : ''})).flatMap(u => u.id !== 'apprentice' ? [u] : [u,
+    {id:'spacesuit', cat:'auto', name:'Spacesuits', icon:'pointer', base:2e7, max:1, reveal:true, effect:'Your helpers suit up and work 50% faster', desc:'Pressurised, polished and ready for the long way up'},
     {id:'gloves', cat:'auto', name:'Gloves', icon:'pointer', base:GLOVES_PRICES[0], prices:GLOVES_PRICES, max:GLOVES_PRICES.length, reveal:true, effect:'+25% coins per click each pair', desc:'Golden gloves. Every pair you wear makes each strike land heavier'},
     {id:'musicbox', cat:'auto', name:'Music box', icon:'pointer', base:MUSIC_PRICES[0], prices:MUSIC_PRICES, max:MUSIC_PRICES.length, reveal:true, effect:'Steady clicking builds a tune: +2% coins per click for each note (up to 10), for each box', desc:'A little wind-up tune. Strike in time with it and every note makes the next one land heavier'},
     {id:'sticks', cat:'auto', name:'Support sticks', icon:'layers', base:250, growth:1.6, max:10, reveal:true, effect:'8% less wobble and 5% less lean each', desc:'Build a pair of supports, then reinforce it with stronger wood and metalwork'},
@@ -159,12 +160,15 @@ const ALL_UPGRADES = [
   // a real id, name, price and effect (and drop the placeholder flag).
   ...Array.from({length: 8}, (_, i) => ({id: 'slot_tool_' + (i + 1), cat:'auto', name:'Coming soon', icon:'pointer', base:0, max:1, placeholder:true, desc:'A tool still to be added'})),
   // Wild enchantments: bought once and kept until the stack falls. Those with a cooldown are cast from their tile.
+  // newest enchantments first
+  {id:'timespell', cat:'mult', name:'Time Spell', icon:'zap', base:1e5, max:1, cd:240, effect:'Cast: time freezes for 15 s. The stack holds still and cannot topple', desc:'One quiet moment, all to yourself'},
+  {id:'rainspell', cat:'mult', name:'Rain Spell', icon:'zap', base:4e5, max:1, cd:240, effect:'Cast: 10 s of coin rain. Sweep over the coins to collect them', desc:'Hold out your hands'},
+  {id:'crewspell', cat:'mult', name:'Crew Spell', icon:'zap', base:4e6, max:1, cd:300, effect:'Cast: seven ghost helpers join for 60 s. Everything earns 60% more', desc:'Old hands, back for one more shift'},
+  {id:'gambler', cat:'mult', name:"Gambler's Spell", icon:'dice', base:2e7, max:1, cd:600, effect:'Cast: heads doubles your coins, tails halves them (at most 30 minutes of earnings either way)', desc:'Feeling lucky?'},
+  {id:'featherfall', cat:'mult', name:'Featherfall', icon:'zap', base:2e8, max:1, cd:1800, passive:true, effect:'A falling stack floats down: stack and coins are lost, tools are kept. Recharges in 30 minutes', desc:'Lighter than bad luck'},
+  {id:'mighty', cat:'mult', name:'Production Spell', icon:'zap', base:5000, max:1, effect:'Every helper glows and works twice as fast', desc:'A bottled boost for the whole crew'},
   {id:'phoenix', cat:'mult', name:'Phoenix Coin', icon:'zap', base:20000, max:1, cd:600, passive:true, effect:'A falling stack rises again at half height and keeps everything. Recharges in 10 minutes', desc:'A coin that has been through the fire and came back'},
-  {id:'wager', cat:'mult', name:"Devil's Wager", icon:'dice', base:50000, max:1, cd:180, effect:'Cast: 20 s of double wobble. Survive and everything earned in them is tripled', desc:'Sign here. What could go wrong?'},
-  {id:'gravity', cat:'mult', name:'Gravity Flip', icon:'layers', base:150000, max:1, cd:180, effect:'Cast: 15 s where the stack cannot topple. It lands with a heavy lean', desc:'Up is only a suggestion'},
-  {id:'blackhole', cat:'mult', name:'Black Hole Coin', icon:'moon', base:500000, max:1, cd:300, effect:'Cast: swallows the stack and pays 5 minutes of earnings', desc:'Very small, very hungry'},
   {id:'storm', cat:'mult', name:'Coin Storm', icon:'zap', base:100000, max:1, cd:180, effect:'Cast: 8 s of falling coins. Catch them for earnings; missed ones add lean', desc:'Cloudy, with a chance of money'},
-  ...Array.from({length: 3}, (_, i) => ({id: 'slot_ench_' + (i + 1), cat:'mult', name:'Coming soon', icon:'lock', base:0, max:1, placeholder:true, desc:'An enchantment still to be added'})),
   // kept for later, not in the store
   {id:'base', cat:'mult', name:'Wider base', icon:'base', base:300, max:10, effect:'+1 safe click per second', desc:'The stack takes one more click per second before it leans'},
   {id:'ledger', cat:'mult', name:'Ledger', icon:'book', base:500, max:20, effect:'+5% all output', desc:'Careful books add 5% to everything you earn'},
@@ -185,7 +189,7 @@ for (const u of ALL_UPGRADES){
 const UNSOLD_TOOLS = ['handpress', 'mill', 'line', 'night', 'vault'];
 const STORE_IDS = ALL_UPGRADES.filter(u => u.cat === 'auto' && !u.placeholder && u.id !== 'musicbox' && !UNSOLD_TOOLS.includes(u.id) && !UNSOLD_TOOLS.some(t => u.id === t + '_up')).map(u => u.id);
 const STORE_TOOLS = TOOLS.map(t => t[0]).filter(id => !UNSOLD_TOOLS.includes(id));   // the tools on sale, in order
-const UPGRADES = ALL_UPGRADES.filter(u => STORE_IDS.includes(u.id) || (u.cat === 'mult' && (u.placeholder || u.cd)));
+const UPGRADES = ALL_UPGRADES.filter(u => STORE_IDS.includes(u.id) || (u.cat === 'mult' && (u.placeholder || u.cd || u.id === 'mighty')));
 const U = Object.fromEntries(UPGRADES.map((u,i) => [u.id, Object.assign(u,{index:i})]));
 const ACH = [
   {id:'ten', name:'First ten', desc:'Stack 10 coins', target:10, val:s=>s.bestStack, reward:50},

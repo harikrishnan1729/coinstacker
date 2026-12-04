@@ -12,35 +12,173 @@
 <link rel="stylesheet" href="css/magic-fx.css">
 </head>
 <body>
-<div id="loader" role="status" aria-label="Loading Coin Stacker">
+<div id="loader" aria-busy="true">
   <style>
-    #loader{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:radial-gradient(circle at 50% 42%,#4a2f1c,#1b100a 75%);transition:opacity .45s ease}
-    #loader.done{opacity:0;pointer-events:none}
-    #loader .stage3d{perspective:700px;height:150px;display:flex;align-items:flex-end}
-    #loader .toss{animation:ld-toss 1.2s cubic-bezier(.45,0,.55,1) infinite}
-    #loader .flip{position:relative;width:104px;height:104px;transform-style:preserve-3d;animation:ld-flip 1.2s linear infinite}
-    #loader .face{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 52px/1 Georgia,serif;color:#7a4d0c;backface-visibility:hidden;
-      background:radial-gradient(circle at 36% 30%,#fff3b8,#f2c14e 42%,#b97d17 78%,#7d500c);box-shadow:inset 0 0 0 5px #d79b2c,inset 0 0 0 8px #fbe08a,0 0 0 2px #5c3808;text-shadow:0 2px 0 #ffe9a0}
-    #loader .back{transform:rotateY(180deg)}
-    #loader .shadow{width:90px;height:12px;margin-top:-26px;border-radius:50%;background:#0008;filter:blur(4px);animation:ld-shadow 1.2s cubic-bezier(.45,0,.55,1) infinite}
-    #loader p{margin:0;font:600 14px/1 Georgia,serif;letter-spacing:4px;text-transform:uppercase;color:#f0c35c}
-    @keyframes ld-flip{to{transform:rotateY(720deg)}}
-    @keyframes ld-toss{0%,100%{transform:translateY(0)}50%{transform:translateY(-46px)}}
-    @keyframes ld-shadow{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.55);opacity:.45}}
-    @media(prefers-reduced-motion:reduce){#loader .toss,#loader .shadow{animation:none}#loader .flip{animation-duration:3s}}
+    #loader {
+      position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center;
+      box-sizing: border-box; padding: 24px; overflow: hidden; color-scheme: dark;
+      width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0;
+      color: #f3dcaa; background: radial-gradient(ellipse at 50% 31%, #33251b, #17130f 58%, #110e0c);
+      transition: opacity 220ms ease-in; touch-action: none;
+    }
+    #loader[data-ready] { opacity: 0; pointer-events: none; }
+    #loader .ld-plate {
+      position: relative; display: grid; justify-items: center; gap: 0;
+      width: min(100%, 322px); padding: 22px 20px 25px; box-sizing: border-box;
+      background:
+        linear-gradient(#9b7348,#9b7348) left top/16px 1px,
+        linear-gradient(#9b7348,#9b7348) left top/1px 16px,
+        linear-gradient(#9b7348,#9b7348) right top/16px 1px,
+        linear-gradient(#9b7348,#9b7348) right top/1px 16px,
+        linear-gradient(#9b7348,#9b7348) left bottom/16px 1px,
+        linear-gradient(#9b7348,#9b7348) left bottom/1px 16px,
+        linear-gradient(#9b7348,#9b7348) right bottom/16px 1px,
+        linear-gradient(#9b7348,#9b7348) right bottom/1px 16px;
+      background-repeat: no-repeat;
+    }
+    #loader .ld-mint { position: relative; width: 126px; height: 91px; margin-bottom: 12px; }
+    #loader .ld-floor {
+      position: absolute; left: 9px; right: 9px; bottom: 13px; height: 1px;
+      background: linear-gradient(90deg, transparent, #ba9360 46%, #60432b 73%, transparent);
+    }
+    #loader .ld-shadow {
+      position: absolute; width: 86px; height: 10px; left: 25px; bottom: 13px;
+      border-radius: 50%; background: #100b08; transform: skewX(-22deg);
+    }
+    #loader .ld-disc {
+      position: absolute; left: 26px; width: 73px; height: 29px; bottom: var(--ld-bottom);
+      box-sizing: border-box; border: 1px solid #70421c; border-radius: 50%;
+      background: repeating-linear-gradient(90deg,#0000 0 3px,#54280885 3px 4px),
+        linear-gradient(100deg,#aa6e2c,#ac732e 12%,#f1cc76 35%,#a8672a 69%,#603516);
+      box-shadow: 0 2px 0 #22150d;
+    }
+    #loader .ld-disc::before, #loader .ld-drop::after {
+      content: ""; position: absolute; inset: -1px -1px 7px; border-radius: 50%;
+      border: 1px solid #e8b968; background: linear-gradient(155deg,#ffe2a1,#ba792e 72%,#86501f);
+      box-shadow: inset 0 0 0 2px #985d27, inset 0 0 0 4px #e1ad55;
+    }
+    #loader .ld-drop { --ld-bottom: 30px; animation: cs-loader-strike 1.7s infinite; }
+    #loader .ld-drop::after {
+      inset: 4px 24px 10px; background: #b67d38;
+      border: 1px solid #ffda83; box-shadow: inset 0 1px 2px #754317;
+    }
+    #loader .ld-title {
+      margin: 0; font: 700 clamp(23px, 7vw, 32px)/1.08 Georgia, serif; letter-spacing: .035em;
+      text-shadow: 0 2px #0e0a07;
+    }
+    #loader .ld-readout {
+      display: flex; justify-content: space-between; width: min(100%, 228px); margin: 20px 0 7px;
+      font: 600 10px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .12em; text-transform: uppercase;
+      color: #d1aa77;
+    }
+    #loader .ld-meter {
+      width: min(100%, 228px); height: 8px; padding: 1px; box-sizing: border-box;
+      border: 1px solid #805b3b; background: #130e0b; overflow: hidden;
+    }
+    #loader .ld-fill {
+      height: 100%; transform: scaleX(.08); transform-origin: left; transition: transform 180ms ease-out;
+      background: repeating-linear-gradient(90deg, #d5a65c 0 5px,#9b692f 5px 7px);
+    }
+    @keyframes cs-loader-strike {
+      0% { transform: translateY(-37px) rotate(-13deg); animation-timing-function: cubic-bezier(.61,.05,.91,.49); }
+      25% { transform: translateY(0) rotate(0); animation-timing-function: ease-out; }
+      31% { transform: translateY(-4px) rotate(2deg); animation-timing-function: ease-in; }
+      38%, 81% { transform: none; }
+      100% { transform: translateY(-37px) rotate(-13deg); }
+    }
+    body.reduce #loader, body.reduce #loader .ld-fill { transition: none; }
+    body.reduce #loader .ld-drop { animation: none; }
+    @media (prefers-reduced-motion: reduce) {
+      #loader, #loader .ld-fill { transition: none; }
+      #loader .ld-drop { animation: none; }
+    }
   </style>
-  <div class="stage3d"><div class="toss"><div class="flip"><span class="face">¢</span><span class="face back">★</span></div></div></div>
-  <div class="shadow"></div>
-  <p>Stacking up</p>
+  <div class="ld-plate">
+    <div class="ld-mint" aria-hidden="true">
+      <div class="ld-shadow"></div><div class="ld-floor"></div>
+      <div class="ld-disc" style="--ld-bottom:14px"></div>
+      <div class="ld-disc" style="--ld-bottom:22px"></div>
+      <div class="ld-disc ld-drop"></div>
+    </div>
+    <p class="ld-title">Coin Stacker</p>
+    <div class="ld-readout" aria-hidden="true"><span>Loading</span><span class="ld-number">08%</span></div>
+    <div class="ld-meter" role="progressbar" aria-label="Loading Coin Stacker" aria-valuenow="8">
+      <div class="ld-fill"></div>
+    </div>
+  </div>
+  <noscript><style>#loader { display: none; }</style></noscript>
 </div>
 <script>
-(() => {   // the loading screen leaves once everything has arrived (not shown inside a stack visit)
-  const el = document.getElementById('loader'), start = Date.now();
-  if (/[?&]visit(&|=|$)/.test(location.search)) { el.remove(); return; }
-  let done = false;
-  const finish = () => { if (done) return; done = true; setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), 500); }, Math.max(0, 900 - (Date.now() - start))); };
-  addEventListener('load', finish);
-  setTimeout(finish, 12000);   // never trap a player behind it
+(() => {
+  const loader = document.getElementById('loader');
+  if (new URLSearchParams(location.search).has('visit')) {
+    loader.remove();
+    return;
+  }
+
+  // Keep the splash above the game's welcome dialog until loading is finished.
+  let dialogs;
+  if (typeof loader.showPopover === 'function') {
+    loader.popover = 'manual';
+    loader.showPopover();
+    dialogs = new MutationObserver(records => {
+      if (!records.some(record => record.target.matches('dialog:modal'))) return;
+      loader.hidePopover();
+      loader.showPopover();
+    });
+    dialogs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  }
+
+  const meter = loader.querySelector('.ld-meter');
+  const fill = loader.querySelector('.ld-fill');
+  const number = loader.querySelector('.ld-number');
+  const started = performance.now();
+  let value = 8;
+  let finished = false;
+  const show = next => {
+    if (next <= value) return;
+    value = next;
+    meter.setAttribute('aria-valuenow', value);
+    fill.style.transform = 'scaleX(' + value / 100 + ')';
+    number.textContent = String(value).padStart(2, '0') + '%';
+  };
+
+  // Parsing sets the first checkpoint. The estimated tail slows until the real load event.
+  const tail = setInterval(() => {
+    const parsed = document.readyState !== 'loading';
+    const elapsed = performance.now() - started;
+    show(Math.floor((parsed ? 65 : 8) + (parsed ? 29 : 51) * (1 - Math.exp(-elapsed / 2100))));
+  }, 160);
+
+  const hardStop = setTimeout(() => {
+    clearInterval(tail);
+    finished = true;
+    dialogs?.disconnect();
+    loader.remove();
+  }, 12000);
+
+  function ready() {
+    if (finished) return;
+    finished = true;
+    dialogs?.disconnect();
+    clearInterval(tail);
+    show(100);
+    loader.setAttribute('aria-busy', 'false');
+    loader.dataset.ready = '';
+    const remove = () => {
+      clearTimeout(hardStop);
+      loader.remove();
+    };
+    if (document.body.classList.contains('reduce') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      remove();
+    } else {
+      loader.addEventListener('transitionend', remove, { once: true });
+      setTimeout(remove, Math.min(250, Math.max(0, 12000 - (performance.now() - started))));
+    }
+  }
+
+  if (document.readyState === 'complete') ready();
+  else addEventListener('load', ready, { once: true });
 })();
 </script>
 <header class="top">
@@ -218,7 +356,7 @@
             </div>
             <div class="stack-sub"><span>Best <b class="num" id="bestNum">0</b></span><span>Toppled <b class="num" id="toppledNum">0</b></span></div>
           </div>
-          <div class="inventory" id="inventory" role="list" aria-label="Equipped enhancements"><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div></div>
+          <div class="inventory" id="inventory" role="list" aria-label="Equipped enhancements"><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div><div class="slot" role="listitem" aria-label="Empty slot"></div></div>
         </div>
       </div>
 
@@ -373,6 +511,7 @@
 <script src="js/stack.js"></script>
 <script src="js/scale.js"></script>
 <script src="js/trees.js"></script>
+<script src="js/space.js"></script>
 <script src="js/sky.js"></script>
 <script src="js/crane.js"></script>
 <script src="js/render.js"></script>

@@ -189,18 +189,18 @@ function drawCollapse(c, layout, dt){
 function topple(){
   if (phoenixSave()) return;
   endMagic();
+  const floated = featherSave();   // Featherfall: tools stay
   const t = performance.now()/1000;
   const L = layout();
-  if (S.settings.reduce || !L.n) thud();
+  if (floated || S.settings.reduce || !L.n) thud();
   else collapse = startCollapse(L, swayDeg(t) * Math.PI / 180);
   const lost = Math.floor(S.stack);
   S.runs.push({stack: lost, at: Date.now()}); S.runs.sort((x,y) => y.stack - x.stack); S.runs = S.runs.slice(0,5);
   S.stack = 0; if (WORLD_COINS[currentCoin]?.unlock) showStrikeCoin(rollCoin()); struckBatches.length = 0; S.toppled++; lean = 0; shownLean = 0; drops = [];
   S.coins = 0;
-  rankAction('topple');
+  rankAction(floated ? 'cast:featherfall' : 'topple');
   S.earnedRun = 0;
-  rememberForRebuild();
-  S.owned = {};
+  if (!floated){ rememberForRebuild(); S.owned = {}; }
   // ingots from melting down are kept: they are for good
   dropAcc = wobbleLevel = stackRate = prevStackSeen = 0;
   showStrikeCoin(rollCoin());

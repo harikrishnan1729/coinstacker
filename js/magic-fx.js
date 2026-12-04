@@ -1,605 +1,580 @@
-/* Coin Stacker — load magic-fx.css, then this classic script after game scripts.
- * No dependencies. One idle-stopping canvas; at most 120 particles in total.
- * Repeated starts refresh an effect. End events and removed body classes stop it.
- * Gravity uses an additive Web Animation, preserving the stage's own transform.
- */
-(function () {
+/* Coin Stacker's visual effects. Game state and the collectible buttons belong to magic.js. */
+(() => {
   'use strict';
 
-  const LIMIT = 120;
-  const TAU = Math.PI * 2;
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const durations = { phoenix: 3.6, wager: 20, gravity: 15, blackhole: 4.4, storm: 8 };
-  const persistent = new Set(['wager', 'gravity', 'storm']);
-  const states = new Map();
-  const particles = [];
-  let root = null, canvas = null, ctx = null, frame = 0, previous = 0;
-  let width = 1, height = 1, dpr = 1, dirtySize = true, rotation = null;
-  let nextFlash = 0;
-  let coinBox = null, stageBox = null;
+  const body = document.body;
+  const stage = document.getElementById('stage');
+  const scene = stage?.parentElement;
+  const coin = document.getElementById('coin');
+  const mint = coin?.closest('.mint');
+  const status = document.getElementById('announce');
+  const preference = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced = () => preference.matches || body.classList.contains('reduce');
+  const clock = () => performance.now() / 1000;
+  const TAU = 2 * Math.PI;
+  const brass = '#edbe6a', ivory = '#ffebbb', copper = '#bc6946';
+  const frost = '#9bc7c6', slate = '#527a80', rust = '#c57051';
+  const clamp = x => Math.max(0, Math.min(1, x));
+  const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+  const out = x => 1 - (1 - clamp(x)) ** 3;
+  const mix = (a, b, x) => a + (b - a) * x;
+  const windowOf = (t, end, attack, release) => smooth(t / attack) * smooth((end - t) / release);
 
-  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
-  const rand = (a, b) => a + Math.random() * (b - a);
-  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const blocked = () => !document.body || document.body.classList.contains('reduce') || motion.matches;
-  const now = () => performance.now() / 1000;
-  const center = box => ({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
-  const hasClass = name => document.body.classList.contains('magic-' + name);
+  const seconds = {
+    phoenix: 3.6, wager: 20, gravity: 15, blackhole: 2.65, storm: 8,
+    timespell: 15, rainspell: 10, crewspell: 60, gambler: 2.4, featherfall: 4,
+    topple: .85, purchase: .7
+  };
+  const sustained = new Set(['wager', 'gravity', 'storm', 'timespell', 'rainspell', 'crewspell']);
+  const active = new Map();
+  const hasGameClass = name => body.classList.contains('magic-' + name);
 
-  function measure() {
-    width = Math.max(1, window.innerWidth);
-    height = Math.max(1, window.innerHeight);
-    // Limit both pixel density and total backing-store area on large displays.
-    dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(4000000 / (width * height)));
-    canvas.width = Math.max(1, Math.round(width * dpr));
-    canvas.height = Math.max(1, Math.round(height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    dirtySize = false;
-  }
+  const canvas = document.createElement('canvas');
+  canvas.className = 'magicfx-overlay';
+  canvas.setAttribute('aria-hidden', 'true');
+  const ctx = canvas.getContext('2d');
+  let request = 0, measureAt = 0, paintedAt = 0, density = 1, dirty = true;
+  let w = 0, h = 0, x = 0, y = 0, unit = 1;
 
-  function anchors() {
-    const coin = document.getElementById('coin');
-    const stage = document.getElementById('stage');
-    coinBox = coin ? coin.getBoundingClientRect() : { left: width / 2 - 40, top: height * 0.63 - 40, width: 80, height: 80 };
-    stageBox = stage ? stage.getBoundingClientRect() : { left: width * 0.2, top: height * 0.25, width: width * 0.6, height: height * 0.5 };
-  }
-
-  function mount() {
-    if (root) return true;
-    const nextCanvas = document.createElement('canvas');
-    const nextContext = nextCanvas.getContext('2d', { alpha: true });
-    if (!nextContext) return false;
-    root = document.createElement('div');
-    root.className = 'magicfx-overlay';
-    root.setAttribute('aria-hidden', 'true');
-    root.setAttribute('inert', '');
-    // Inline safeguards keep the overlay noninteractive even if CSS loads late.
-    root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483000;overflow:hidden;';
-    canvas = nextCanvas;
-    ctx = nextContext;
-    canvas.className = 'magicfx-canvas';
-    canvas.style.cssText = 'display:block;width:100%;height:100%;pointer-events:none;';
-    root.appendChild(canvas);
-    document.body.appendChild(root);
-    measure();
-    anchors();
+  function measure(t) {
+    const rect = scene?.getBoundingClientRect();
+    const sceneVisible = rect && rect.width > 1 && rect.height > 1 && rect.bottom > 0 && rect.top < innerHeight &&
+      getComputedStyle(scene).visibility === 'visible';
+    const box = sceneVisible ? rect : (mint && getComputedStyle(mint).visibility === 'visible' ? mint.getBoundingClientRect() : null);
+    if (!box || box.width < 1 || box.height < 1 || box.bottom <= 0 || box.top >= innerHeight) return false;
+    const width = Math.round(box.width), height = Math.round(box.height);
+    const ratio = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1400000 / (width * height)));
+    if (width !== w || height !== h || ratio !== density) {
+      w = width;
+      h = height;
+      density = ratio;
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+    canvas.style.translate = Math.round(box.left) + 'px ' + Math.round(box.top) + 'px';
+    unit = Math.max(.48, Math.min(1.2, w / 510, h / 445));
+    if (sceneVisible) {
+      const top = typeof topPoint === 'function' ? topPoint(t) : null;
+      x = Math.max(w * .22, Math.min(w * .78, top?.x ?? w / 2));
+      y = Math.max(h * .35, Math.min(h * .67, top?.y ?? h * .59));
+    } else {
+      const button = coin?.getBoundingClientRect();
+      x = button ? button.left - box.left + button.width / 2 : w / 2;
+      y = button ? button.top - box.top + button.height / 2 : h * .55;
+    }
+    dirty = false;
+    measureAt = t + .16;
     return true;
   }
 
-  function wake() {
-    if (!frame) {
-      previous = now();
-      frame = requestAnimationFrame(tick);
-    }
-  }
-
-  function add(owner, kind, x, y, vx, vy, life, size, color) {
-    if (particles.length >= LIMIT) return;
-    particles.push({ owner, kind, x, y, vx, vy, life, max: life, size, color,
-      spin: rand(0, TAU), turn: rand(-3, 3), seed: rand(0, TAU) });
-  }
-
-  function purge(owner) {
-    for (let i = particles.length - 1; i >= 0; --i) {
-      if (particles[i].owner === owner) particles.splice(i, 1);
-    }
-  }
-
-  function burst(owner, x, y, count, speed, kind, colors) {
-    for (let i = 0; i < count; ++i) {
-      const a = rand(0, TAU), v = speed * rand(0.25, 1);
-      add(owner, kind, x, y, Math.cos(a) * v, Math.sin(a) * v - speed * 0.2,
-        rand(0.55, 1.6), rand(1.4, kind === 'coin' ? 5.5 : 3.4), colors[i % colors.length]);
-    }
-  }
-
-  function setGravity(up, time) {
-    const stage = document.getElementById('stage');
-    if (rotation && (!rotation.element.isConnected || rotation.element !== stage)) {
-      rotation.animation.cancel();
-      rotation = null;
-    }
-    if (!rotation && up && stage && typeof stage.animate === 'function') {
-      const animation = stage.animate([
-        { transform: 'rotate(0deg)' }, { transform: 'rotate(180deg)' }
-      ], { duration: 1000, fill: 'both', composite: 'add', easing: 'linear' });
-      animation.pause();
-      animation.currentTime = 0;
-      rotation = { element: stage, animation, angle: 0, from: 0, to: 0, start: time, duration: 0.95 };
-    }
-    if (!rotation) return;
-    rotation.from = rotation.angle;
-    rotation.to = up ? 180 : 0;
-    rotation.start = time;
-    rotation.duration = Math.max(0.35, 0.95 * Math.abs(rotation.to - rotation.from) / 180);
-  }
-
-  function updateRotation(time) {
-    if (!rotation) return;
-    if (!rotation.element.isConnected) {
-      rotation.animation.cancel();
-      rotation = null;
-      return;
-    }
-    const t = clamp((time - rotation.start) / rotation.duration, 0, 1);
-    rotation.angle = rotation.from + (rotation.to - rotation.from) * ease(t);
-    rotation.animation.currentTime = rotation.angle / 180 * 1000;
-    if (t === 1 && rotation.to === 0) {
-      rotation.animation.cancel();
-      rotation = null;
-    }
-  }
-
-  function stop(name, time) {
-    const state = states.get(name);
-    if (!state || state.end !== null) return;
-    state.end = time;
-    if (name === 'gravity') setGravity(false, time);
-  }
-
-  function clear() {
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    states.clear();
-    particles.length = 0;
-    if (rotation) rotation.animation.cancel();
-    rotation = null;
-    if (root) root.remove();
-    root = canvas = ctx = null;
-  }
-
-  function onMagic(event) {
-    const detail = event.detail;
-    if (!detail || !Object.prototype.hasOwnProperty.call(durations, detail.name)) return;
-    const name = detail.name, time = now();
-    if (detail.phase === 'end') {
-      stop(name, time);
-      return;
-    }
-    if (detail.phase !== 'start' || blocked() || document.hidden) return;
-    if (!mount()) return;
-    anchors();
-    purge(name);
-    const state = { name, start: time, end: null, emit: 0, seenClass: hasClass(name),
-      seed: rand(0, TAU), burst: false, flashAt: -100, bolt: [] };
-    states.set(name, state);
-    const c = center(coinBox);
-    if (name === 'phoenix') burst(name, c.x, c.y, 42, 245, 'ember', ['#ff5b21', '#ffb335', '#ffe6a0']);
-    if (name === 'gravity') {
-      setGravity(true, time);
-      burst(name, c.x, c.y, 12, 95, 'mote', ['#d9faff', '#8fd8ff', '#c2aaff']);
-    }
-    wake();
-  }
-
-  function glow(x, y, radius, color, alpha) {
-    if (radius <= 0 || alpha <= 0) return;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    g.addColorStop(0, color);
-    g.addColorStop(1, 'transparent');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-    ctx.restore();
-  }
-
-  function ring(x, y, radius, color, alpha, lineWidth) {
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = lineWidth;
+  function path(points, color) {
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, TAU);
+    ctx.moveTo(points[0], points[1]);
+    for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function line(x1, y1, x2, y2, color, width = 1) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
     ctx.stroke();
+  }
+
+  function arc(rx, ry, a, b, color, width = 1) {
+    if (rx <= 0 || ry <= 0) return;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, a, b);
+    ctx.stroke();
+  }
+
+  function disk(rx, ry, color) {
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function pose(dx, dy, size = unit, angle = 0) {
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.scale(size, size);
+    if (angle) ctx.rotate(angle);
+  }
+
+  function token(radius, turn, pale = false, tail = false) {
+    const face = Math.cos(turn);
+    ctx.save();
+    ctx.scale(.12 + .88 * Math.abs(face), 1);
+    ctx.translate(2.5, 2);
+    disk(radius + 1, radius, '#673d20');
+    ctx.translate(-2.5, -2);
+    disk(radius, radius, pale ? '#80999a' : '#ae7335');
+    arc(radius, radius, 0, TAU, '#614130', 2.3);
+    arc(radius - 1, radius - 1, Math.PI, 1.83 * Math.PI, pale ? '#d9e1d5' : '#ffe3a1', 2.3);
+    arc(radius * .74, radius * .74, 0, TAU, pale ? '#abc3be' : '#e9b966', 1.1);
+    if (radius > 7 && Math.abs(face) > .25) {
+      if (tail) {
+        line(-radius * .38, 0, radius * .38, 0, '#4d3023', 2);
+      } else {
+        const r = radius * .42;
+        path([0, -r, r * .55, 0, 0, r, -r * .55, 0], pale ? '#d9e1d5' : ivory);
+      }
+    }
     ctx.restore();
   }
 
-  function emit(state, dt, rate, make) {
-    if (state.end !== null) return;
-    state.emit = Math.min(state.emit + dt * rate, 8);
-    while (state.emit >= 1) {
-      state.emit -= 1;
-      if (particles.length < LIMIT) make();
-    }
+  function shock(t, radius, color, amount = 1) {
+    if (t < 0 || t > 1) return;
+    ctx.save();
+    ctx.globalAlpha *= (1 - t) ** 2 * amount;
+    const r = mix(15, radius, out(t));
+    arc(r, r * .2, 0, TAU, color, 1 + (1 - t) * 2);
+    ctx.restore();
   }
 
-  function phoenix(state, age, alpha, dt) {
-    const c = center(coinBox);
-    const scale = Math.min(1, width / 660, height / 540);
-    const spread = ease(clamp(age / 0.8, 0, 1));
-    const lift = Math.max(0, age - 0.65) * 31;
-    const fade = alpha * Math.sin(Math.PI * clamp(age / 3.6, 0, 1));
-    glow(c.x, c.y - lift, 170 * scale, '#ff6a20', fade * 0.48);
-    if (age < 1.15) {
-      const p = age / 1.15;
-      ring(c.x, c.y, (25 + p * 195) * scale, '#ffcc6b', (1 - p) * 0.75 * alpha, 3 * (1 - p) + 0.5);
-    }
-    ctx.save();
-    ctx.translate(c.x, c.y - lift);
-    ctx.scale(scale, scale);
-    ctx.globalCompositeOperation = 'lighter';
+  function phoenix(t, state, alpha) {
+    const rise = out((t - .34) / 1.65);
+    const spread = .16 + .84 * out((t - .22) / .64);
+    pose(x, y - 82 * unit * rise, unit);
+    ctx.globalAlpha = alpha;
+    shock((t - .23) / .76, 173, ivory);
     for (const side of [-1, 1]) {
       ctx.save();
-      ctx.scale(side, 1);
-      ctx.rotate(-0.1 + Math.sin(age * 3) * 0.035);
-      // Overlapping curved feathers create a flame silhouette, with pale hot cores.
-      for (let i = 0; i < 11; ++i) {
-        const f = i / 10;
-        const x = (76 + f * 184) * spread;
-        const y = -30 - Math.sin(f * 1.65) * 125 - f * 29;
-        const flutter = Math.sin(age * 8 + i * 1.8) * (4 + f * 7);
-        const gradient = ctx.createLinearGradient(15, 15, x, y);
-        gradient.addColorStop(0, '#fff6c2');
-        gradient.addColorStop(0.33, '#ffc24a');
-        gradient.addColorStop(0.74, '#ff5c1d');
-        gradient.addColorStop(1, '#8a1b12');
-        ctx.globalAlpha = fade * (0.7 - f * 0.24);
-        ctx.fillStyle = gradient;
+      ctx.scale(side * spread, 1);
+      ctx.rotate(-.04 + .13 * Math.sin(t * 4.7) * (1 - smooth(t / 2.6)));
+      for (let i = 8; i >= 0; i--) {
+        const tipX = 43 + i * 13;
+        const tipY = 10 - i * 11 - 4 * Math.sin(t * 7 - i * .61);
         ctx.beginPath();
-        ctx.moveTo(4 + f * 28, 22 - f * 16);
-        ctx.bezierCurveTo(x * 0.47, y * 0.2 + 28, x * 0.91, y + 56, x, y + flutter);
-        ctx.bezierCurveTo(x * 0.57, y + 26, x * 0.28, y * 0.65, 4 + f * 28, 22 - f * 16);
+        ctx.moveTo(4 + i * 1.9, 23 - i * 4);
+        ctx.quadraticCurveTo(tipX * .52, tipY * .18 + 15, tipX, tipY);
+        ctx.quadraticCurveTo(tipX * .76, tipY + 23, tipX * .54, tipY + 30);
+        ctx.quadraticCurveTo(tipX * .27, tipY + 35, 4 + i * 1.9, 23 - i * 4);
+        ctx.fillStyle = [copper, '#df8b45', '#f5bf68'][i % 3];
         ctx.fill();
-        ctx.globalAlpha = fade * 0.64;
-        ctx.strokeStyle = '#ffe3a0';
-        ctx.lineWidth = 0.9;
+        ctx.strokeStyle = '#80442c';
+        ctx.lineWidth = .9;
+        ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(15, 17);
-        ctx.quadraticCurveTo(x * 0.64, y * 0.55, x * 0.94, y + flutter + 10);
+        ctx.moveTo(13 + i * 2, 16 - i * 3);
+        ctx.quadraticCurveTo(tipX * .69, tipY * .48 + 11, tipX * .95, tipY + 5);
+        ctx.strokeStyle = ivory;
         ctx.stroke();
       }
       ctx.restore();
     }
+    path([-21, 16, -13, -10, 8, -26, 14, -43, 28, -46, 35, -39, 45, -35,
+      31, -32, 20, -33, 17, -8, 12, 13, -2, 31, -9, 59, -15, 28, -28, 45], brass);
+    path([-8, 10, 4, -10, 11, -18, 8, 9, -5, 34, -1, 14], ivory);
+    ctx.fillStyle = '#43291e';
+    ctx.fillRect(28, -41, 2.5, 2);
     ctx.restore();
-    emit(state, dt, age < 2.8 ? 22 : 0, () => {
-      const side = Math.random() < 0.5 ? -1 : 1;
-      add('phoenix', 'ember', c.x + side * rand(20, 240) * scale * spread,
-        c.y - lift - rand(25, 155) * scale, rand(-28, 28), rand(-115, -45),
-        rand(0.6, 1.25), rand(1.2, 3), '#ffbc60');
-    });
+
+    // A few falling cinders follow the same updraft, then cool and fall back.
+    for (let i = 0; i < 9; i++) {
+      const age = t - .32 - i * .07;
+      if (age < 0 || age > 1.55) continue;
+      const dx = (i % 2 ? 1 : -1) * (26 + i * 9 + age * 37);
+      const dy = -age * (110 + i * 5) + 44 * age * age;
+      pose(x + dx * unit, y + dy * unit, unit, age * 2 + i);
+      ctx.globalAlpha = alpha * (1 - age / 1.55);
+      path([0, -4, 2, -1, 1, 3, -1, 2], i % 3 ? brass : ivory);
+      ctx.restore();
+    }
   }
 
-  function wager(state, age, alpha, dt) {
-    const pulse = 0.5 + 0.5 * Math.sin(age * 2.8);
-    const r = Math.hypot(width, height) * 0.62;
+  function wager(t, state, alpha) {
+    pose(x, y + 27 * unit);
+    const gather = out(t / .35);
+    ctx.globalAlpha = alpha * (.90 + .085 * Math.cos(t * TAU));
     ctx.save();
-    ctx.globalAlpha = alpha * (0.33 + pulse * 0.12);
-    const g = ctx.createRadialGradient(width / 2, height / 2, r * 0.17, width / 2, height / 2, r);
-    g.addColorStop(0, 'transparent');
-    g.addColorStop(0.52, 'rgba(100,0,15,0.14)');
-    g.addColorStop(1, '#bc122c');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, width, height);
-    ctx.restore();
-    const c = center(coinBox), radius = Math.max(coinBox.width, coinBox.height) * 0.61;
-    glow(c.x, c.y, radius * 2.1, '#d62b26', alpha * (0.15 + pulse * 0.11));
-    ctx.save();
-    ctx.translate(c.x, c.y);
-    ctx.rotate(age * 0.2);
-    ctx.globalAlpha = alpha * 0.58;
-    ctx.strokeStyle = '#ff6d46';
-    ctx.lineWidth = 1.4;
-    for (let i = 0; i < 8; ++i) {
-      const a = i * TAU / 8;
-      ctx.beginPath();
-      ctx.arc(0, 0, radius * (1.05 + pulse * 0.035), a, a + 0.42);
-      ctx.stroke();
+    ctx.scale(1, .43);
+    ctx.rotate(-t * .07);
+    for (let i = 0; i < 6; i++) {
+      const angle = i * TAU / 6;
+      const radius = mix(162, 112, gather);
+      arc(radius, radius, angle + .07, angle + .81, '#351b18', 5);
+      arc(radius, radius, angle + .07, angle + .81, rust, 2);
       ctx.save();
-      ctx.rotate(a);
-      ctx.strokeRect(radius + 7, -2.5, 5, 5);
+      ctx.rotate(angle);
+      path([radius - 5, 0, radius + 3, -5, radius + 8, 0, radius + 3, 5], copper);
+      line(radius + 3, -3, radius + 7, 0, '#f1ae75');
       ctx.restore();
     }
     ctx.restore();
-    emit(state, dt, 15, () => {
-      const edge = Math.random() < 0.55;
-      add('wager', 'ember', edge ? rand(0, width) : c.x + rand(-radius, radius),
-        edge ? height + 4 : c.y + radius * 0.7, rand(-25, 25), rand(-135, -55),
-        rand(0.8, 1.8), rand(1, 2.8), Math.random() < 0.6 ? '#ff523c' : '#ffbf6e');
-    });
+    shock((t - .28) / .65, 154, rust, .8);
+    ctx.restore();
   }
 
-  function gravity(state, age, alpha, dt) {
-    const c = center(stageBox);
-    const radius = Math.min(300, Math.max(stageBox.width, stageBox.height) * 0.55);
-    glow(c.x, c.y, radius * 1.2, '#6986e8', alpha * 0.13);
-    ctx.save();
-    ctx.translate(c.x, c.y);
-    ctx.rotate(-age * 0.16);
-    ctx.scale(1, 0.48);
-    for (let i = 0; i < 3; ++i) {
-      ctx.globalAlpha = alpha * (0.25 - i * 0.055);
-      ctx.strokeStyle = i === 1 ? '#b7a3ff' : '#9ce8ff';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.arc(0, 0, radius + i * 15, age * 0.2 + i * 2, age * 0.2 + i * 2 + 3.9);
-      ctx.stroke();
+  function gravity(t, state, alpha) {
+    const first = windowOf(t, 1.4, .19, .52);
+    const last = state.ended === null ? 0 : windowOf(clock() - state.ended, .55, .1, .39);
+    const strength = Math.max(first, last);
+    pose(x, h * .51);
+    ctx.globalAlpha = alpha * .69;
+    arc(117, 72, 1.12, 2.92, slate, 1.3);
+    arc(117, 72, 4.27, 6.07, frost, 1.3);
+    path([116, -16, 119, -29, 107, -25], frost);
+    path([-115, 16, -118, 29, -108, 26], slate);
+    ctx.globalAlpha = strength * .8;
+    for (let i = 0; i < 9; i++) {
+      const f = (i * .187 + t * (last ? -.9 : .9) + 8) % 1;
+      const dx = (i - 4) * 24;
+      const dy = 94 - 210 * f;
+      line(dx, dy + 13, dx, dy - 8, i % 2 ? frost : ivory, i % 3 === 0 ? 2 : 1);
     }
     ctx.restore();
-    emit(state, dt, 13, () => add('gravity', 'mote', c.x + rand(-radius, radius),
-      c.y + rand(-radius * 0.55, radius * 0.8), rand(-13, 13), rand(-45, -16),
-      rand(1.4, 2.7), rand(1.3, 3.5), Math.random() < 0.5 ? '#a9eaff' : '#cfb9ff'));
   }
 
-  function drawCoin(x, y, radius, spin, alpha) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(spin);
-    ctx.scale(0.58 + 0.42 * Math.abs(Math.cos(spin * 1.7)), 1);
+  function blackhole(t, state, alpha) {
+    const open = out(t / .52) * (1 - smooth((t - 1.82) / .57));
+    const r = 72 * open;
+    if (r < 1) return;
+    pose(x, y - 16 * unit, unit, -.24);
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = '#d38520';
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = '#ffe3a0';
-    ctx.lineWidth = Math.max(0.7, radius * 0.15);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 0, radius * 0.65, -1.8, 1.6);
-    ctx.stroke();
+    // The rear disk is occluded by the horizon. The front lip crosses it.
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * .8 + t * 3.8) % TAU;
+      arc(r * (1.04 + i * .13), r * (.26 + i * .037), angle - 1.43, angle + 1.57,
+        [brass, '#8a5541', copper, '#7b8990'][i % 4], 1 + 2 * open);
+    }
+    disk(r * .66, r * .66, '#0c1115');
+    arc(r * .68, r * .68, 3.18, 5.67, ivory, 1 + open);
+    arc(r, r * .265, .06, Math.PI - .02, brass, 1.7 + open);
+    arc(r * 1.12, r * .34, .17, 2.66, copper, 1.7);
+    for (let i = 0; i < 6; i++) {
+      const time = (t - i * .12) / 1.29;
+      if (time < 0 || time > 1) continue;
+      const distance = mix(197 - i * 8, r * .55, time ** 1.7);
+      const angle = i * 2.1 + time * (3 + 5 * time);
+      pose(Math.cos(angle) * distance, Math.sin(angle) * distance * .52, 1, angle);
+      token(10 * (1 - .68 * time), angle * 2);
+      ctx.restore();
+    }
+    ctx.restore();
+    pose(x, y - 16 * unit);
+    ctx.globalAlpha = alpha;
+    shock((t - 2.03) / .55, 105, ivory, .67);
     ctx.restore();
   }
 
-  function blackhole(state, age, alpha, dt) {
-    const c = center(stageBox);
-    const base = Math.min(125, width * 0.2, height * 0.22);
-    const grow = ease(clamp(age / 0.6, 0, 1));
-    const collapse = 1 - ease(clamp((age - 2.6) / 0.65, 0, 1));
-    const size = base * grow * collapse;
-    if (age < 3.25 && size > 0.1) {
-      glow(c.x, c.y, size * 2.45, '#a64eff', alpha * 0.24);
-      ctx.save();
-      ctx.translate(c.x, c.y);
-      ctx.rotate(-0.32);
-      ctx.scale(1, 0.42);
-      ctx.globalCompositeOperation = 'lighter';
-      // Broken, nested spiral arcs form the accretion disk; no DOM coins are moved.
-      for (let i = 0; i < 19; ++i) {
-        const r = size * (0.7 + i * 0.057);
-        const a = age * (1.5 + (19 - i) * 0.075) + i * 0.85;
-        ctx.globalAlpha = alpha * (0.24 + (i % 3) * 0.13);
-        ctx.lineWidth = 1.5 + (i % 3);
-        ctx.strokeStyle = i % 4 === 0 ? '#ffe4af' : i % 2 ? '#b58aff' : '#ffad67';
-        ctx.beginPath();
-        ctx.arc(0, 0, r, a, a + 3.6);
-        ctx.stroke();
-      }
-      ctx.restore();
-      ctx.save();
+  const lightning = [
+    [.38, .01, .34, .15, .41, .13, .37, .26, .47, .22, .44, .42],
+    [.73, .03, .63, .15, .67, .18, .59, .29, .66, .26, .57, .43]
+  ];
+
+  function weather(t, state, alpha) {
+    const isRain = state.name === 'rainspell';
+    const angle = isRain ? .19 : .58;
+    const count = isRain ? 24 : 20;
+    const color = isRain ? brass : frost;
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const phase = (i * .6180339 + t * (isRain ? .79 : 1.07) * (1 + i % 4 * .08)) % 1;
+      const startX = ((i * .381966 + (isRain ? .06 : .21)) % 1) * w;
+      const py = phase * (h + 65) - 30;
+      const px = ((startX + angle * py) % w + w) % w;
+      const length = (10 + i % 5 * 5) * unit;
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - length * angle, py - length);
+    }
+    ctx.globalAlpha = alpha * (isRain ? .46 : .56);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
+    if (isRain) {
+      pose(x, y + unit * 27);
+      const phase = t % .82;
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = '#070610';
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, size * 0.43, 0, TAU);
-      ctx.fill();
+      shock(phase / .77, 112, brass, .44);
+      shock((phase - .13) / .63, 87, ivory, .25);
       ctx.restore();
-      ring(c.x, c.y, size * 0.46, '#e3baff', alpha * 0.85, 1.3);
-      ring(c.x, c.y, size * 0.5, '#a07afa', alpha * 0.28, 2.5);
-      // Front lip crosses the event horizon to give the tilted disk depth.
-      ctx.save();
-      ctx.translate(c.x, c.y);
-      ctx.rotate(-0.32);
-      ctx.scale(1, 0.42);
-      ctx.globalAlpha = alpha * 0.85;
-      ctx.strokeStyle = '#ffd6a0';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.arc(0, 0, size * 0.88, 0.15, Math.PI - 0.15);
-      ctx.stroke();
-      ctx.restore();
+      return;
     }
-    emit(state, dt, age < 2.65 ? 19 : 0, () => {
-      const a = rand(0, TAU), r = base * rand(1.9, 3.3);
-      add('blackhole', 'orbit', c.x, c.y, 0, 0, rand(0.9, 1.65), rand(3, 6), '#ffcd77');
-      const p = particles[particles.length - 1];
-      p.orbit = a; p.radius = r; p.cx = c.x; p.cy = c.y;
-    });
-    if (age >= 3.25 && !state.burst && state.end === null) {
-      state.burst = true;
-      purge('blackhole');
-      burst('blackhole', c.x, c.y, 48, 290, 'coin', ['#ffe0a0', '#c79bff', '#ffca6a']);
-    }
-    if (age >= 3.25) {
-      const p = clamp((age - 3.25) / 1.15, 0, 1);
-      ring(c.x, c.y, base * (0.2 + p * 2.6), '#d9bcff', (1 - p) * alpha * 0.75, 2.5 - p * 2);
-      glow(c.x, c.y, base * (1 + p), '#e4b8ff', Math.pow(1 - p, 3) * alpha * 0.26);
-    }
-  }
 
-  function lightning(state, time) {
-    // One shared throttle survives repeated starts: never more than 2 in any second.
-    if (time < nextFlash || state.end !== null) return;
-    nextFlash = time + rand(0.85, 1.75);
-    state.flashAt = time;
-    state.bolt = [];
-    let x = rand(width * 0.12, width * 0.88), y = 30;
-    state.bolt.push({ x, y });
-    const target = Math.min(height * 0.62, 440);
-    for (let i = 1; i <= 9; ++i) {
-      x = clamp(x + rand(-36, 36), 10, Math.max(10, width - 10));
-      y = 30 + (target - 30) * i / 9;
-      state.bolt.push({ x, y });
-    }
-  }
-
-  function storm(state, age, alpha, dt, time) {
-    const cloudHeight = Math.min(190, height * 0.25);
+    const strike = t < 1.3 ? t - .36 : (t - 1.3) % 2.95 - .48;
+    if (strike < 0 || strike > .31) return;
+    const bolt = lightning[Math.floor(t / 2.95) % lightning.length];
     ctx.save();
-    ctx.globalAlpha = alpha;
-    const sky = ctx.createLinearGradient(0, 0, 0, cloudHeight * 2.4);
-    sky.addColorStop(0, 'rgba(8,13,31,0.62)');
-    sky.addColorStop(1, 'transparent');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, width, cloudHeight * 2.4);
-    // Stable cloud shapes drift gently; no per-frame random flicker.
-    for (let i = 0; i < 8; ++i) {
-      const x = width * i / 7 + Math.sin(age * 0.28 + i * 2) * 22;
-      const y = -cloudHeight * 0.17 + Math.sin(i * 2.4) * 20;
-      const r = Math.max(100, width / 5) * (0.85 + Math.sin(i * 3) * 0.13);
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(1, 0.55);
-      const g = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r);
-      g.addColorStop(0, '#121b31');
-      g.addColorStop(0.67, 'rgba(25,34,54,0.81)');
-      g.addColorStop(1, 'transparent');
-      ctx.fillStyle = g;
-      ctx.fillRect(-r, -r, r * 2, r * 2);
+    ctx.globalAlpha = alpha * (1 - strike / .31) ** 2;
+    ctx.beginPath();
+    ctx.moveTo(bolt[0] * w, bolt[1] * h);
+    for (let i = 2; i < bolt.length; i += 2) ctx.lineTo(bolt[i] * w, bolt[i + 1] * h);
+    ctx.strokeStyle = slate;
+    ctx.lineWidth = 6 * unit;
+    ctx.stroke();
+    ctx.strokeStyle = ivory;
+    ctx.lineWidth = 2 * unit;
+    ctx.stroke();
+    line(bolt[4] * w, bolt[5] * h, (bolt[4] + .11) * w, (bolt[5] + .07) * h, frost);
+    ctx.restore();
+  }
+
+  function timeSpell(t, state, alpha) {
+    const lock = out(t / .65);
+    const release = state.ended === null ? 0 : out((clock() - state.ended) / .55);
+    const sweep = mix(-1.45, Math.PI * 1.5, lock) + release * TAU;
+    pose(x, y - 18 * unit);
+    ctx.globalAlpha = alpha * .83;
+    arc(92, 92, .11, TAU + .02, '#273b3d', 3.6);
+    arc(91, 91, Math.PI, Math.PI * 1.68, frost, 1.75);
+    arc(96, 96, .03, TAU + .02, '#73918b', 1);
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * TAU;
+      const r = i % 6 === 0 ? 75 : 83;
+      line(Math.cos(a) * r, Math.sin(a) * r, Math.cos(a) * 88, Math.sin(a) * 88,
+        i % 6 === 0 ? ivory : frost, i % 6 === 0 ? 2 : 1);
+    }
+    ctx.rotate(sweep);
+    path([38, -2, 84, -4, 87, 0, 84, 4, 38, 2], ivory);
+    ctx.rotate(-sweep);
+    ctx.globalAlpha *= .62;
+    const sand = clamp((15 - t) / 15);
+    arc(100, 100, -Math.PI / 2, -Math.PI / 2 + TAU * sand, brass, 1.6);
+    ctx.restore();
+  }
+
+  function crew(t, state, alpha) {
+    // The game draws the actual crew. This adds brass hooks and a staggered arrival at their rope line.
+    for (let i = 0; i < 5; i++) {
+      const delay = i * .13;
+      const seat = out((t - delay) / .81);
+      if (seat === 0) continue;
+      const rise = (1 - seat) * 86;
+      const f = (Math.cos(t * 1.22 + i) + 1) * .5;
+      const px = (.16 + i * .17) * w + 3 * unit * Math.sin(t + i);
+      const py = (21 + i % 3 * 13 - rise) * unit;
+      pose(px, py);
+      ctx.globalAlpha = alpha * seat * (.53 + f * .12);
+      line(0, -70, 0, 0, frost);
+      arc(5, 8, -.85, Math.PI * 1.22, ivory, 1.6);
+      line(-2, 8, -3, 20 + f * 3, slate);
       ctx.restore();
+    }
+  }
+
+  function gambler(t, state, alpha) {
+    const impact = 1.13;
+    const p = clamp(t / impact);
+    let lift = 121 * 4 * p * (1 - p);
+    const age = t - impact;
+    if (age > 0) {
+      lift = state.won ? Math.max(0, 36 * age - 57 * age * age) : 11 * Math.sin(Math.min(age * 5.7, Math.PI)) * Math.exp(-age * 3);
+    }
+    const turn = age < 0 ? out(p) * TAU * 2 + (state.won === false ? Math.PI * p : 0)
+      : (state.won === false ? Math.PI : 0) + .31 * Math.sin(age * 24) * Math.exp(-age * 7);
+    pose(x, y);
+    ctx.globalAlpha = alpha * (1 - .71 * clamp(lift / 125));
+    disk(27 - lift * .13, 5, '#221912');
+    ctx.globalAlpha = alpha;
+    if (state.won === true) {
+      shock(age / .72, 114, brass);
+      const crown = windowOf(age, 1.09, .12, .38);
+      ctx.globalAlpha *= crown;
+      path([-34, -51, -24, -48, -26, -35], brass);
+      path([0, -67, 4, -57, 0, -52, -4, -57], ivory);
+      path([34, -51, 26, -35, 24, -48], brass);
+    } else if (state.won === false && age > 0) {
+      shock(age / .55, 71, copper, .65);
+      ctx.globalAlpha *= windowOf(age, .82, .09, .61);
+      const spread = 22 + out(age / .76) * 34;
+      line(-spread, 4, -spread + 15, 0, rust, 2);
+      line(spread - 15, 0, spread, 4, rust, 2);
+    }
+    ctx.globalAlpha = alpha;
+    ctx.translate(0, -lift - 17);
+    ctx.rotate(age > 0 && state.won === false ? -.19 * out(age / .32) : -.10);
+    token(21, turn, state.won === false && age > 0, Math.cos(turn) < 0);
+    ctx.restore();
+  }
+
+  function featherfall(t, state, alpha) {
+    for (let i = 0; i < 8; i++) {
+      const age = t - i * .115;
+      const p = clamp(age / 3.08);
+      if (p === 0 || p === 1) continue;
+      const lane = (i + 1) * w / 9;
+      const wave = Math.sin(age * 2.65 + i);
+      const py = h * (.06 + .88 * (p - .096 * Math.sin(TAU * p)));
+      pose(lane + wave * 29 * unit, py, unit * (i % 3 * .14 + .73), .58 * wave - .35);
+      ctx.globalAlpha = alpha * windowOf(age, 3.08, .33, .47);
+      ctx.beginPath();
+      ctx.moveTo(-6, 20);
+      ctx.quadraticCurveTo(-15, -8, 13, -27);
+      ctx.quadraticCurveTo(18, -3, 5, 11);
+      ctx.lineTo(-2, 14);
+      ctx.lineTo(1, 7);
+      ctx.lineTo(-6, 20);
+      ctx.fillStyle = i % 2 ? '#d4c4a0' : '#eadcb9';
+      ctx.fill();
+      ctx.strokeStyle = '#8b6d4c';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      line(-9, 25, 10, -20, ivory, 1.35);
+      for (let j = 0; j < 4; j++) line(-2 + j * 3, 10 - j * 7, -6 + j * 3, 4 - j * 8, '#a48562', .75);
+      ctx.restore();
+    }
+  }
+
+  function accent(t, state, alpha) {
+    pose(x, state.name === 'topple' ? h * .75 : y + 13 * unit);
+    ctx.globalAlpha = alpha;
+    const topple = state.name === 'topple';
+    shock(t / .61, topple ? 180 : 100, topple ? '#dd9f68' : brass, .67);
+    for (let i = 0; i < 6; i++) {
+      const side = i % 2 ? -1 : 1;
+      const d = 14 + t * (100 + i * 16);
+      const lift = Math.max(0, (60 + i * 7) * t - 180 * t * t);
+      line(d * side, -lift, (d + 6 + i) * side, -lift - 1.5, i % 2 ? ivory : copper, 1.35);
     }
     ctx.restore();
-    if (age > 0.6) lightning(state, time);
-    const elapsed = time - state.flashAt;
-    if (elapsed >= 0 && elapsed < 0.48 && state.bolt.length) {
-      const envelope = Math.sin(Math.PI * elapsed / 0.48);
-      // Local cloud illumination only, never a full-screen white rectangle.
-      glow(state.bolt[0].x, 0, Math.min(330, width * 0.55), '#adcaff', envelope * alpha * 0.19);
-      ctx.save();
-      ctx.lineJoin = 'round';
-      ctx.lineCap = 'round';
-      for (let pass = 0; pass < 2; ++pass) {
-        ctx.globalAlpha = alpha * envelope * (pass ? 0.6 : 0.13);
-        ctx.strokeStyle = pass ? '#d9eaff' : '#8aadff';
-        ctx.lineWidth = pass ? 1.5 : 7;
-        ctx.beginPath();
-        state.bolt.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
-        ctx.stroke();
-        const b = state.bolt[4];
-        ctx.beginPath();
-        ctx.moveTo(b.x, b.y);
-        ctx.lineTo(b.x + 28, b.y + 18);
-        ctx.lineTo(b.x + 43, b.y + 53);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-    emit(state, dt, 64, () => add('storm', 'rain', rand(-width * 0.08, width * 1.15),
-      rand(-height * 0.35, 0), rand(-125, -70), rand(650, 980),
-      Math.min(2, height / 700 + 0.55), rand(14, 31), '#a7c5e5'));
   }
 
-  function drawParticles(dt, time) {
-    for (let i = particles.length - 1; i >= 0; --i) {
-      const p = particles[i];
-      p.life -= dt;
-      if (p.life <= 0 || p.y > height + 100 || p.x < -200 || p.x > width + 200) {
-        particles.splice(i, 1);
-        continue;
-      }
-      const state = states.get(p.owner);
-      const stopAlpha = !state ? 0 : state.end === null ? 1 : clamp(1 - (time - state.end) / 0.65, 0, 1);
-      const fade = Math.min(1, p.life / Math.min(0.5, p.max * 0.4)) * stopAlpha;
-      p.spin += p.turn * dt;
-      if (p.kind === 'orbit') {
-        const t = 1 - p.life / p.max;
-        const a = p.orbit + t * t * 8;
-        const r = p.radius * Math.pow(1 - t, 1.2);
-        p.x = p.cx + Math.cos(a) * r;
-        p.y = p.cy + Math.sin(a) * r * 0.55;
-        drawCoin(p.x, p.y, p.size * (1 - t * 0.85), a, fade * 0.9);
-        continue;
-      }
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      if (p.kind === 'coin') {
-        p.vy += 150 * dt;
-        drawCoin(p.x, p.y, p.size, p.spin, fade);
-        continue;
-      }
-      ctx.save();
-      ctx.globalAlpha = fade * (p.kind === 'rain' ? 0.26 : 0.8);
-      ctx.strokeStyle = ctx.fillStyle = p.color;
-      if (p.kind === 'rain') {
-        ctx.lineWidth = 0.85;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - p.vx / p.vy * p.size, p.y - p.size);
-        ctx.stroke();
-      } else {
-        p.vy -= (p.kind === 'ember' ? 13 : 3) * dt;
-        p.x += Math.sin(time * 2 + p.seed) * dt * 9;
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.spin);
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha *= 0.16;
-        ctx.beginPath();
-        ctx.arc(0, 0, p.size * 3, 0, TAU);
-        ctx.fill();
-        ctx.globalAlpha = fade * 0.85;
-        if (p.kind === 'mote') {
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(-p.size * 1.8, 0); ctx.lineTo(p.size * 1.8, 0);
-          ctx.moveTo(0, -p.size * 1.8); ctx.lineTo(0, p.size * 1.8);
-          ctx.stroke();
-        } else {
-          ctx.fillRect(-p.size / 2, -p.size, p.size, p.size * 2);
-        }
-      }
-      ctx.restore();
+  const paint = {
+    phoenix, wager, gravity, blackhole, storm: weather, timespell: timeSpell, rainspell: weather,
+    crewspell: crew, gambler, featherfall, topple: accent, purchase: accent
+  };
+
+  function mark(name, on) {
+    if (sustained.has(name) || name === 'mighty') body.classList.toggle('magicfx-' + name, on);
+  }
+
+  function finish(name, t) {
+    const state = active.get(name);
+    if (!state || state.ended !== null) return;
+    state.ended = t;
+    mark(name, false);
+  }
+
+  function begin(name, won) {
+    if (name === 'mighty') {
+      mark(name, true);
+      return;
     }
+    if (!ctx || !Object.hasOwn(paint, name) || reduced() || document.hidden) return;
+    const t = clock();
+    active.set(name, { name, start: t, ended: null, linked: hasGameClass(name), won });
+    mark(name, true);
+    dirty = true;
+    if (!canvas.isConnected) body.appendChild(canvas);
+    if (!request) request = requestAnimationFrame(tick);
+  }
+
+  function reset() {
+    if (request) cancelAnimationFrame(request);
+    request = 0;
+    for (const name of active.keys()) mark(name, false);
+    active.clear();
+    canvas.remove();
   }
 
   function tick(timestamp) {
-    frame = 0;
-    if (blocked() || document.hidden) { clear(); return; }
-    const time = timestamp / 1000;
-    // Bounded simulation steps prevent particle jumps after a slow frame.
-    const dt = clamp(time - previous, 0, 0.04);
-    previous = time;
-    if (dirtySize) measure();
-    anchors();
-    ctx.clearRect(0, 0, width, height);
-    updateRotation(time);
-    for (const [name, state] of states) {
-      const age = Math.max(0, time - state.start);
-      if (persistent.has(name)) {
-        const active = hasClass(name);
-        state.seenClass = state.seenClass || active;
-        if (!active && (state.seenClass || age > 0.25)) stop(name, time);
-      }
-      if (age >= durations[name]) stop(name, time);
-      const out = state.end === null ? 1 : clamp(1 - (time - state.end) / 0.65, 0, 1);
-      if (out <= 0) {
-        states.delete(name);
-        purge(name);
-        continue;
-      }
-      const alpha = ease(clamp(age / 0.32, 0, 1)) * out;
-      if (name === 'phoenix') phoenix(state, age, alpha, dt);
-      else if (name === 'wager') wager(state, age, alpha, dt);
-      else if (name === 'gravity') gravity(state, age, alpha, dt);
-      else if (name === 'blackhole') blackhole(state, age, alpha, dt);
-      else if (name === 'storm') storm(state, age, alpha, dt, time);
+    request = 0;
+    if (reduced() || document.hidden) { reset(); return; }
+    const t = timestamp / 1000;
+    let fast = false;
+    for (const [name, state] of active) {
+      const age = t - state.start;
+      if (hasGameClass(name)) state.linked = true;
+      if (age >= seconds[name] || (state.linked && sustained.has(name) && !hasGameClass(name))) finish(name, t);
+      if (state.ended !== null && t - state.ended > .56) active.delete(name);
+      else if (!sustained.has(name) || age < 1.4 || state.ended !== null || name === 'storm') fast = true;
     }
-    drawParticles(dt, time);
-    if (states.size || particles.length || rotation) frame = requestAnimationFrame(tick);
-    else clear();
+    if (!active.size) { canvas.remove(); return; }
+    request = requestAnimationFrame(tick);
+    if (!fast && t - paintedAt < .032) return;
+    if ((dirty || t >= measureAt) && !measure(t)) { canvas.style.visibility = 'hidden'; return; }
+    canvas.style.visibility = '';
+    paintedAt = t;
+    ctx.clearRect(0, 0, w, h);
+    for (const [name, state] of active) {
+      const age = t - state.start;
+      const release = state.ended === null ? 1 : 1 - smooth((t - state.ended) / .55);
+      const alpha = smooth(age / (sustained.has(name) ? .25 : .12)) * release *
+        (sustained.has(name) ? 1 : smooth((seconds[name] - age) / .46));
+      if (alpha > 0) paint[name](age, state, alpha);
+    }
   }
 
-  function observeBody() {
-    if (!document.body) return;
-    const observer = new MutationObserver(records => {
-      if (blocked()) { clear(); return; }
-      const time = now();
-      for (const name of persistent) {
-        const state = states.get(name);
-        if (!state) continue;
-        // oldValue catches a class added and removed within one task as well.
-        const wasActive = records.some(record => (' ' + (record.oldValue || '').replace(/\s+/g, ' ') + ' ').includes(' magic-' + name + ' '));
-        state.seenClass = state.seenClass || hasClass(name) || wasActive;
-        if (state.seenClass && !hasClass(name)) stop(name, time);
+  function outcome(message) {
+    if (/^Heads! \+/.test(message || '')) return true;
+    if (/^Tails\. -/.test(message || '')) return false;
+    return undefined;
+  }
+
+  document.addEventListener('magic', ({ detail }) => {
+    if (detail?.phase === 'end') {
+      if (detail.name === 'mighty') mark('mighty', false);
+      else finish(detail.name, clock());
+      return;
+    }
+    if (detail?.phase !== 'start') return;
+    const last = body.lastElementChild;
+    const won = detail.won ?? (detail.name === 'gambler' && last?.matches('.float.spell')
+      ? outcome(last.textContent) : undefined);
+    begin(detail.name, won);
+  });
+
+  if (status) new MutationObserver(() => {
+    const message = status.textContent;
+    const gamblerState = active.get('gambler');
+    if (gamblerState && gamblerState.won === undefined && clock() - gamblerState.start < .3) {
+      gamblerState.won = outcome(message);
+    }
+    if (message.startsWith('Featherfall:') && !active.has('featherfall')) begin('featherfall');
+    if (!message.startsWith('The stack toppled') || active.has('featherfall') || reduced()) return;
+    begin('topple');
+    stage?.animate([
+      { translate: '0 0', offset: 0 }, { translate: '2px 2px', offset: .15 },
+      { translate: '-2px 1px', offset: .29 }, { translate: '1px -1px', offset: .49 },
+      { translate: '0 0', offset: 1 }
+    ], { duration: 260, easing: 'ease-out', id: 'magicfx-impact' });
+  }).observe(status, { childList: true, characterData: true, subtree: true });
+
+  if (scene) new MutationObserver(records => {
+    const added = records.some(record => [...record.addedNodes].some(node => node.matches?.('.scene-upgrade')));
+    if (!added) return;
+    // Replace only the upgrade's legacy rainbow filter animation.
+    for (const animation of coin?.getAnimations() || []) {
+      const key = animation.effect?.getKeyframes()[0]?.filter || '';
+      if (key.includes('drop-shadow') && key.includes('brightness(1.25)')) animation.cancel();
+    }
+    if (reduced()) return;
+    coin?.animate([
+      { filter: 'brightness(1)', offset: 0 },
+      { filter: 'drop-shadow(0 0 5px #e0a958) brightness(1.17)', offset: .22 },
+      { filter: 'brightness(1)', offset: 1 }
+    ], { duration: 430, id: 'magicfx-coin-polish' });
+    begin('purchase');
+  }).observe(scene, { childList: true });
+
+  function motionChanged() {
+    if (!reduced()) return;
+    reset();
+    for (const element of [stage, coin]) {
+      for (const animation of element?.getAnimations() || []) {
+        if (animation.id.startsWith('magicfx-')) animation.cancel();
       }
-    });
-    observer.observe(document.body, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+    }
   }
-
-  document.addEventListener('magic', onMagic);
-  if (document.body) observeBody();
-  else document.addEventListener('DOMContentLoaded', observeBody, { once: true });
-  window.addEventListener('resize', () => { dirtySize = true; }, { passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); });
-  window.addEventListener('pagehide', clear);
-  const motionChanged = () => { if (blocked()) clear(); };
-  if (motion.addEventListener) motion.addEventListener('change', motionChanged);
-  else motion.addListener(motionChanged);
-}());
+  const invalidate = () => { dirty = true; };
+  addEventListener('resize', invalidate, { passive: true });
+  addEventListener('scroll', invalidate, { capture: true, passive: true });
+  preference.addEventListener('change', motionChanged);
+  new MutationObserver(motionChanged).observe(body, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) reset(); });
+  addEventListener('pagehide', reset);
+})();

@@ -548,6 +548,41 @@ export default [
     ]
   },
   {
+    "id": "timespell",
+    "base": 500000,
+    "max": 1
+  },
+  {
+    "id": "rainspell",
+    "base": 2000000,
+    "max": 1
+  },
+  {
+    "id": "crewspell",
+    "base": 20000000,
+    "max": 1
+  },
+  {
+    "id": "gambler",
+    "base": 100000000,
+    "max": 1
+  },
+  {
+    "id": "featherfall",
+    "base": 1000000000,
+    "max": 1
+  },
+  {
+    "id": "spacesuit",
+    "base": 100000000,
+    "max": 1
+  },
+  {
+    "id": "mighty",
+    "base": 25000,
+    "max": 1
+  },
+  {
     "id": "phoenix",
     "base": 100000,
     "max": 1

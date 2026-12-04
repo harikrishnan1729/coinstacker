@@ -1,28 +1,159 @@
-/* Coin Stacker — place after the game's stylesheet.
- * All moving CSS properties are transform and opacity.
- * .storm-coin is deliberately untouched: its existing fall animation owns transform.
- */
-
-.magicfx-overlay,
-.magicfx-overlay * {
-  pointer-events: none !important;
-  user-select: none;
-}
-
+/* Spell materials and short feedback for the original workshop. */
 .magicfx-overlay {
   position: fixed;
-  inset: 0;
-  z-index: 2147483000;
+  inset: 0 auto auto 0;
+  display: block;
+  z-index: 35;
   overflow: hidden;
+  pointer-events: none;
+  user-select: none;
   contain: strict;
 }
 
-.magicfx-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
+body :is(#stage, #stackGhost, #denom) { transition: rotate .9s cubic-bezier(.66, .03, .28, .99); }
+body.magicfx-gravity :is(#stage, #stackGhost) { rotate: 180deg; }
+body.magicfx-gravity #denom { rotate: -180deg; }
+#stackScale { transition: opacity .24s ease-out; }
+body.magicfx-gravity #stackScale { opacity: .09; }
+
+body.magic-timespell #stage { filter: none; transition-property: rotate; }
+body.magicfx-timespell #stage {
+  filter: saturate(.49) contrast(1.05);
 }
 
+.helpers-hanging.mighty img,
+body.magicfx-mighty .helpers-hanging:not(.ghosts) img,
+body.magic-mighty .helpers-hanging:not(.ghosts) img {
+  filter: drop-shadow(0 1px 0 #4a2613) drop-shadow(-1px -1px 1px #f0bc62)
+    drop-shadow(0 0 4px #d98b41) !important;
+}
+
+.helpers-hanging.ghosts img {
+  opacity: .74;
+  filter: saturate(.24) contrast(1.14) brightness(1.18)
+    drop-shadow(-1px -1px 0 #9fc2bf) drop-shadow(2px 3px 0 #253f4a95) !important;
+}
+.helpers-hanging.ghosts .rope {
+  background: repeating-linear-gradient(160deg, #9eb7af 0 2px, #455e63 2px 5px);
+}
+.helpers-hanging.ghosts .hang {
+  animation: magicfx-crew-seat .98s both, hang-sway var(--sway) ease-in-out var(--delay) infinite;
+}
+.helpers-hanging.ghosts .hang:nth-child(3n + 1) { animation-delay: 90ms, var(--delay); }
+.helpers-hanging.ghosts .hang:nth-child(3n + 2) { animation-delay: 180ms, var(--delay); }
+@keyframes magicfx-crew-seat {
+  0% { translate: 0 -105%; opacity: 0; }
+  43% { opacity: .78; }
+  65% { translate: 0 5px; }
+  81% { translate: 0 -2px; }
+  100% { translate: 0 0; opacity: 1; }
+}
+
+/* The game uses animationend to clear a missed button. Keep its timing and hit area. */
+.storm-coin {
+  --magicfx-fall: 1;
+  border: 2px solid #74411b;
+  background: repeating-linear-gradient(91deg, transparent 0 3px, #59401c66 3px 4px),
+    linear-gradient(100deg, #925825 8%, #dda64d 29%, #f5ce73 44%, #92541f 79%);
+  box-shadow: 2px 2px 0 #2b1912a0;
+  animation-name: magicfx-storm-drop;
+}
+.storm-coin.rain { animation-name: magicfx-rain-drop; }
+.storm-coin::before {
+  content: "";
+  position: absolute;
+  inset: 2px 3px 5px 2px;
+  border: 1px solid #f9d58a;
+  border-radius: 50%;
+  background: linear-gradient(143deg, #ffe5a7, #c99743 58%, #9f6026);
+  box-shadow: inset 0 0 0 2px #986028, inset 0 0 0 4px #dfad54;
+}
+.storm-coin::after {
+  content: "";
+  position: absolute;
+  inset: 31% 35% 36% 32%;
+  background: #8b541f;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.storm-coin.rain::before {
+  background: linear-gradient(140deg, #fff0bc, #dbae5c 55%, #af7b37);
+}
+.storm-coin:focus-visible { outline: 2px solid #fff0c6; outline-offset: 3px; }
+@keyframes magicfx-storm-drop {
+  0% {
+    transform: translateX(calc(-13px * var(--magicfx-fall))) rotate(calc(-18deg * var(--magicfx-fall))) scaleX(calc(1 - .15 * var(--magicfx-fall)));
+    animation-timing-function: cubic-bezier(.6, .07, .92, .61);
+  }
+  43% { transform: translate(calc(-4px * var(--magicfx-fall)), calc(40vh * var(--magicfx-fall))) rotate(calc(133deg * var(--magicfx-fall))) scaleX(calc(1 - .39 * var(--magicfx-fall))); }
+  75% { transform: translate(calc(13px * var(--magicfx-fall)), calc(77vh * var(--magicfx-fall))) rotate(calc(234deg * var(--magicfx-fall))) scaleX(calc(1 - .03 * var(--magicfx-fall))); }
+  100% { transform: translate(calc(29px * var(--magicfx-fall)), calc((100vh + 80px) * var(--magicfx-fall))) rotate(calc(322deg * var(--magicfx-fall))) scaleX(calc(1 - .30 * var(--magicfx-fall))); }
+}
+@keyframes magicfx-rain-drop {
+  0% {
+    transform: translate(0, 0) rotate(calc(12deg * var(--magicfx-fall))) scaleX(calc(1 - .08 * var(--magicfx-fall)));
+    animation-timing-function: cubic-bezier(.5, .07, .81, .56);
+  }
+  50% { transform: translate(calc(5px * var(--magicfx-fall)), calc(44vh * var(--magicfx-fall))) rotate(calc(73deg * var(--magicfx-fall))) scaleX(calc(1 - .38 * var(--magicfx-fall))); }
+  100% { transform: translate(calc(14px * var(--magicfx-fall)), calc((100vh + 80px) * var(--magicfx-fall))) rotate(calc(162deg * var(--magicfx-fall))) scaleX(calc(1 - .06 * var(--magicfx-fall))); }
+}
+
+/* The old Featherfall sprites keep their cleanup event while the canvas draws the feathers. */
+.feather-fall { visibility: hidden; }
+
+.coin.struck { animation: magicfx-strike .19s both; }
+.coin.shake { animation: magicfx-rim .22s both; }
+@keyframes magicfx-strike {
+  0% { transform: none; }
+  18% { transform: translateY(3px) scale(1.025, .944); animation-timing-function: ease-out; }
+  54% { transform: translateY(-1px) scale(.992, 1.019); }
+  78% { transform: translateY(.5px) scale(1.003, .995); }
+  100% { transform: none; }
+}
+@keyframes magicfx-rim {
+  0% { transform: none; }
+  19% { transform: translate(3px, 2px) rotate(2deg) scaleY(.959); }
+  43% { transform: translate(-3px, 0) rotate(-1.1deg); }
+  67% { transform: translate(1px, 0) rotate(.4deg); }
+  100% { transform: none; }
+}
+.tile.bought .tile-thumb img,
+.tile.bought .tile-top svg.i { animation: magicfx-shop-seat .34s both; }
+@keyframes magicfx-shop-seat {
+  0% { scale: 1; }
+  22% { scale: 1.06 .94; filter: brightness(1.22); }
+  52% { scale: .99 1.025; }
+  100% { scale: 1; }
+}
+
+.scene-upgrade { animation: magicfx-brass-ticket 1.8s both; }
+@keyframes magicfx-brass-ticket {
+  0% { opacity: 0; translate: -50% 7px; }
+  12% { opacity: 1; translate: -50% -1px; }
+  19%, 77% { opacity: 1; translate: -50% 0; }
+  100% { opacity: 0; translate: -50% -3px; }
+}
+
+/* Keep collectible coins still for their full collectible lifetime in reduced motion. */
+body.reduce .storm-coin { top: 42vh; --magicfx-fall: 0; }
+body.reduce .magicfx-overlay { display: none; }
+body.reduce :is(#stage, #stackGhost, #denom), body.reduce.magicfx-gravity :is(#stage, #stackGhost, #denom) { rotate: none; transition: none; }
+body.reduce #stackScale { transition: none; }
+body.reduce .coin:is(.struck, .shake),
+body.reduce .tile.bought :is(img, svg.i),
+body.reduce .tile-up.bought,
+body.reduce .helpers-hanging.ghosts .hang,
+body.reduce .scene-upgrade { animation: none; }
+body.reduce .scene-upgrade { translate: -50% 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .storm-coin { top: 42vh; --magicfx-fall: 0; }
+  .magicfx-overlay { display: none; }
+  body :is(#stage, #stackGhost, #denom), body.magicfx-gravity :is(#stage, #stackGhost, #denom) { rotate: none; transition: none; }
+  #stackScale { transition: none; }
+  .coin:is(.struck, .shake), .tile.bought :is(img, svg.i), .tile-up.bought,
+  .helpers-hanging .hang, .helpers-hanging.ghosts .hang, .scene-upgrade { animation: none; }
+  .scene-upgrade { translate: -50% 0; }
+}
 /* THEATRE CURTAIN
  * Works with <dialog id="stackVisit"> or an element with that ID inside a dialog.
  * The closed-curtain class may be on #stackVisit or one of its ancestors.

@@ -17,7 +17,7 @@ export function advance(old, input, now){
   const count=id=>s.owned[id]||0;
   const bonus=()=> (1+.1*s.ingots)*(1+.06*Math.log2(1+s.stack/10));
   function earn(n){const gain=Math.min(n,Math.max(0,1e21-s.coins));s.coins+=gain;s.balance+=gain;s.stack+=gain;s.earnedRun+=gain;s.best=Math.max(s.best,s.stack);}
-  const cps=catalog.reduce((sum,t)=>sum+(t.cps||0)*count(t.id)*upgradeMult(count(t.id+'_up'))*(t.id==='apprentice'?1.5**count('helperup'):1),0);
+  const cps=catalog.reduce((sum,t)=>sum+(t.cps||0)*count(t.id)*upgradeMult(count(t.id+'_up'))*(t.id==='apprentice'?1.5**count('helperup')*(count('mighty')?2:1)*(count('spacesuit')?1.5:1):1),0);
   earn(dt*cps*1.5**count('fairy')*bonus());
   s.seconds+=dt;
   s.budget=Math.min(240,s.budget+dt*4+(old.revision?0:1));
@@ -41,10 +41,12 @@ export function advance(old, input, now){
           if(s.batches.length>24)s.batches.shift();
         }
       }
-    } else if(action==='topple'||action==='melt'){
+    } else if(action==='cast:featherfall' && count('featherfall') && now-(s.featherAt||0)>=1700000){
+      s.featherAt=now;s.stack=s.balance=s.earnedRun=0;s.face=0;s.batches=[];
+    } else if(action==='topple'||action==='melt'||action==='cast:featherfall'){
       if(action==='melt'){const g=Math.floor(Math.cbrt(s.earnedRun/1e8));if(!g)continue;s.ingots+=g;}
       // a topple remembers what you had, to sell it back at 95% off; melting down starts clean
-      if(action==='topple'){s.rebuild={...s.rebuild};for(const [id,n] of Object.entries(s.owned))s.rebuild[id]=Math.max(n,s.rebuild[id]||0);}
+      if(action!=='melt'){s.rebuild={...s.rebuild};for(const [id,n] of Object.entries(s.owned))s.rebuild[id]=Math.max(n,s.rebuild[id]||0);}
       else s.rebuild={};
       s.stack=s.balance=s.earnedRun=0;s.owned={};s.face=0;s.batches=[];
     } else if(action==='cast:phoenix'){

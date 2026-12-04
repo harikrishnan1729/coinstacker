@@ -65,10 +65,10 @@ const INGOT_BONUS = .1;
 const globalMult = () => (1 + .05*own('ledger')) * (1 + INGOT_BONUS*S.ingots) * buffMult();
 const stackBonus = () => 1 + .06*Math.log2(1 + S.stack/10);
 // each owned "twice as fast" upgrade doubles its tool; helpers instead get 50% faster per level of their arrow upgrade
-const toolMult = id => upgradeMult(id, own(id + '_up')) * (id === 'apprentice' ? Math.pow(HELPER_UP_STEP, own('helperup')) : 1);
+const toolMult = id => upgradeMult(id, own(id + '_up')) * (id === 'apprentice' ? Math.pow(HELPER_UP_STEP, own('helperup')) * (own('mighty') ? 2 : 1) * (own('spacesuit') ? 1.5 : 1) : 1);
 const baseCps = () => UPGRADES.reduce((a,u) => a + (u.cps ? u.cps*own(u.id)*toolMult(u.id) : 0), 0);
 // Shining coins: a Gold rush (x7 per second for 77 s) or a Golden touch (x77 per click for 13 s)
-const buffs = {rushUntil: 0, touchUntil: 0};
+const buffs = {rushUntil: 0, touchUntil: 0, crewUntil: 0};
 const buffMult = () => 1;   // all-output buffs would go here
 const rushMult = () => performance.now() < buffs.rushUntil ? 7 : 1;
 const touchMult = () => performance.now() < buffs.touchUntil ? 77 : 1;
@@ -76,7 +76,7 @@ const touchMult = () => performance.now() < buffs.touchUntil ? 77 : 1;
 const fairyMult = () => Math.pow(FAIRY_STEP, own('fairy'));
 // Everything that multiplies automatic production, in one place so the header total and each tool's figure agree.
 const cpsMult = () => globalMult() * stackBonus() * rushMult() * fairyMult();
-const cps = () => baseCps() * cpsMult();
+const cps = () => baseCps() * cpsMult() * (performance.now() < buffs.crewUntil ? 1.6 : 1);   // Crew Spell
 // One tool's output: owned x base CPS x its own upgrades (2 per upgrade bought) x the multipliers above
 const toolPer = u => u.cps * toolMult(u.id) * cpsMult();      // one of them, per second
 const toolTotal = u => toolPer(u) * own(u.id);                 // all you own, per second
@@ -105,7 +105,7 @@ const TOPPLE_CLICK_RATE = 7;
 // It reaches 1 on the click before the stack goes (the 8th click in a second, or the lean passing its limit).
 const clicksInLastSecond = () => { const now = performance.now(); return clickTimes.reduce((n, t) => n + (now - t < 1000), 0); };
 // Clicking at the safe pace adds nothing; the meter fills as you click faster, and is full at 7 a second.
-const toppleRisk = () => Math.min(1, Math.max(lean / leanLimit(), (clicksInLastSecond() - safeRate()) / Math.max(1, TOPPLE_CLICK_RATE - safeRate())));
+const toppleRisk = () => timeOn() || gravityOn() ? 0 : Math.min(1, Math.max(lean / leanLimit(), (clicksInLastSecond() - safeRate()) / Math.max(1, TOPPLE_CLICK_RATE - safeRate())));
 const safeRate = () => 4 + own('base') + own('hands') + (S.settings.slow ? 3 : 0);
 /* Ranking rating. How much you have earned counts, and so does how quickly you got it.
      rating = 100 * log10(1 + coins)                       size of the fortune

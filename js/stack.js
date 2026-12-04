@@ -226,6 +226,7 @@ function updateCamera(dt){
 }
 
 function swayDeg(t){
+  if (timeOn()) return shownLean;   // Time Spell: the stack holds still
   const amp = ((S.settings.reduce ? .15 : .4) + .3*Math.log10(1 + S.stack)) * (1 + (S.settings.reduce ? 0 : .18 * Math.min(wobbleLevel, 14) * handsSteady())) * stickSteady() * wobbleGrowth(4) * (wagerOn() ? 2 : 1);
   return shownLean + Math.sin(t*1.7)*amp + Math.sin(t*2.9)*amp*.25;
 }

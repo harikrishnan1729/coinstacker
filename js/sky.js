@@ -128,6 +128,7 @@ function drawSkyFx(L, t){
   const space = smooth01((m - SKY_DARK_FROM_M) / (SKY_SPACE_M - SKY_DARK_FROM_M));
   if (clear > 0 && space < 1) drawClearSky(skx, clear);
   if (space > 0) drawSpace(skx, t, space);
+  if (m > (window.SPACE_REVEAL_FROM_M || SKY_SPACE_M) && typeof drawDeepSpace === 'function'){ skx.save(); drawDeepSpace(skx, t, m, W, H); skx.restore(); }
   if (birds > 0 || flocks.length) drawBirds(skx, t, dt, climbed, birds);
   skx.globalAlpha = 1;
 }

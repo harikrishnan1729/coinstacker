@@ -46,7 +46,7 @@ function upgradedHelperArt(level){
 const HANG_ROPE_X = .523;            // where the rope meets the top of the picture, across its width
 // [rope across the scene (0..1), extra rope in px, size]
 const HANG_SPOTS = [[.22, 40, 1], [.78, 70, 1], [.1, 120, .85], [.9, 24, .9], [.34, 150, .8], [.66, 110, .85],
-  [.05, 64, .75], [.95, 140, .75], [.28, 8, .7], [.72, 180, .7], [.5, 0, .62], [.16, 200, .65]];
+  [.05, 64, .75]];   // at most 7 are drawn, so they do not block the view
 const hangHost = document.createElement('div');
 hangHost.className = 'helpers-hanging'; hangHost.setAttribute('aria-hidden', 'true');
 tabletop.appendChild(hangHost);
@@ -62,15 +62,19 @@ function hangingHelper(i){
   el.innerHTML = '<div class="rope"></div><img src="assets/img/helper-hanging.png" alt="" draggable="false">';
   return el;
 }
+const SUIT_ART = 'assets/img/helper-spacesuit.png';
+let suited = false;
 function syncHangingHelpers(){
   const want = Math.min(HANG_SPOTS.length, own('apprentice'));
   const level = Math.min(U.helperup.max, own('helperup'));
-  const changed = level !== helperLook || want !== hangHost.children.length;
+  const changed = level !== helperLook || want !== hangHost.children.length || suited !== !!own('spacesuit');
+  suited = !!own('spacesuit');
   helperLook = level;
+  hangHost.classList.toggle('mighty', !!own('mighty'));
   while (hangHost.children.length < want) hangHost.appendChild(hangingHelper(hangHost.children.length));
   while (hangHost.children.length > want) hangHost.lastChild.remove();
   if (changed){
-    const art = upgradedHelperArt(level);
+    const art = suited ? SUIT_ART : upgradedHelperArt(level);
     for (const image of hangHost.querySelectorAll('img')) image.src = art;
     hangHost.classList.toggle('masterwork', level === U.helperup.max);
   }

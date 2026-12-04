@@ -21,7 +21,7 @@ function strike(clientX, clientY){
   if (S.stack > S.bestStack) S.bestStack = S.stack;
 
   const safe = safeRate();
-  if (rate > safe && now > graceUntil && !gravityOn() && !(Math.random() < .1*own('nerves'))) {
+  if (rate > safe && now > graceUntil && !gravityOn() && !timeOn() && !(Math.random() < .1*own('nerves'))) {
     const hf = Math.min(1.8, .6 + .25*Math.log10(1 + S.stack));
     lean += (rate - safe) * (S.settings.slow ? .22 : .35) * hf * stickBrace() * (wagerOn() ? 2 : 1);
     if (S.stack < 10) lean = Math.min(lean, leanLimit()*.9);
@@ -38,7 +38,7 @@ function strike(clientX, clientY){
   coinEl.classList.remove('struck','shake'); void coinEl.offsetWidth;
   coinEl.classList.add(risky && !S.settings.reduce ? 'shake' : 'struck');
   // More than 7 clicks in a second topples the stack outright; below that, leaning too far does
-  if (!gravityOn() && now > graceUntil - 1000 && (rate > TOPPLE_CLICK_RATE || lean >= leanLimit())){
+  if (!gravityOn() && !timeOn() && now > graceUntil - 1000 && (rate > TOPPLE_CLICK_RATE || lean >= leanLimit())){
     // the meter fills to the top for a moment, then the stack goes over
     toppleDue = true; setTransform($('leanBar'), 'scaleX(1)'); $('lean').classList.add('warn');
     setTimeout(() => { toppleDue = false; topple(); }, S.settings.reduce ? 0 : 220);
@@ -51,7 +51,7 @@ function floatText(x, y, text, kind){
   if (floats > 14) return;
   const el = document.createElement('div');
   el.className = 'float ' + kind; el.setAttribute('aria-hidden','true');
-  el.innerHTML = text + (kind ? `<small>${{lucky:'Lucky strike', misprint:'Misprint', shine:'Shining coin'}[kind]}</small>` : '');
+  el.innerHTML = text + ({lucky:'Lucky strike', misprint:'Misprint', shine:'Shining coin'}[kind] ? `<small>${{lucky:'Lucky strike', misprint:'Misprint', shine:'Shining coin'}[kind]}</small>` : '');
   el.style.left = x + 'px'; el.style.top = (y - 24) + 'px';
   if (S.settings.reduce) el.style.animation = 'none', setTimeout(() => el.remove(), 500);
   document.body.appendChild(el); floats++;

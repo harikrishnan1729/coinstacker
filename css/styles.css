@@ -1263,3 +1263,49 @@ body.reduce #stackVisit .curtain-valance,body.reduce #stackVisit .curtain-card{t
 .brand .brand-title,.store-head #storeLabel{font-family:Pixelitta,Pixelta,"Stack Arcade Display",ui-monospace,monospace!important;font-style:italic!important}
 .store-head #storeLabel{font-size:26px;line-height:30px;text-transform:none}
 .brand .brand-title{text-transform:none}
+
+/* Production Spell: the whole crew glows */
+.helpers-hanging.mighty img{filter:drop-shadow(0 0 3px #fff2a8) drop-shadow(0 0 9px #ffc637)!important}
+
+/* Time, Rain, Crew and Featherfall spells */
+body.magic-timespell #stage{filter:saturate(.35) brightness(1.12) hue-rotate(15deg);transition:filter .4s}
+.storm-coin.rain{width:34px;height:34px;animation-duration:2s}
+.helpers-hanging.ghosts img{opacity:.55;filter:brightness(1.5) saturate(.25) drop-shadow(0 0 8px #bfe6ff)!important}
+.feather-fall{position:fixed;top:-70px;width:46px;height:46px;z-index:60;pointer-events:none;image-rendering:pixelated;animation:feather-fall 3.6s ease-in both}
+@keyframes feather-fall{0%{transform:translate(0,0) rotate(-30deg)}25%{transform:translate(40px,28vh) rotate(25deg)}50%{transform:translate(-34px,55vh) rotate(-25deg)}75%{transform:translate(36px,84vh) rotate(22deg)}100%{transform:translate(0,115vh) rotate(-10deg)}}
+
+/* Inventory squares stop growing, so the stack keeps its room on tablet and narrow windows */
+.foot-row .inventory{grid-template-columns:repeat(4,minmax(0,52px));justify-content:center}
+@container (min-width:520px){.foot-row .inventory{grid-template-columns:repeat(6,minmax(0,48px))}}
+
+/* Inventory with depth: a raised wooden chest tray, deep wells, and items standing up out of them */
+#inventory.inventory{gap:4px;padding:5px 5px 6px;border:2px solid #1d1007;border-radius:6px;
+  background:repeating-linear-gradient(178deg,rgba(255,226,170,.09) 0 1px,transparent 1px 5px,rgba(50,26,9,.18) 5px 6px,transparent 6px 11px),linear-gradient(180deg,#b07c48 0%,#8c5e34 45%,#6b4424 100%);
+  box-shadow:inset 0 1px 0 #cfa26b,inset 0 -1px 0 #4a2e17,0 2px 0 #2c190b,0 3px 6px rgba(0,0,0,.3)}
+#inventory.inventory .slot{position:relative;border-radius:3px;border:1px solid #3a2312;
+  background:#5a3a20;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
+#inventory.inventory .slot:has(img){background:radial-gradient(circle at 50% 58%,rgba(255,214,130,.36),transparent 66%),linear-gradient(180deg,#2c190b,#5a3a1e)}
+/* a soft shadow where each item rests */
+#inventory.inventory .slot:has(img)::after{content:"";position:absolute;left:18%;right:18%;bottom:5%;height:14%;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.45),transparent 70%)}
+#inventory.inventory .slot img{position:absolute;z-index:1;inset:auto;left:8%;top:6%;width:84%;height:84%;object-fit:contain;
+  filter:drop-shadow(1px 2px 1px rgba(0,0,0,.4));transition:transform .15s ease}
+#inventory.inventory .slot:has(img):hover img{transform:translateY(-1px) scale(1.06)}
+body.reduce #inventory.inventory .slot img{transition:none}
+#inventory.inventory .inventory-level{z-index:2}
+
+/* Short footer so the stack scene is taller: the height box keeps only its count, the inventory runs long (6 x 2) */
+.stack-foot .stack-box .stack-level,.stack-foot .stack-box .stack-sub{display:none}
+html body .stack-foot{padding:6px 8px}
+html body .stack-foot .foot-row{grid-template-columns:minmax(62px,auto) minmax(0,1fr);gap:6px}
+html body .stack-foot .stack-box{padding:2px 6px}
+html body .stack-foot .stack-box .stack-height{flex-direction:column;align-items:center;gap:0}
+html body .foot-row #inventory.inventory{grid-template-columns:repeat(6,minmax(0,48px));justify-content:center;gap:3px;padding:4px}
+
+/* A wider stack view: the room comes from the coin column */
+@media(min-width:851px){.play{grid-template-columns:minmax(0,.96fr) minmax(0,1.02fr) minmax(0,1fr)}}
+
+/* spell messages and the running-spell countdown */
+.float.spell{color:#ffe9a8;text-shadow:0 2px 0 #1a0f07,0 0 10px rgba(255,200,90,.8);white-space:nowrap}
+.spell-clock{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+.spell-clock span{padding:3px 10px;white-space:nowrap;background:#2e1e16ee;border:1px solid #e6b65a;border-radius:4px;color:#ffe9a8;font:400 14px/18px var(--sans)}
