@@ -151,7 +151,7 @@ function upgradeTip(u){
     meta: u.inline ? `${U[u.inline].name} upgrade · level ${n} of ${u.max}` : `${cat.name} · owned ${n} of ${u.max}`,
     lines: [u.desc, effectText(u),
       maxed ? 'Fully bought' : (u.max === 1 ? `Price ${fmt(p)}` : `${rebuilding(u) ? 'Rebuild price (95% off)' : 'Price'} ${fmt(p)} · next ${fmt(costAt(u, n + 1))}`),
-      needsHelper(u) ? 'Hire a helper first: helpers do the buying' : (!maxed && need ? `${fmt(need)} more needed` : '')]
+      needsHelper(u) ? 'Hire a helper first: helpers do the buying' : spaceOnly(u) ? 'Stack up to space (100 km) to buy these' : (!maxed && need ? `${fmt(need)} more needed` : '')]
   };
 }
 // The description now appears as a hover card on the tile (and on keyboard focus).
@@ -193,6 +193,8 @@ function mysteryInStore(u){
 const isMystery = u => tiles[u.id] && tiles[u.id].mystery;
 // the furthest tool tier owned so far this run
 const toolsReached = () => STORE_TOOLS.reduce((m, id, i) => own(id) ? i : m, -1);
+// Spacesuits are sold only while the stack is up in space (the ranking server checks the same)
+const spaceOnly = u => u.id === 'spacesuit' && !own(u.id) && metresOf(S.stack) < SKY_SPACE_M;
 function buy(u, upgrade = false){
   if (VISIT_MODE || u.placeholder) return;
   if (TEST_MODE) S.coins = Math.max(S.coins, TEST_BALANCE);   // test mode: the balance never runs out
@@ -200,7 +202,7 @@ function buy(u, upgrade = false){
   if (n >= u.max) return;
   const short = u.reqs && own(u.inline) < u.reqs[n];   // a tool upgrade waits until you own enough of the tool
   const showPurchaseDetail = () => upgrade ? showRepeatUpgrade(u) : showDetail(u);
-  if (needsHelper(u) || short || (u.inline && !own(u.inline)) || (repeatTools.has(u.id) && upgrade !== (n > 0)) || S.coins < p) {
+  if (needsHelper(u) || short || (u.inline && !own(u.inline)) || (repeatTools.has(u.id) && upgrade !== (n > 0)) || S.coins < p || spaceOnly(u)) {
     clink(320, .06, 2.1, .08); showPurchaseDetail(); return;
   }
   const cpsBefore = cps(), clickBefore = clickPower();

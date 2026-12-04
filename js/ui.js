@@ -154,7 +154,7 @@ function ui(full){
     // It glows once you can afford it, and buying it blind reveals it. The Helper is the one exception: it starts the game.
     const visible = !VISIT_MODE || n > 0;   // every tool is on show from the start; a visit shows only what they own
     const show = visible, mystery = visible && !n && u.id !== 'apprentice' && !S.rebuild[u.id];
-    const can = !VISIT_MODE && !maxed && !needsHelper(u) && S.coins >= p;
+    const can = !VISIT_MODE && !maxed && !needsHelper(u) && S.coins >= p && !spaceOnly(u);
     t.el.classList.toggle('can', can); t.el.classList.toggle('maxed', maxed);
     // a tool you cannot pay for yet is dimmed, like the locked ones
     t.el.classList.toggle('poor', !VISIT_MODE && u.cat === 'auto' && !mystery && !maxed && !can);

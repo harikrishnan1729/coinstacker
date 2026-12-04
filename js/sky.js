@@ -115,7 +115,7 @@ function drawSkyFx(L, t){
   const dt = Math.min(.1, Math.max(0, t - skyLastT)); skyLastT = t;
   const climbed = climb - skyLastClimb; skyLastClimb = climb;
 
-  const m = metresOf(L.total || 0);
+  const m = metresOf(typeof shownStack === 'function' ? shownStack() : L.total || 0);
   const birds = smooth01((m - SKY_BIRDS_FROM_M * .7) / (SKY_BIRDS_FROM_M * .5)) * (1 - smooth01((m - SKY_BIRDS_TO_M) / 600));
   if (birds <= 0) flocks.length = 0;
   if (m < SKY_BIRDS_FROM_M * .7 && !flocks.length){

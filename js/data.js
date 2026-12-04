@@ -135,7 +135,7 @@ const ALL_UPGRADES = [
   ...TOOLS.map(([id, name, icon, base, cps, desc]) => ({id, cat:'auto', name, icon, base, growth: LADDER.includes(id) ? LADDER_GROWTH : 1.16, max: id === 'apprentice' ? MAX_HELPERS : 40, cps, desc,
     prices: id === 'apprentice' ? HELPER_PRICES : undefined,
     effect: id === 'apprentice' ? `Up to ${MAX_HELPERS} helpers in all` : ''})).flatMap(u => u.id !== 'apprentice' ? [u] : [u,
-    {id:'spacesuit', cat:'auto', name:'Spacesuits', icon:'pointer', base:2e7, max:1, reveal:true, effect:'Your helpers suit up and work 50% faster', desc:'Pressurised, polished and ready for the long way up'},
+    {id:'spacesuit', cat:'auto', name:'Spacesuits', icon:'pointer', base:2e7, max:1, reveal:true, effect:'Sold once your stack reaches space (100 km). Your helpers suit up and work 50% faster', desc:'Pressurised, polished and ready for the long way up'},
     {id:'gloves', cat:'auto', name:'Gloves', icon:'pointer', base:GLOVES_PRICES[0], prices:GLOVES_PRICES, max:GLOVES_PRICES.length, reveal:true, effect:'+25% coins per click each pair', desc:'Golden gloves. Every pair you wear makes each strike land heavier'},
     {id:'musicbox', cat:'auto', name:'Music box', icon:'pointer', base:MUSIC_PRICES[0], prices:MUSIC_PRICES, max:MUSIC_PRICES.length, reveal:true, effect:'Steady clicking builds a tune: +2% coins per click for each note (up to 10), for each box', desc:'A little wind-up tune. Strike in time with it and every note makes the next one land heavier'},
     {id:'sticks', cat:'auto', name:'Support sticks', icon:'layers', base:250, growth:1.6, max:10, reveal:true, effect:'8% less wobble and 5% less lean each', desc:'Build a pair of supports, then reinforce it with stronger wood and metalwork'},

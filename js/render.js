@@ -74,7 +74,9 @@ function startCollapse(layout, leanAngle){
       loose: false, grounded: false
     };
   });
-  return {direction, coins, baseOffset, age: 0, sounded: false};
+  // above the atmosphere there is nothing to fall onto: the stack drifts apart instead
+  const zeroG = metresOf(layout.total) >= SKY_SPACE_M;
+  return {direction, coins, baseOffset, age: 0, sounded: false, zeroG, total: layout.total};
 }
 
 function contactRadius(angle, coin){
@@ -83,6 +85,24 @@ function contactRadius(angle, coin){
 
 function advanceCollapse(spill, dt){
   spill.age += dt;
+  if (spill.zeroG){
+    // Zero gravity: coins come loose from the top down and float off slowly, turning, never landing.
+    for (const coin of spill.coins){
+      if (!coin.loose){
+        coin.x = coin.originX; coin.y = coin.originY;   // still part of the stack until it comes loose
+        if (spill.age < coin.releaseAt * 1.6) continue;
+        coin.loose = true;
+        const push = 18 + coin.scatter * .7, around = Math.random() * Math.PI * 2;
+        coin.vx = spill.direction * push * .8 + Math.cos(around) * 26;
+        coin.vy = -12 - Math.random() * 30 + Math.sin(around) * 18;
+        coin.angularVelocity = (Math.random() - .5) * 2.4;
+      }
+      coin.x += coin.vx * dt;
+      coin.y += coin.vy * dt;
+      coin.angle += coin.angularVelocity * dt;
+    }
+    return false;
+  }
   const {age, direction} = spill;
   const pivot = direction * (spill.coins[0]?.width || 0) * .25;
   const angle = direction * Math.min(1.08, .5 * FALL_ACCELERATION * age * age);
@@ -164,7 +184,7 @@ function drawCollapse(c, layout, dt){
   }
   const opacity = Math.min(1, Math.max(0, (SPILL_LIFETIME - spill.age) / .55));
   const ordered = [...spill.coins].sort((a,b) => a.y + a.depth - b.y - b.depth);
-  if (layout.floorY < H + EH) for (const coin of ordered){
+  if (!spill.zeroG && layout.floorY < H + EH) for (const coin of ordered){
     const x = layout.cxm + coin.x;
     const y = layout.floorY + coin.depth;
     const gap = Math.max(0, spill.baseOffset - coin.y - contactRadius(coin.angle, coin));
@@ -177,7 +197,7 @@ function drawCollapse(c, layout, dt){
   // Draw the intact portion bottom first, then the loose coins back to front.
   const foreground = ordered.filter(coin => coin.loose);
   const attached = spill.coins.filter(coin => !coin.loose);
-  c.globalAlpha = 1;
+  c.globalAlpha = spill.zeroG ? opacity : 1;   // drifting coins fade into the dark
   for (const coin of foreground.concat(attached)){
     c.save();
     c.translate(layout.cxm + coin.x, layout.floorY - spill.baseOffset + coin.depth + coin.y);

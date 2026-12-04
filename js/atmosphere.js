@@ -70,7 +70,7 @@ const CLIMATES = {
 /* ---------- state ---------- */
 let atmoMode = 'clock', climateKey = 'clear', lastHour = -1, lastAir = -1, lastRays = '', W = 0, H = 0;
 // 1 in the air we breathe, fading to 0 by the time the sky goes dark: weather and the day or night sky end where space begins
-const airAt = () => { const m = typeof metresOf === 'function' ? metresOf(S.stack) : 0, t = Math.max(0, Math.min(1, (m - SKY_CLOUDS_TOP_M) / (SKY_DARK_FROM_M - SKY_CLOUDS_TOP_M))); return 1 - t * t * (3 - 2 * t); };
+const airAt = () => { const m = typeof metresOf === 'function' ? metresOf(typeof shownStack === 'function' ? shownStack() : S.stack) : 0, t = Math.max(0, Math.min(1, (m - SKY_CLOUDS_TOP_M) / (SKY_DARK_FROM_M - SKY_CLOUDS_TOP_M))); return 1 - t * t * (3 - 2 * t); };
 const filterOf = ([b, s, w]) => Math.abs(b - 1) < .005 && Math.abs(s - 1) < .005 && w < .005 ? 'none'
   : `brightness(${b.toFixed(3)}) saturate(${s.toFixed(3)}) sepia(${w.toFixed(3)})`;
 function setFilter(els, f){ for (const el of els) if (el && el.__atmo !== f){ el.__atmo = f; el.style.filter = f === 'none' ? '' : f; } }

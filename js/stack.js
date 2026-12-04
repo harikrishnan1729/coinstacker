@@ -75,7 +75,9 @@ function coinAtLevel(level, total = Math.floor(S.stack)){
   return total - unsquash(projectedLevels(total) - level);
 }
 // Pixels climbed so far, counting every coin at full size. Moves the sky one coin per coin, even far up.
-const climbedPx = () => (cameraLift + T * Math.max(0, Math.floor(S.stack) - projectedLevels(Math.floor(S.stack))));
+// the height the scene shows: the stack, or in space the stack that just broke up, until its coins have drifted off
+const shownStack = () => collapse?.zeroG ? collapse.total : S.stack;
+const climbedPx = () => (cameraLift + T * Math.max(0, Math.floor(shownStack()) - projectedLevels(Math.floor(shownStack()))));
 function layout(){
   const total = Math.floor(S.stack);
   return {floorY: tableLevel() + cameraLift, n: projectedLevels(total), total, cxm: coinAxis()};
@@ -216,7 +218,7 @@ function positionCamera(lift){
 }
 
 function updateCamera(dt){
-  if (collapse && collapse.age < 1.15) return;
+  if (collapse && (collapse.zeroG || collapse.age < 1.15)) return;   // in space, watch the coins drift off first
   const target = stackCameraTarget();
   if (S.settings.reduce){ positionCamera(target); return; }
   // A fast-growing stack may run only a little ahead of the camera, so its top stays near the middle.

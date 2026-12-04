@@ -67,8 +67,9 @@ let suited = false;
 function syncHangingHelpers(){
   const want = Math.min(HANG_SPOTS.length, own('apprentice'));
   const level = Math.min(U.helperup.max, own('helperup'));
-  const changed = level !== helperLook || want !== hangHost.children.length || suited !== !!own('spacesuit');
-  suited = !!own('spacesuit');
+  const inSuits = !!own('spacesuit') && metresOf(S.stack) >= SKY_SPACE_M;   // suits go on in space
+  const changed = level !== helperLook || want !== hangHost.children.length || suited !== inSuits;
+  suited = inSuits;
   helperLook = level;
   hangHost.classList.toggle('mighty', !!own('mighty'));
   while (hangHost.children.length < want) hangHost.appendChild(hangingHelper(hangHost.children.length));

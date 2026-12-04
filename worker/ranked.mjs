@@ -7,6 +7,8 @@ export const MIN_WRITE_MS = 25000;
 // clicked faster than 7 a second, so a batch claiming more over its whole span came from a script.
 export const BOT_CLICKS_PER_SECOND = 15;
 export const STRIKES_TO_BAN = 3, STRIKE_FORGIVE_MS = 3600000, BAN_MS = 7*86400000;
+// coins in a 100 km stack, the same formula as js/scale.js with the real barn (123 storeys)
+export const SPACE_COINS = Math.ceil(1e8 / (3500 / (820 * (1 + 123 * 276 / 1740))));
 export const REMOVED = new Set(['wager','gravity','blackhole','storm','cast:blackhole']);
 // must match upgradeMult in js/data.js
 export const upgradeMult = level => 2**Math.min(level,4) * 1.12**Math.max(0,level-4);
@@ -64,7 +66,7 @@ export function advance(old, input, now){
         const gain=Math.min(cps*1.5**count('fairy')*bonus()*300,Math.max(0,1e21-s.coins));s.coins+=gain;s.balance+=gain;s.earnedRun+=gain;s.stack=0;s.batches=[];}
     } else if(tools.has(action)){
       const t=tools.get(action), n=count(action);
-      if(n>=t.max || (action!=='apprentice'&&!count('apprentice')) || (t.inline && count(t.inline)<(t.reqs?.[n]||1))) continue;
+      if(n>=t.max || (action==='spacesuit'&&s.stack<SPACE_COINS) || (action!=='apprentice'&&!count('apprentice')) || (t.inline && count(t.inline)<(t.reqs?.[n]||1))) continue;
       const full=t.prices?.[n]??Math.ceil(t.base*(t.growth||1)**n);
       const price=n<(s.rebuild?.[action]||0)?Math.ceil(full/20):full;
       if(s.balance>=price){s.balance-=price;s.owned[action]=n+1;}
