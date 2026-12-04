@@ -102,7 +102,7 @@ const OPENING_PIXEL = 266;
 const OPENING_X = PORTRAIT_WIDTH - 106;
 const FARMHOUSE_ZOOM = 3.42;
 const TABLE_SEAT = 4;
-// One storey of the barn wall, rows 1290 to 1566 of the painting (assets/img/barn-band.png): repeated to make the tall barn.
+// One storey of the barn wall, rows 1290 to 1566 of the painting (assets/img/barn-band.webp): repeated to make the tall barn.
 const STOREY_TOP = 1290, STOREY_BOTTOM = 1566;
 const barnWallEl = document.querySelector('.barn-wall'), barnLowerEl = document.querySelector('.barn-lower');
 

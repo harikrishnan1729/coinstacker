@@ -8,7 +8,7 @@ helperPortrait.addEventListener('load', () => {
   helperLook = -1;
   syncHangingHelpers();
 });
-helperPortrait.src = 'assets/img/helper-hanging.png';
+helperPortrait.src = 'assets/img/helper-hanging.webp';
 // Cloth colors for levels 1–10. Cream highlights and other neutrals stay intact.
 const HELPER_CLOTH = [
   [27, 139, 145], [42, 139, 78], [123, 145, 48], [180, 110, 38], [168, 61, 48],
@@ -59,10 +59,10 @@ function hangingHelper(i){
   el.style.setProperty('--rope-x', (facesRight ? 1 - HANG_ROPE_X : HANG_ROPE_X) * 100 + '%');
   el.style.setProperty('--sway', (3.2 + (i * 1.37) % 2.4).toFixed(2) + 's');
   el.style.setProperty('--delay', (-(i * .83) % 3).toFixed(2) + 's');
-  el.innerHTML = '<div class="rope"></div><img src="assets/img/helper-hanging.png" alt="" draggable="false">';
+  el.innerHTML = '<div class="rope"></div><img src="assets/img/helper-hanging.webp" alt="" draggable="false">';
   return el;
 }
-const SUIT_ART = 'assets/img/helper-spacesuit.png';
+const SUIT_ART = 'assets/img/helper-spacesuit.webp';
 let suited = false;
 function syncHangingHelpers(){
   const want = Math.min(HANG_SPOTS.length, own('apprentice'));

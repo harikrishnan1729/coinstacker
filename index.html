@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://coinstacker-ranking.coinstacker.workers.dev; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Coin Stacker</title>
 <meta name="description" content="Strike coins, build a tower and keep it standing. An idle stacking game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Lobster&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=01227925">
+<link rel="stylesheet" href="css/styles.css?v=98f173cb">
 <link rel="stylesheet" href="css/magic-fx.css?v=e5e10609">
 </head>
 <body>
@@ -334,6 +336,12 @@
   </form>
 </dialog>
 
+<dialog id="fairPlay" class="fair-play" aria-labelledby="fairPlayTitle">
+  <h2 id="fairPlayTitle">Fair play</h2>
+  <p id="fairPlayText"></p>
+  <div class="dlg-actions"><button class="btn" type="button" data-close>OK</button></div>
+</dialog>
+
 <dialog id="rankDlg" class="rank-dlg" aria-labelledby="rankDlgTitle">
   <h2 id="rankDlgTitle">Global ranking</h2>
   <p class="muted">Every player in one list. Visit a stack to see how it was built.</p>
@@ -350,10 +358,10 @@
   </div>
 </dialog>
 
-<script>window.COINSTACKER_SERVER = 'https://coinstacker-ranking.coinstacker.workers.dev';</script>
-<script src="js/coin-faces.js?v=cb55d34f"></script>
+<script src="js/config.js?v=c0bef786"></script>
+<script src="js/coin-faces.js?v=d0167d26"></script>
 <script src="js/support-designs.js?v=b04e3355"></script>
-<script src="js/data.js?v=a9f9c735"></script>
+<script src="js/data.js?v=cbce9dfa"></script>
 <script src="js/state.js?v=15726737"></script>
 <script src="js/audio.js?v=5f877922"></script>
 <script src="js/minted-coins.js?v=dad4ed73"></script>
@@ -361,23 +369,23 @@
 <script src="js/scene.js?v=d11bec7f"></script>
 <script src="js/sprites.js?v=8bebb49a"></script>
 <script src="js/collection.js?v=56acc449"></script>
-<script src="js/stack.js?v=f605e4e0"></script>
+<script src="js/stack.js?v=18aa977f"></script>
 <script src="js/scale.js?v=d6137ffb"></script>
 <script src="js/trees.js?v=9ae1a0d5"></script>
-<script src="js/space.js?v=faad301b"></script>
+<script src="js/space.js?v=63f6c6fd"></script>
 <script src="js/sky.js?v=0c3c5151"></script>
 <script src="js/crane.js?v=153515c4"></script>
 <script src="js/render.js?v=eebd730c"></script>
 <script src="js/fx.js?v=3ca2c8d7"></script>
 <script src="js/strike.js?v=415b4bc6"></script>
-<script src="js/magic.js?v=96d149dc"></script>
+<script src="js/magic.js?v=afa37099"></script>
 <script src="js/aura.js?v=673df9fd"></script>
-<script src="js/store.js?v=265ca9d9"></script>
-<script src="js/records.js?v=0d486b78"></script>
+<script src="js/store.js?v=e58b5ebb"></script>
+<script src="js/records.js?v=04479945"></script>
 <script src="js/ui.js?v=97fcc0e7"></script>
 <script src="js/settings.js?v=fa090ae0"></script>
 <script src="js/shine.js?v=24eb32ab"></script>
-<script src="js/hang.js?v=31a691a4"></script>
+<script src="js/hang.js?v=ac9e171e"></script>
 <script src="js/fireflies.js?v=b5d8d10a"></script>
 <dialog id="stackVisit" aria-labelledby="visitTitle">
   <div class="curtain-valance" aria-hidden="true"></div>

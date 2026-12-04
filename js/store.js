@@ -6,30 +6,30 @@ const tiles = {};
 const repeatTools = new Set(['gloves', 'sticks', 'fairy']);
 // Upgrade icons supplied as pictures; an upgrade listed here shows its icon beside the name.
 const ICON_IMAGES = {
-  apprentice: 'assets/icons/apprentice.png',
-  sticks: 'assets/icons/support-sticks.png',
-  gloves: 'assets/icons/gloves.png',
-  musicbox: 'assets/icons/music-box.png',
-  fairy: 'assets/icons/fairy.png',
-  steampress: 'assets/icons/steam-press.png',
-  cart: 'assets/icons/rail-cart.png',
-  airship: 'assets/icons/mint-airship.png',
-  dragon: 'assets/icons/mint-dragon.png',
-  spaceship: 'assets/icons/orbital-freighter.png',
-  foundry: 'assets/icons/ringworld-foundry.png',
-  crane: 'assets/icons/crane.png',
-  timespell: 'assets/icons/time-spell.png',
-  rainspell: 'assets/icons/rain-spell.png',
-  crewspell: 'assets/icons/crew-spell.png',
-  gambler: 'assets/icons/gamblers-spell.png',
-  featherfall: 'assets/icons/featherfall.png',
-  spacesuit: 'assets/icons/spacesuit.png',
-  mighty: 'assets/icons/production-spell.png',
-  phoenix: 'assets/icons/phoenix-coin.png',
-  wager: 'assets/icons/devils-wager.png',
-  gravity: 'assets/icons/gravity-flip.png',
-  blackhole: 'assets/icons/black-hole.png',
-  storm: 'assets/icons/coin-storm.png'
+  apprentice: 'assets/icons/apprentice.webp',
+  sticks: 'assets/icons/support-sticks.webp',
+  gloves: 'assets/icons/gloves.webp',
+  musicbox: 'assets/icons/music-box.webp',
+  fairy: 'assets/icons/fairy.webp',
+  steampress: 'assets/icons/steam-press.webp',
+  cart: 'assets/icons/rail-cart.webp',
+  airship: 'assets/icons/mint-airship.webp',
+  dragon: 'assets/icons/mint-dragon.webp',
+  spaceship: 'assets/icons/orbital-freighter.webp',
+  foundry: 'assets/icons/ringworld-foundry.webp',
+  crane: 'assets/icons/crane.webp',
+  timespell: 'assets/icons/time-spell.webp',
+  rainspell: 'assets/icons/rain-spell.webp',
+  crewspell: 'assets/icons/crew-spell.webp',
+  gambler: 'assets/icons/gamblers-spell.webp',
+  featherfall: 'assets/icons/featherfall.webp',
+  spacesuit: 'assets/icons/spacesuit.webp',
+  mighty: 'assets/icons/production-spell.webp',
+  phoenix: 'assets/icons/phoenix-coin.webp',
+  wager: 'assets/icons/devils-wager.webp',
+  gravity: 'assets/icons/gravity-flip.webp',
+  blackhole: 'assets/icons/black-hole.webp',
+  storm: 'assets/icons/coin-storm.webp'
 };
 // Tools earn coins by themselves; enhancements make every strike and the whole stack worth more.
 const SECTIONS = [
@@ -77,7 +77,7 @@ function buildStore(){
         const wrap = document.createElement('div'); wrap.className = 'tile-wrap';
         const up = document.createElement('button');
         up.type = 'button'; up.className = 'tile-up'; up.dataset.id = inner ? inner.id : u.id;
-        up.innerHTML = '<img alt="" src="assets/icons/helper-up.png" draggable="false"><span class="lv"></span>';
+        up.innerHTML = '<img alt="" src="assets/icons/helper-up.webp" draggable="false"><span class="lv"></span>';
         up.addEventListener('click', () => buy(inner || u, repeat));
         up.addEventListener('mouseenter', () => repeat ? showRepeatUpgrade(u) : showDetail(inner));
         up.addEventListener('focus', () => repeat ? showRepeatUpgrade(u) : showDetail(inner));

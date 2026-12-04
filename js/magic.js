@@ -85,7 +85,7 @@ function featherSave(){
   startCooldown(U.featherfall);
   if (!S.settings.reduce) for (let i = 0; i < 18; i++){
     const el = document.createElement('img');
-    el.className = 'feather-fall'; el.alt = ''; el.src = 'assets/icons/featherfall.png';
+    el.className = 'feather-fall'; el.alt = ''; el.src = 'assets/icons/featherfall.webp';
     el.style.left = Math.random() * 94 + 'vw'; el.style.animationDelay = Math.random() * .9 + 's';
     el.addEventListener('animationend', () => el.remove());
     document.body.appendChild(el);

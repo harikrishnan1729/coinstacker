@@ -1340,3 +1340,6 @@ html body #inventory.inventory .slot::after{display:none!important}
 html body #inventory.inventory .slot img{filter:none!important}
 /* ...with just a little depth: each spell slot reads as a shallow well */
 html body #inventory.inventory .slot,html body #inventory.inventory .slot:has(img){box-shadow:inset 0 2px 4px rgba(0,0,0,.42),0 1px 0 rgba(255,220,165,.22)!important}
+
+.fair-play{width:min(420px,92vw)}
+.fair-play h2{color:#ffb347}

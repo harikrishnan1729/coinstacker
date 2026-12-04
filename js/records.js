@@ -126,6 +126,11 @@ function rankAction(action){
   if (action === 1 && typeof rankedQueue[last] === 'number' && rankedQueue[last] < 240) rankedQueue[last]++;
   else if (rankedQueue.length < 512) rankedQueue.push(action);
 }
+// The server's fair-play check: a warning first, then a seven-day suspension from the ranking
+function fairPlay(text){
+  $('fairPlayText').textContent = text;
+  if (!$('fairPlay').open && !document.querySelector('dialog[open]')) $('fairPlay').showModal();
+}
 async function submitRating(){
   if (VISIT_MODE || TEST_MODE || rankedBusy || Date.now() < rankedNext || !Cloud.endpoint || !Cloud.name || !Cloud.credential) return;
   if (document.hidden && !rankedPending && !rankedQueue.length) return;   // nothing new to report
@@ -138,8 +143,17 @@ async function submitRating(){
     // the server takes one batch every 25 s; after errors wait longer each time, up to 5 minutes
     rankedFails = response.ok || response.status === 409 || response.status === 429 ? 0 : rankedFails + 1;
     rankedNext = Date.now() + Math.min(300000, 28000 * 2 ** rankedFails);
+    if (response.status === 403){   // suspended: stop reporting until the server's date
+      const ban = await response.json().catch(() => ({}));
+      const until = Number.isFinite(ban.until) ? ban.until : Date.now() + 864e5;
+      rankedPending = null; rankedQueue.length = 0; rankedNext = until;
+      fairPlay(`Automated clicking was detected, so your ranking is suspended until ${new Date(until).toLocaleString()}. You can keep playing; nothing you do counts on the global ranking until then.`);
+      return;
+    }
+    if ([400, 413, 415].includes(response.status)) rankedPending = null;   // never valid: drop it so later play still counts
     if (response.ok || response.status === 409){
       const ack = await response.json();
+      if (typeof ack.warning === 'string') fairPlay(ack.warning);
       if (Number.isSafeInteger(ack.revision)){
         localStorage.setItem('cs.rank.rev',String(ack.revision));
         rankedPending = null; // A concurrent session may already have advanced past this batch.

@@ -23,4 +23,6 @@ CREATE TABLE IF NOT EXISTS ranked_players(id TEXT PRIMARY KEY, state TEXT NOT NU
 CREATE INDEX IF NOT EXISTS verified_rating ON ranked_players(rating DESC,id);
 CREATE INDEX IF NOT EXISTS verified_best ON ranked_players(best DESC,id);
 CREATE INDEX IF NOT EXISTS verified_coins ON ranked_players(coins DESC,id);
+-- Fair play: addresses suspended from the ranking, stored only as salted hashes
+CREATE TABLE IF NOT EXISTS bans(place TEXT PRIMARY KEY,until INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS rank_admission(ip TEXT NOT NULL,bucket INTEGER NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(ip,bucket));

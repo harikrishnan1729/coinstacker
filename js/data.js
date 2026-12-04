@@ -41,7 +41,7 @@ const ICON = {
   vol:'<path d="M11 5 6 9H2v6h4l5 4Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
   volx:'<path d="M11 5 6 9H2v6h4l5 4Z"/><path d="m22 9-6 6M16 9l6 6"/>'
 };
-const apprenticeIcon = 'assets/icons/apprentice-palms-192.png';
+const apprenticeIcon = 'assets/icons/apprentice-palms-192.webp';
 const svg = (name, cls='i') => name === 'palms' ? `<img class="${cls} apprentice-icon" src="${apprenticeIcon}" alt="" />` : `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
 
 /* ---------- content ---------- */

@@ -2,6 +2,12 @@ import catalog, {coinHeights} from './economy.mjs';
 const tools = new Map(catalog.map(t => [t.id,t]));
 export const columns = {rating:'rating', stack:'best', coins:'coins'};
 export const MIN_WRITE_MS = 25000;
+// Taken out of the game: buying or casting them is accepted (so an old open page keeps syncing) but does nothing.
+// Fair play. A person cannot keep up more than about 15 clicks a second, and the game itself topples a stack
+// clicked faster than 7 a second, so a batch claiming more over its whole span came from a script.
+export const BOT_CLICKS_PER_SECOND = 15;
+export const STRIKES_TO_BAN = 3, STRIKE_FORGIVE_MS = 3600000, BAN_MS = 7*86400000;
+export const REMOVED = new Set(['wager','gravity','blackhole','storm','cast:blackhole']);
 // must match upgradeMult in js/data.js
 export const upgradeMult = level => 2**Math.min(level,4) * 1.12**Math.max(0,level-4);
 export const fresh = now => ({coins:0,best:0,rating:0,seconds:0,at:now,revision:0,last:'',budget:0,face:0,collection:{},batches:[],stack:0,balance:0,earnedRun:0,ingots:0,owned:{}});
@@ -21,7 +27,9 @@ export function advance(old, input, now){
   earn(dt*cps*1.5**count('fairy')*bonus());
   s.seconds+=dt;
   s.budget=Math.min(240,s.budget+dt*4+(old.revision?0:1));
+  const claimed=input.actions.reduce((n,a)=>n+(Number.isInteger(a)&&a>0?a:0),0);
   for(const action of input.actions){
+    if(REMOVED.has(action))continue;
     if(Number.isInteger(action) && action>0 && action<=240){
       const accepted=Math.min(action,Math.floor(s.budget));s.budget-=accepted;
       for(let i=0;i<accepted;i++){
@@ -62,15 +70,20 @@ export function advance(old, input, now){
       if(s.balance>=price){s.balance-=price;s.owned[action]=n+1;}
     } else return {code:400};
   }
+  // one clean hour forgives a strike; a batch of impossible clicking adds one
+  if(s.strikes&&now-(s.strikeAt||0)>=STRIKE_FORGIVE_MS){s.strikes--;s.strikeAt=now;}
+  const span=Math.max(5,(now-old.at)/1000);
+  const flagged=old.revision>0&&claimed>40&&claimed/span>BOT_CLICKS_PER_SECOND;
+  if(flagged){s.strikes=(s.strikes||0)+1;s.strikeAt=now;}
   s.name=name;s.at=now;s.revision++;s.last=input.batch;
   s.rating=Math.max(old.rating,Math.round(100*Math.log10(1+s.coins)+80*Math.log10(1+s.coins/(s.seconds/60+10))+25*Math.log10(1+s.best)));
-  return {code:200,revision:s.revision,state:s};
+  return {code:200,revision:s.revision,state:s,flagged};
 }
 export function publicRow(s,kind,rank,me){
   return {rank,me,online:Date.now()-s.at<90000,name:s.name,country:s.country||'',value:Math.floor(s[columns[kind]||'rating']),highest:Math.floor(s.best),
     snapshot:{stack:Math.floor(s.stack),coins:Math.floor(s.balance),earnedRun:Math.floor(s.earnedRun),ingots:s.ingots,owned:s.owned,batches:s.batches,collection:s.collection}};
 }
-export async function handler(req,store,origin,address,country=''){
+export async function handler(req,store,origin,address,country='',salt=''){
   const headers={'access-control-allow-origin':origin,'access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,OPTIONS','cache-control':'no-store'};
   const send=(code,data)=>Response.json(data,{status:code,headers});
   const url=new URL(req.url);
@@ -89,12 +102,25 @@ export async function handler(req,store,origin,address,country=''){
   if(!reader)return send(400,{});
   while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8192){await reader.cancel();return send(413,{});}raw+=decoder.decode(value,{stream:true});}
   let input;try{input=JSON.parse(raw+decoder.decode());}catch{return send(400,{});}
-  const now=Date.now(), existing=await store.get(key);
+  const now=Date.now();
+  // bans are kept against a salted hash of the address, never the address itself
+  const place=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode((salt||'coinstacker')+'|'+address))),n=>n.toString(16).padStart(2,'0')).join('');
+  const blocked=await store.banned?.(place,now);
+  if(blocked)return send(403,{banned:true,until:blocked});
+  const existing=await store.get(key);
+  if(existing?.banned>now)return send(403,{banned:true,until:existing.banned});
   const result=advance(existing||fresh(now),input,now);
   if(result.state){
     if(!existing && !await store.admit(address,now))return send(429,{});
     result.state.country=country||existing?.country||'';
+    let warning=null;
+    if(result.flagged&&result.state.strikes>=STRIKES_TO_BAN){
+      result.state.banned=now+BAN_MS;
+      await store.ban?.(place,result.state.banned);
+    } else if(result.flagged) warning='Automated clicking detected. Play fair, or ranking is suspended for 7 days.';
     if(!await store.put(key,result.state,existing?.revision||0))return send(409,{revision:(await store.get(key))?.revision||0});
+    if(result.state.banned)return send(403,{banned:true,until:result.state.banned});
+    return send(result.code,warning?{revision:result.revision,warning}:{revision:result.revision});
   }
   return send(result.code,{revision:result.revision});
 }

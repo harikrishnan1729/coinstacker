@@ -350,7 +350,7 @@
 
   // The satellite is painted art; the drawn one below stands in until it has loaded.
   const satellite = new Image();
-  satellite.src = 'assets/img/satellite.png';
+  satellite.src = 'assets/img/satellite.webp';
 
   // Painted art for the station and the far destinations, fetched the first time space needs it.
   // The drawn versions stand in until a picture has loaded.
