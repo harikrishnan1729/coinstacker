@@ -51,7 +51,7 @@ function levelCell(r){
 }
 // first and second place wear a trophy instead of their number
 const TROPHIES = {1:['trophy-gold','1st place'], 2:['trophy-silver','2nd place']};
-const rankMark = rank => TROPHIES[rank] ? `<img class="trophy" src="assets/icons/${TROPHIES[rank][0]}.webp" alt="${TROPHIES[rank][1]}" title="${TROPHIES[rank][1]}" width="36" height="36">` : rank;
+const rankMark = rank => TROPHIES[rank] ? `<img class="trophy" src="assets/icons/${TROPHIES[rank][0]}.webp" alt="${TROPHIES[rank][1]}" title="${TROPHIES[rank][1]}" width="26" height="26">` : rank;
 function rankTable(remote, kind){
   const fmtV = v => kind === 'rating' ? Math.round(v).toLocaleString('en-US') : fmt(v);
   const row = (r, index) => `<tr class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${rankMark(r.rank)}</td><td class="nm">${esc(r.name)}${r.online ? '<i class="online" title="Online now" role="img" aria-label="Online"></i>' : ''}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="lv">${levelCell(r)}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
