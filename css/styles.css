@@ -981,6 +981,7 @@ body.reduce .ff-y::after{animation:none}
 .rank-table tr.top1 .rk{color:#ffd36b}
 .rank-table tr.top2 .rk{color:#d6dbe0}
 .rank-table tr.top3 .rk{color:#d99a5b}
+.rank-table .trophy{display:block;width:36px;height:36px;margin:0 0 0 auto;image-rendering:auto}
 .rank-table tr.gap td{height:18px;text-align:center;color:var(--t3);letter-spacing:4px}
 .rank-dlg{width:min(520px,94vw)}
 
