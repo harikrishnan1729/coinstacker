@@ -139,11 +139,11 @@ function upgradeTip(u){
   if (u.placeholder) return {name: '???', color: CATS[u.cat].color, meta: 'Locked enchantment', lines: [u.desc]};
   if (u.inline && !own(u.inline)) return {name: '???', color: CATS[u.cat].color, meta: 'Locked upgrade', lines: ['Buy this tool first']};
   if (isMystery(u) && u.cat === 'auto' && !u.inline) return {name: '???', color: CATS[u.cat].color, meta: 'Locked',
-    lines: ['Stack more to unlock this tool', `Price ${fmt(price(u))}`]};
+    lines: [needsTool(u) ? needsText(u) : 'Stack more to unlock this tool', `Price ${fmt(price(u))}`]};
   if (isMystery(u)) return {name: '???', color: CATS[u.cat].color, meta: 'Locked',
     lines: [u.inline === 'apprentice' ? 'Something for your helpers' : u.inline ? `An upgrade for this tool. Needs ${u.reqs[0]} owned` : 'Something new for your stack',
       `Price ${fmt(price(u))}`,
-      needsHelper(u) ? 'Hire a helper first: helpers do the buying' : S.coins >= price(u) ? 'You can afford it. Buy it to find out what it is' : 'Keep stacking. It glows when you can afford it']};
+      needsHelper(u) ? 'Hire a helper first: helpers do the buying' : needsTool(u) ? needsText(u) : S.coins >= price(u) ? 'You can afford it. Buy it to find out what it is' : 'Keep stacking. It glows when you can afford it']};
   const n = own(u.id), p = price(u), maxed = n >= u.max, cat = CATS[u.cat], need = Math.max(0, p - S.coins);
   return {
     name: u.name, color: cat.color,
@@ -151,7 +151,7 @@ function upgradeTip(u){
     meta: u.inline ? `${U[u.inline].name} upgrade · level ${n} of ${u.max}` : `${cat.name} · owned ${n} of ${u.max}`,
     lines: [u.desc, effectText(u),
       maxed ? 'Fully bought' : (u.max === 1 ? `Price ${fmt(p)}` : `${rebuilding(u) ? 'Rebuild price (95% off)' : 'Price'} ${fmt(p)} · next ${fmt(costAt(u, n + 1))}`),
-      needsHelper(u) ? 'Hire a helper first: helpers do the buying' : spaceOnly(u) ? 'Stack up to space (100 km) to buy these' : (!maxed && need ? `${fmt(need)} more needed` : '')]
+      needsHelper(u) ? 'Hire a helper first: helpers do the buying' : needsTool(u) ? needsText(u) : spaceOnly(u) ? 'Stack up to space (100 km) to buy these' : (!maxed && need ? `${fmt(need)} more needed` : '')]
   };
 }
 // The description now appears as a hover card on the tile (and on keyboard focus).
@@ -202,7 +202,7 @@ function buy(u, upgrade = false){
   if (n >= u.max) return;
   const short = u.reqs && own(u.inline) < u.reqs[n];   // a tool upgrade waits until you own enough of the tool
   const showPurchaseDetail = () => upgrade ? showRepeatUpgrade(u) : showDetail(u);
-  if (needsHelper(u) || short || (u.inline && !own(u.inline)) || (repeatTools.has(u.id) && upgrade !== (n > 0)) || S.coins < p || spaceOnly(u)) {
+  if (needsHelper(u) || short || (u.inline && !own(u.inline)) || (repeatTools.has(u.id) && upgrade !== (n > 0)) || S.coins < p || spaceOnly(u) || needsTool(u)) {
     clink(320, .06, 2.1, .08); showPurchaseDetail(); return;
   }
   const cpsBefore = cps(), clickBefore = clickPower();

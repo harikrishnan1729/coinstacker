@@ -54,6 +54,10 @@ const autoCount = () => UPGRADES.filter(u => u.cps).reduce((a,u) => a + own(u.id
 const handsSteady = () => 1 - .03 * own('hands');                      // wobble from placing a coin left after steady hands
 // Helpers buy tools and enchantments for you, so nothing else can be bought until one is hired.
 const needsHelper = u => u.id !== 'apprentice' && own('apprentice') < 1;
+// the first of a tool waits until enough of the one before it is owned
+const needsTool = u => !!u.needs && !own(u.id) && own(u.needs[0]) < u.needs[1];
+// a tool not bought yet stays secret, so it is only named once you own one
+const needsText = u => `Own ${u.needs[1]} of ${own(u.needs[0]) ? U[u.needs[0]].name : 'the tool before it'} to unlock this tool`;
 const stickSteady = () => Math.max(.2, 1 - .08 * own('sticks'));   // wobble left after the support sticks
 const stickBrace = () => Math.max(.5, 1 - .05 * own('sticks'));    // lean left after the support sticks
 // Without upgrades the wobble grows exponentially with height, doubling about every 1.2 m.

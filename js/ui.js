@@ -154,7 +154,7 @@ function ui(full){
     // It glows once you can afford it, and buying it blind reveals it. The Helper is the one exception: it starts the game.
     const visible = !VISIT_MODE || n > 0;   // every tool is on show from the start; a visit shows only what they own
     const show = visible, mystery = visible && !n && u.id !== 'apprentice' && !S.rebuild[u.id];
-    const can = !VISIT_MODE && !maxed && !needsHelper(u) && S.coins >= p && !spaceOnly(u);
+    const can = !VISIT_MODE && !maxed && !needsHelper(u) && S.coins >= p && !spaceOnly(u) && !needsTool(u);
     t.el.classList.toggle('can', can); t.el.classList.toggle('maxed', maxed);
     // a tool you cannot pay for yet is dimmed, like the locked ones
     t.el.classList.toggle('poor', !VISIT_MODE && u.cat === 'auto' && !mystery && !maxed && !can);
@@ -162,7 +162,7 @@ function ui(full){
     t.el.classList.toggle('unlocked', n > 0 || u.id === 'apprentice');
     (t.wrap || t.el).hidden = !show;
     if (t.mystery !== mystery){ t.mystery = mystery; t.el.classList.toggle('mystery', mystery); }
-    t.el.classList.toggle('locked-icon', mystery || needsHelper(u));
+    t.el.classList.toggle('locked-icon', mystery || needsHelper(u) || needsTool(u));
     t.el.style.setProperty('--level', n / u.max);
     setText(t.el.querySelector('.tile-name'), mystery ? '???' : u.name);
     if (u.id === 'sticks' && t.supportLevel !== n){   // the store picture follows the level of the supports
@@ -197,7 +197,7 @@ function ui(full){
       const n = own(u.id), p = price(u);
       if (u.placeholder){ tiles[u.id].el.setAttribute('aria-label', 'Locked enchantment slot, coming soon'); continue; }
       if (u.inline) continue;
-      if (tiles[u.id].mystery){ tiles[u.id].el.setAttribute('aria-label', `Locked item, price ${fmt(p)} coins${!needsHelper(u) && S.coins >= p ? ', you can afford it' : ''}`); continue; }
+      if (tiles[u.id].mystery){ tiles[u.id].el.setAttribute('aria-label', `Locked item, price ${fmt(p)} coins${needsTool(U[u.id]) ? '. ' + needsText(U[u.id]) : !needsHelper(u) && S.coins >= p ? ', you can afford it' : ''}`); continue; }
       tiles[u.id].el.setAttribute('aria-label', `${u.name}, ${CATS[u.cat].name}. ${u.desc}. ${effectText(u)}. Owned ${n} of ${u.max}. ${n >= u.max ? 'Fully bought' : needsHelper(u) ? `Price ${fmt(p)} coins, hire a helper first` : `Price ${fmt(p)} coins, ${S.coins >= p ? 'affordable' : `${fmt(p - S.coins)} more needed`}`}`);
     }
     cv.setAttribute('aria-label', S.stack >= 1 ? `Stack of ${fmt(S.stack)} coins, about ${fmtMeters(metresOf(S.stack), 2)} metres tall, leaning ${shownLean.toFixed(1)} degrees of ${lim} allowed` : 'Empty stack');

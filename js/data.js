@@ -182,6 +182,19 @@ for (const u of ALL_UPGRADES){
   if (u.prices) u.prices = u.prices.map(p => p * PRICE_SCALE);
   u.base *= PRICE_SCALE;
 }
+// Tools and their upgrades cost 15% less (enchantments keep their price). worker/economy.mjs holds the same numbers.
+const TOOL_PRICE = .85;
+for (const u of ALL_UPGRADES){
+  if (u.cat !== 'auto' || u.placeholder) continue;
+  if (u.prices) u.prices = u.prices.map(p => Math.round(p * TOOL_PRICE));
+  u.base = Math.round(u.base * TOOL_PRICE);
+}
+// A new tool unlocks once you own enough of the one before it. Coin fairies and spacesuits block nothing.
+// Only the first purchase is gated, so anything already owned stays. worker/economy.mjs holds the same list.
+const TOOL_NEEDS = {gloves:'apprentice', sticks:'gloves', fairy:'sticks', steampress:'sticks', crane:'steampress',
+  cart:'crane', airship:'cart', dragon:'airship', spaceship:'dragon', foundry:'spaceship'};
+const TOOL_NEEDS_COUNT = 2;
+for (const u of ALL_UPGRADES) if (TOOL_NEEDS[u.id]) u.needs = [TOOL_NEEDS[u.id], TOOL_NEEDS_COUNT];
 // The store sells tools only (with their upgrade arrows). The enhancements and the music box are kept here for later.
 // Tools still waiting for their picture are not sold. Give one an icon in ICON_IMAGES (js/store.js), take it off this
 // list, and it returns to the store, upgrade arrow and all.

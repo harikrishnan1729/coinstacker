@@ -66,7 +66,7 @@ export function advance(old, input, now){
         const gain=Math.min(cps*1.5**count('fairy')*bonus()*300,Math.max(0,1e21-s.coins));s.coins+=gain;s.balance+=gain;s.earnedRun+=gain;s.stack=0;s.batches=[];}
     } else if(tools.has(action)){
       const t=tools.get(action), n=count(action);
-      if(n>=t.max || (action==='spacesuit'&&s.stack<SPACE_COINS) || (action!=='apprentice'&&!count('apprentice')) || (t.inline && count(t.inline)<(t.reqs?.[n]||1))) continue;
+      if(n>=t.max || (!n && t.needs && count(t.needs[0])<t.needs[1]) || (action==='spacesuit'&&s.stack<SPACE_COINS) || (action!=='apprentice'&&!count('apprentice')) || (t.inline && count(t.inline)<(t.reqs?.[n]||1))) continue;
       const full=t.prices?.[n]??Math.ceil(t.base*(t.growth||1)**n);
       const price=n<(s.rebuild?.[action]||0)?Math.ceil(full/20):full;
       if(s.balance>=price){s.balance-=price;s.owned[action]=n+1;}
