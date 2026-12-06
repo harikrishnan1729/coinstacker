@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Lobster&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=226ff3a1">
+<link rel="stylesheet" href="css/styles.css?v=19cf9082">
 <link rel="stylesheet" href="css/magic-fx.css?v=e5e10609">
 </head>
 <body>
@@ -67,11 +67,11 @@
 
 <main class="wrap">
   <nav class="view-switch" aria-label="Game panes">
-    <button class="btn" type="button" data-pane="stack" aria-pressed="false">Stack</button>
-    <button class="btn" type="button" data-pane="mint" aria-pressed="true">Strike coin</button>
+    <button class="btn" type="button" data-pane="stack" aria-pressed="true">Stack</button>
+    <button class="btn" type="button" data-pane="mint" aria-pressed="false">Strike coin</button>
     <button class="btn" type="button" data-pane="store" aria-pressed="false">Upgrades</button>
   </nav>
-  <div class="play" data-view="mint">
+  <div class="play" data-view="stack">
     <!-- Tabletop: original illustration with a transparent stack canvas. -->
     <section class="panel workshop" aria-label="Coin stack">
       <div class="tabletop">
@@ -202,6 +202,7 @@
           <span class="denom" id="denom"></span>
         </div>
 
+        <div class="quick-balance" aria-live="off"><b id="qBal">0</b> coins · <span id="qCps">0.0</span> per second</div>
         <button class="coin quick-coin" id="quickCoin" type="button" aria-label="Strike a coin"><canvas id="quickArt" width="256" height="256" aria-hidden="true"></canvas></button>
         <div class="lean" id="lean">
           <div class="lean-row"><span>Lean</span><span class="num" id="leanNum">0.0°</span></div>
@@ -403,7 +404,7 @@
 <script src="js/aura.js?v=673df9fd"></script>
 <script src="js/store.js?v=4a0068d5"></script>
 <script src="js/records.js?v=f84ac3aa"></script>
-<script src="js/ui.js?v=294ecec0"></script>
+<script src="js/ui.js?v=a276da92"></script>
 <script src="js/whatsnew.js?v=40d24d94"></script>
 <script src="js/pixeltitle.js?v=59066106"></script>
 <script src="js/settings.js?v=fa090ae0"></script>

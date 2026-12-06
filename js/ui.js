@@ -114,6 +114,7 @@ function ui(full){
   if (TEST_MODE && !VISIT_MODE && S.coins < TEST_BALANCE) S.coins = TEST_BALANCE;   // topped up after every purchase
   setText($('coinsNum'), TEST_MODE && !VISIT_MODE ? '∞' : fmt(S.coins));
   setText($('cpsNum'), fmtRate(c));
+  setText($('qBal'), $('coinsNum').textContent); setText($('qCps'), fmtRate(c));
   setText($('stackNum'), fmt(S.stack));
   updateStackLevel();
   setText($('bestNum'), fmt(S.bestStack));
