@@ -26,3 +26,6 @@ CREATE INDEX IF NOT EXISTS verified_coins ON ranked_players(coins DESC,id);
 -- Fair play: addresses suspended from the ranking, stored only as salted hashes
 CREATE TABLE IF NOT EXISTS bans(place TEXT PRIMARY KEY,until INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS rank_admission(ip TEXT NOT NULL,bucket INTEGER NOT NULL,n INTEGER NOT NULL,PRIMARY KEY(ip,bucket));
+
+-- Player feedback from the What's new window (the address is kept only as a salted hash, to limit how often one place can write)
+CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY AUTOINCREMENT,at INTEGER NOT NULL,name TEXT NOT NULL,version TEXT NOT NULL,text TEXT NOT NULL,place TEXT NOT NULL);

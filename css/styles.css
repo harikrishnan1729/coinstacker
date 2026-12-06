@@ -1351,3 +1351,18 @@ html body #inventory.inventory .slot,html body #inventory.inventory .slot:has(im
 
 .rank-table tr.bump .sc{animation:rankBump .9s ease-out}
 @keyframes rankBump{0%{color:#7dffa0;text-shadow:0 0 8px #7dffa088}100%{text-shadow:none}}
+
+/* What's new */
+.whats-new{width:min(440px,calc(100vw - 32px))}
+.whats-new h2{color:#ffd36b;font-size:20px}
+.whats-new #whatsNewDate{margin:0 0 12px;font:500 11px/16px var(--mono);letter-spacing:1px;text-transform:uppercase;color:var(--t3)}
+.whats-new ul{margin:0 0 16px;padding:0;list-style:none;max-height:min(40vh,300px);overflow:auto;scrollbar-width:thin}
+.whats-new li{position:relative;margin:0 0 9px;padding-left:18px;color:var(--t2);font-size:13px;line-height:1.45}
+.whats-new li::before{content:"";position:absolute;left:3px;top:.5em;width:7px;height:7px;border-radius:50%;background:#ffd36b;box-shadow:0 0 0 2px #ffd36b33}
+.whats-new li b{color:var(--t1);font-weight:600}
+.wn-label{display:block;margin-bottom:6px;font-size:13px;color:var(--t1)}
+.wn-label small{color:var(--t3);font-size:12px}
+.whats-new textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #7d5435;border-radius:3px;background:#2e1e16;color:#ffe7b3;font:inherit;font-size:14px;resize:vertical;min-height:70px;max-height:160px}
+.whats-new textarea:focus-visible{outline:2px solid #ffd36b;outline-offset:1px}
+.whats-new .wn-status{min-height:18px;margin:6px 0 10px;font-size:12px;color:#7dffa0}
+.whats-new .wn-status.bad{color:#ffb347}

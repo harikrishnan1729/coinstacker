@@ -31,6 +31,13 @@ export default {async fetch(req,env){
     async ban(place,until){
       await db.prepare('INSERT INTO bans(place,until) VALUES(?,?) ON CONFLICT(place) DO UPDATE SET until=MAX(until,excluded.until)').bind(place,until).run();
     },
+    // At most three notes an hour from one place
+    async feedback(f){
+      const n=(await db.prepare('SELECT COUNT(*) n FROM feedback WHERE place=? AND at>?').bind(f.place,f.at-3600000).first()).n;
+      if(n>=3)return false;
+      await db.prepare('INSERT INTO feedback(at,name,version,text,place) VALUES(?,?,?,?,?)').bind(f.at,f.name,f.version,f.text,f.place).run();
+      return true;
+    },
     // Every player in one list, read straight from both tables (nothing is copied or changed): 'l' entries from the
     // original ranking, 'r' entries counted by the server.
     async board(kind,id,page=1){

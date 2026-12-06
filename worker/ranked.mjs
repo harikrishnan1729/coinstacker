@@ -99,6 +99,16 @@ export async function handler(req,store,origin,address,country='',salt=''){
     const page=Math.min(1000,Math.max(1,Math.floor(Number(url.searchParams.get('page')))||1));
     return send(200,await store.board(kind,key,page));
   }
+  if(req.method==='POST'&&url.pathname==='/feedback'){
+    if(!req.headers.get('content-type')?.startsWith('application/json'))return send(415,{});
+    let body;try{const raw=await req.text();if(raw.length>2048)return send(413,{});body=JSON.parse(raw);}catch{return send(400,{});}
+    const text=String(body?.text??'').replace(/[\u0000-\u001f<>]/g,' ').trim().slice(0,500);
+    if(!text)return send(400,{error:'Empty'});
+    const now=Date.now();
+    const place=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode((salt||'coinstacker')+'|'+address))),n=>n.toString(16).padStart(2,'0')).join('');
+    if(!await store.feedback?.({at:now,name:String(body.name??'').replace(/[<>&"]/g,'').slice(0,16),version:String(body.version??'').slice(0,20),text,place}))return send(429,{});
+    return send(200,{ok:true});
+  }
   if(req.method!=='POST'||url.pathname!=='/rank/actions')return send(404,{error:'Unknown endpoint'});
   if(!key)return send(401,{error:'Device credential required'});
   if(!req.headers.get('content-type')?.startsWith('application/json'))return send(415,{});

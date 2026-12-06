@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Lobster&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=8d00e347">
+<link rel="stylesheet" href="css/styles.css?v=a34016b6">
 <link rel="stylesheet" href="css/magic-fx.css?v=e5e10609">
 </head>
 <body>
@@ -336,6 +336,18 @@
   </form>
 </dialog>
 
+<dialog id="whatsNew" class="whats-new" aria-labelledby="whatsNewTitle">
+  <form id="whatsNewForm" method="dialog">
+    <h2 id="whatsNewTitle">What's new?</h2>
+    <p id="whatsNewDate"></p>
+    <ul id="whatsNewList"></ul>
+    <label class="wn-label" for="whatsNewText">Tell us what you think <small>(optional)</small></label>
+    <textarea id="whatsNewText" maxlength="500" rows="3" placeholder="A bug, an idea, something you love or hate" aria-describedby="whatsNewStatus"></textarea>
+    <p id="whatsNewStatus" class="wn-status" role="status"></p>
+    <div class="dlg-actions"><button class="btn accent" type="submit" id="whatsNewDone">Keep stacking</button></div>
+  </form>
+</dialog>
+
 <dialog id="fairPlay" class="fair-play" aria-labelledby="fairPlayTitle">
   <h2 id="fairPlayTitle">Fair play</h2>
   <p id="fairPlayText"></p>
@@ -383,6 +395,7 @@
 <script src="js/store.js?v=505a0f6d"></script>
 <script src="js/records.js?v=f84ac3aa"></script>
 <script src="js/ui.js?v=294ecec0"></script>
+<script src="js/whatsnew.js?v=40d24d94"></script>
 <script src="js/settings.js?v=fa090ae0"></script>
 <script src="js/shine.js?v=24eb32ab"></script>
 <script src="js/hang.js?v=c79e0289"></script>
