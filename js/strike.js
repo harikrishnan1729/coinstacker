@@ -59,7 +59,12 @@ function floatText(x, y, text, kind){
   if (S.settings.reduce) setTimeout(() => floats--, 500);
 }
 coinEl.addEventListener('click', e => strike(e.clientX, e.clientY));
-$('quickCoin').addEventListener('click', e => strike(e.clientX, e.clientY));
+/* phones: a tap anywhere on the tower scene strikes */
+const tapScene = $('stage').parentElement, phoneQuery = matchMedia('(max-width:850px)');
+tapScene.addEventListener('pointerdown', e => {
+  if (!phoneQuery.matches || e.button > 0 || e.target.closest('button,.lean,.quick-balance,.magic-coin')) return;
+  strike(e.clientX, e.clientY);
+});
 document.addEventListener('keydown', e => {
   if (e.code !== 'Space' || e.repeat) return;
   const t = e.target;

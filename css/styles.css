@@ -1440,3 +1440,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .back-stack{display:inline-flex;align-items:center;margin-right:10px;min-height:38px}
   .store-head{display:flex;align-items:center}
 }
+
+.quick-coin{display:none!important}
+@media(max-width:850px){
+  .quick-balance{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;pointer-events:none}
+  .quick-balance canvas{width:44px;height:44px;flex:none}
+  .quick-balance .qb-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.25}
+  .quick-balance small{font-size:11px;opacity:.7}
+  .workshop .stage,.workshop #stage{touch-action:manipulation}
+}

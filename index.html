@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Lobster&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=1f836aab">
+<link rel="stylesheet" href="css/styles.css?v=022b19f4">
 <link rel="stylesheet" href="css/magic-fx.css?v=e5e10609">
 </head>
 <body>
@@ -202,9 +202,8 @@
           <span class="denom" id="denom"></span>
         </div>
 
-        <div class="quick-balance" aria-live="off"><b id="qBal">0</b> coins · <span id="qCps">0.0</span> per second</div>
         <button class="btn open-upgrades" type="button" data-pane="store" aria-pressed="false">Upgrades</button>
-        <button class="coin quick-coin" id="quickCoin" type="button" aria-label="Strike a coin"><canvas id="quickArt" width="256" height="256" aria-hidden="true"></canvas></button>
+        <div class="quick-balance"><canvas id="quickArt" width="128" height="128" aria-hidden="true"></canvas><span class="qb-text"><span><b id="qBal">0</b> coins · <span id="qCps">0.0</span> per second</span><small>Tap anywhere to strike</small></span></div>
         <div class="lean" id="lean">
           <div class="lean-row"><span>Lean</span><span class="num" id="leanNum">0.0°</span></div>
           <div class="lean-track" aria-hidden="true"><i id="leanBar"></i></div>
@@ -401,7 +400,7 @@
 <script src="js/crane.js?v=153515c4"></script>
 <script src="js/render.js?v=10001d05"></script>
 <script src="js/fx.js?v=3ca2c8d7"></script>
-<script src="js/strike.js?v=94f01b15"></script>
+<script src="js/strike.js?v=cdf6f283"></script>
 <script src="js/magic.js?v=afa37099"></script>
 <script src="js/aura.js?v=673df9fd"></script>
 <script src="js/store.js?v=4a0068d5"></script>
