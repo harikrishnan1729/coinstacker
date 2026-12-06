@@ -1374,3 +1374,12 @@ html body #inventory.inventory .slot,html body #inventory.inventory .slot:has(im
 .coin-tip.compact p{margin:4px 0 0;font-size:12.5px;line-height:14px}
 .coin-tip.compact p.req{color:#ffb347}
 .coin-tip.compact p.req.ok{color:#9be08a}
+
+/* Lobster, the lettering of the loading screen, on every title */
+#toolsTitle,#enhTitle,#recordsLabel,.records h3,dialog h2,#visitTitle{font-family:Lobster,"Stack Arcade Display",cursive!important;font-style:normal!important;font-weight:400!important;letter-spacing:.5px}
+#toolsTitle,#enhTitle{font-size:24px;line-height:28px}
+#recordsLabel{font-size:34px}
+.records h3{font-size:22px}
+dialog h2{font-size:24px;line-height:1.2}
+.whats-new h2{font-size:26px}
+@media(max-width:600px){#recordsLabel{font-size:28px}}
