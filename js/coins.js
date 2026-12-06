@@ -103,4 +103,5 @@ function showStrikeCoin(index){
   if (coinFaces[index]) c.drawImage(coinFaces[index], 16, 16, 480, 480);
   $('coinName').textContent = (coin.unlock ? 'Rare · ' : '') + coin.name + ' · ' + coin.value;
   $('coin').setAttribute('aria-label', `Strike ${coin.name} (${coin.value})`);
+  const q = $('quickArt'); if (q) { const qc = q.getContext('2d'); qc.clearRect(0, 0, q.width, q.height); qc.drawImage(canvas, 0, 0, q.width, q.height); }
 }
