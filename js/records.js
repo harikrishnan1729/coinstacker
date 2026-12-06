@@ -52,13 +52,22 @@ function levelCell(r){
 // first and second place wear a trophy instead of their number
 const TROPHIES = {1:['trophy-gold','1st place'], 2:['trophy-silver','2nd place']};
 const rankMark = rank => TROPHIES[rank] ? `<img class="trophy" src="assets/icons/${TROPHIES[rank][0]}.webp" alt="${TROPHIES[rank][1]}" title="${TROPHIES[rank][1]}" width="26" height="26">` : rank;
+// "N players worldwide" and "N online now": built in one place so the live refresh can patch them without redrawing the table
+function rankSummary(remote){
+  if (!remote.total) return '';
+  const online = Number.isFinite(remote.online) ? `<span class="rank-online"><i></i>${remote.online.toLocaleString('en-US')} online now</span>` : '';
+  return `<p class="rank-you">${remote.you ? `You are ranked <b>#${remote.you.rank.toLocaleString('en-US')}</b> of ` : ''}${remote.total.toLocaleString('en-US')} ${remote.total === 1 ? 'player' : 'players'} worldwide</p>${online}`;
+}
+function patchSummary(host, remote){
+  const box = host.querySelector('.rank-summary'), html = rankSummary(remote);
+  if (box && html && box.innerHTML !== html) box.innerHTML = html;
+}
 function rankTable(remote, kind){
   const fmtV = v => kind === 'rating' ? Math.round(v).toLocaleString('en-US') : fmt(v);
   const row = (r, index) => `<tr data-key="${esc(r.name)}" class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${rankMark(r.rank)}</td><td class="nm">${esc(r.name)}${r.online ? '<i class="online" title="Online now" role="img" aria-label="Online"></i>' : ''}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="lv">${levelCell(r)}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
   const top = remote.top || [];
   const out = remote.you && !top.some(r => r.me) ? `<tr class="gap"><td colspan="6">&middot;&middot;&middot;</td></tr>` + row(remote.you, -1) : '';
-  const online = Number.isFinite(remote.online) ? `<span class="rank-online"><i></i>${remote.online.toLocaleString('en-US')} online now</span>` : '';
-  const count = (remote.total ? `<div class="rank-summary"><p class="rank-you">${remote.you ? `You are ranked <b>#${remote.you.rank.toLocaleString('en-US')}</b> of ` : ''}${(remote.total).toLocaleString('en-US')} ${remote.total === 1 ? 'player' : 'players'} worldwide</p>${online}</div>` : '');
+  const count = rankSummary(remote) ? `<div class="rank-summary">${rankSummary(remote)}</div>` : '';
   return count + `<div class="rank-wrap"><table class="rank-table"><thead><tr><th class="rk">#</th><th>Player</th><th class="cc">Country</th><th class="lv">Level</th><th class="sc">${LB_HEAD[kind]}</th><th scope="col">Stack</th></tr></thead><tbody>${top.map(row).join('') + out}</tbody></table></div>`;
 }
 let lbKind = 'rating';
@@ -191,19 +200,25 @@ function animateRows(host, update){
     setTimeout(() => { tr.style.transition = tr.style.position = tr.style.zIndex = ''; }, 800); } });
 }
 async function liveRefresh(){
-  if (liveBusy || document.hidden || !$('rankDlg').open || !$('rankList').querySelector('.rank-table')) return;
+  if (liveBusy || document.hidden || !$('rankDlg').open) return;
+  const host = $('rankList').querySelector('.rank-table') ? $('rankList') : $('lb').querySelector('.rank-table') ? $('lb') : null;
+  if (!host) return;
   liveBusy = true;
   try {
-    const remote = await Cloud.leaderboard('rating', rankPage);
-    if (remote?.top?.length && $('rankDlg').open) animateRows($('rankList'), () => {
-      const pager = $('rankList').querySelector('.rank-pages');
-      showRankTable($('rankList'), remote, 'rating', true);
-      if (pager) $('rankList').appendChild(pager);
-    });
+    const onList = host === $('rankList'), kind = onList ? 'rating' : lbKind;
+    const remote = await Cloud.leaderboard(kind, onList ? rankPage : 1);
+    if (remote?.top?.length && $('rankDlg').open){
+      if (onList) animateRows($('rankList'), () => {
+        const pager = $('rankList').querySelector('.rank-pages');
+        showRankTable($('rankList'), remote, 'rating', true);
+        if (pager) $('rankList').appendChild(pager);
+      });
+      else patchSummary(host, remote);   // other tabs: just the player and online counts
+    }
   } catch {}
   liveBusy = false;
 }
-setInterval(liveRefresh, 15000);
+setInterval(liveRefresh, 8000);
 let rankRequest = 0;   // only the latest tab click may fill the list
 async function openRanking(page = 1){
   const request = ++rankRequest; rankPage = page;
