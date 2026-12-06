@@ -1383,3 +1383,30 @@ html body #inventory.inventory .slot,html body #inventory.inventory .slot:has(im
 dialog h2{font-size:24px;line-height:1.2}
 .whats-new h2{font-size:26px}
 @media(max-width:600px){#recordsLabel{font-size:28px}}
+
+/* phones and touch screens */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media(pointer:coarse){
+  button,.btn,select,summary,a,.tile,.coin,[role=button]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  body{overscroll-behavior-y:none;-webkit-touch-callout:none}
+  .tile,.coin,.stack-head,.bank,.view-switch{-webkit-user-select:none;user-select:none}
+  input,textarea,select{font-size:16px!important}
+}
+@media(max-width:850px){
+  .top{height:calc(46px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);box-sizing:border-box}
+  .top-in,main.wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .foot{padding-bottom:env(safe-area-inset-bottom)}
+  .view-switch .btn{min-height:38px}
+  dialog{max-height:calc(100dvh - 24px);-webkit-overflow-scrolling:touch}
+  #fx{height:100dvh}
+}
+@media(max-width:850px) and (pointer:coarse){
+  .top-right .btn{min-height:36px;min-width:36px}
+  .top-right .btn.icon{width:36px}
+  .btn{min-height:38px}
+  .tile{min-height:64px}
+  dialog .btn{min-height:42px}
+}
+@media(max-width:850px) and (orientation:landscape) and (max-height:520px){
+  .top-right .btn{min-height:30px}.view-switch .btn{min-height:30px}.tile{min-height:0}
+}
