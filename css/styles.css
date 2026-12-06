@@ -1449,3 +1449,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .quick-balance small{font-size:11px;opacity:.7}
   .workshop .stage,.workshop #stage{touch-action:manipulation}
 }
+/* phones: the balance chip sits below the tower, beside the Upgrades button */
+@media(max-width:850px){
+  .quick-balance{top:auto;bottom:10px;left:12px;right:132px;transform:none;gap:8px;padding:5px 10px 5px 6px;font-size:13px;white-space:nowrap;overflow:hidden}
+  .quick-balance b{font-size:16px}
+  .quick-balance canvas{width:38px;height:38px}
+  .quick-balance small{font-size:10px}
+  .open-upgrades{height:50px}
+}
