@@ -43,7 +43,7 @@ const own = id => S.owned[id] || 0;
 const TEST_BALANCE = 1e30;
 const growthOf = u => u.growth || CATS[u.cat].growth;
 // set price lists where given (helpers, gloves, fairies, the helper upgrade), otherwise growth per one owned
-const priceAt = (u, n) => u.prices ? u.prices[Math.min(n, u.prices.length - 1)] : Math.ceil(u.base * Math.pow(growthOf(u), n));
+const priceAt = (u, n) => u.prices ? u.prices[Math.min(n, u.prices.length - 1)] : (u.cat === 'auto' ? roundPrice : Math.ceil)(u.base * Math.pow(growthOf(u), n));
 // After a topple, whatever you had before costs 95% less until you are back to it (the ranking server does the same).
 const rebuilding = (u, n = own(u.id)) => n < (S.rebuild[u.id] || 0);
 const costAt = (u, n) => rebuilding(u, n) ? Math.ceil(priceAt(u, n) / 20) : priceAt(u, n);

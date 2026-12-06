@@ -10,6 +10,8 @@ export const STRIKES_TO_BAN = 3, STRIKE_FORGIVE_MS = 3600000, BAN_MS = 7*8640000
 // coins in a 100 km stack, the same formula as js/scale.js with the real barn (123 storeys)
 export const SPACE_COINS = Math.ceil(1e8 / (3500 / (820 * (1 + 123 * 276 / 1740))));
 export const REMOVED = new Set(['wager','gravity','blackhole','storm','cast:blackhole']);
+// must match roundPrice in js/data.js
+export const roundPrice = p => p < 1000 ? Math.max(50, Math.round(p/50)*50) : Math.round(p/100)*100;
 // must match upgradeMult in js/data.js
 export const upgradeMult = level => 2**Math.min(level,4) * 1.12**Math.max(0,level-4);
 export const fresh = now => ({coins:0,best:0,rating:0,seconds:0,at:now,revision:0,last:'',budget:0,face:0,collection:{},batches:[],stack:0,balance:0,earnedRun:0,ingots:0,owned:{}});
@@ -67,7 +69,7 @@ export function advance(old, input, now){
     } else if(tools.has(action)){
       const t=tools.get(action), n=count(action);
       if(n>=t.max || (!n && t.needs && count(t.needs[0])<t.needs[1]) || (action==='spacesuit'&&s.stack<SPACE_COINS) || (action!=='apprentice'&&!count('apprentice')) || (t.inline && count(t.inline)<(t.reqs?.[n]||1))) continue;
-      const full=t.prices?.[n]??Math.ceil(t.base*(t.growth||1)**n);
+      const full=t.prices?.[n]??roundPrice(t.base*(t.growth||1)**n);
       const price=n<(s.rebuild?.[action]||0)?Math.ceil(full/20):full;
       if(s.balance>=price){s.balance-=price;s.owned[action]=n+1;}
     } else return {code:400};

@@ -184,10 +184,16 @@ for (const u of ALL_UPGRADES){
 }
 // Tools and their upgrades cost 15% less (enchantments keep their price). worker/economy.mjs holds the same numbers.
 const TOOL_PRICE = .85;
+// upgrades (the arrow buttons, including more gloves, sticks and fairies) take a further 15% off
+const UPGRADE_PRICE = .85;
+const isUpgrade = u => !!u.inline || ['gloves', 'sticks', 'fairy'].includes(u.id);
+// every tool price is a round number: steps of 50 under 1,000, then steps of 100
+const roundPrice = p => p < 1000 ? Math.max(50, Math.round(p / 50) * 50) : Math.round(p / 100) * 100;
 for (const u of ALL_UPGRADES){
   if (u.cat !== 'auto' || u.placeholder) continue;
-  if (u.prices) u.prices = u.prices.map(p => Math.round(p * TOOL_PRICE));
-  u.base = Math.round(u.base * TOOL_PRICE);
+  const off = TOOL_PRICE * (isUpgrade(u) ? UPGRADE_PRICE : 1);
+  if (u.prices){ u.prices = u.prices.map(p => roundPrice(p * off)); u.base = u.prices[0]; }
+  else u.base = u.growth ? Math.round(u.base * off) : roundPrice(u.base * off);   // growing prices are rounded as they are worked out
 }
 // A new tool unlocks once you own enough of the one before it. Coin fairies and spacesuits block nothing.
 // Only the first purchase is gated, so anything already owned stays. worker/economy.mjs holds the same list.
