@@ -48,7 +48,13 @@ function placeTip(anchor, t, key){
   tipEl.textContent = '';
   const name = document.createElement('b'); name.textContent = t.name; tipEl.append(name);
   if (t.meta){ const meta = document.createElement('span'); meta.className = 'tip-meta'; meta.textContent = t.meta; tipEl.append(meta); }
-  for (const line of t.lines || []){ if (!line) continue; const para = document.createElement('p'); para.textContent = line; tipEl.append(para); }
+  tipEl.classList.toggle('compact', !!t.compact);
+  for (const line of t.lines || []){
+    if (!line) continue;
+    const para = document.createElement('p');
+    if (typeof line === 'object'){ para.textContent = line.text; para.className = line.ok ? 'req ok' : 'req'; } else para.textContent = line;
+    tipEl.append(para);
+  }
   anchor.setAttribute('aria-describedby', 'coinTip');
   const r = anchor.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight;
   const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));

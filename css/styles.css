@@ -1366,3 +1366,11 @@ html body #inventory.inventory .slot,html body #inventory.inventory .slot:has(im
 .whats-new textarea:focus-visible{outline:2px solid #ffd36b;outline-offset:1px}
 .whats-new .wn-status{min-height:18px;margin:6px 0 10px;font-size:12px;color:#7dffa0}
 .whats-new .wn-status.bad{color:#ffb347}
+
+/* smaller hover cards for tools and enchantments, with their requirements */
+.coin-tip.compact{max-width:230px;padding:7px 10px 8px}
+.coin-tip.compact b{font-size:15px;line-height:17px}
+.coin-tip.compact .tip-meta{font-size:12px;line-height:14px}
+.coin-tip.compact p{margin:4px 0 0;font-size:12.5px;line-height:14px}
+.coin-tip.compact p.req{color:#ffb347}
+.coin-tip.compact p.req.ok{color:#9be08a}

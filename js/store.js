@@ -138,21 +138,51 @@ function effectText(u){
 function upgradeTip(u){
   if (u.placeholder) return {name: '???', color: CATS[u.cat].color, meta: 'Locked enchantment', lines: [u.desc]};
   if (u.inline && !own(u.inline)) return {name: '???', color: CATS[u.cat].color, meta: 'Locked upgrade', lines: ['Buy this tool first']};
-  if (isMystery(u) && u.cat === 'auto' && !u.inline) return {name: '???', color: CATS[u.cat].color, meta: 'Locked',
-    lines: [needsTool(u) ? needsText(u) : 'Stack more to unlock this tool', `Price ${fmt(price(u))}`]};
-  if (isMystery(u)) return {name: '???', color: CATS[u.cat].color, meta: 'Locked',
-    lines: [u.inline === 'apprentice' ? 'Something for your helpers' : u.inline ? `An upgrade for this tool. Needs ${u.reqs[0]} owned` : 'Something new for your stack',
+  if (isMystery(u) && u.cat === 'auto' && !u.inline) return {compact: true, name: '???', color: CATS[u.cat].color, meta: 'Locked',
+    lines: [`Price ${fmt(price(u))}`, ...requirementLines(u)]};
+  if (isMystery(u)) return {compact: true, name: '???', color: CATS[u.cat].color, meta: 'Locked',
+    lines: [u.inline === 'apprentice' ? 'Something for your helpers' : u.inline ? 'An upgrade for this tool' : 'Something new for your stack',
       `Price ${fmt(price(u))}`,
-      needsHelper(u) ? 'Hire a helper first: helpers do the buying' : needsTool(u) ? needsText(u) : S.coins >= price(u) ? 'You can afford it. Buy it to find out what it is' : 'Keep stacking. It glows when you can afford it']};
+      !needsHelper(u) && S.coins >= price(u) ? 'You can afford it. Buy it to find out what it is' : '',
+      ...requirementLines(u)]};
   const n = own(u.id), p = price(u), maxed = n >= u.max, cat = CATS[u.cat], need = Math.max(0, p - S.coins);
   return {
-    name: u.name, color: cat.color,
+    compact: true,
     name: u.levelNames && n < u.max ? u.levelNames[n] : u.name,
+    color: cat.color,
     meta: u.inline ? `${U[u.inline].name} upgrade · level ${n} of ${u.max}` : `${cat.name} · owned ${n} of ${u.max}`,
-    lines: [u.desc, effectText(u),
+    lines: [shortText(u.desc), shortEffect(u),
       maxed ? 'Fully bought' : (u.max === 1 ? `Price ${fmt(p)}` : `${rebuilding(u) ? 'Rebuild price (95% off)' : 'Price'} ${fmt(p)} · next ${fmt(costAt(u, n + 1))}`),
-      needsHelper(u) ? 'Hire a helper first: helpers do the buying' : needsTool(u) ? needsText(u) : overPace(u) ? paceText(u) : spaceOnly(u) ? 'Stack up to space (100 km) to buy these' : (!maxed && need ? `${fmt(need)} more needed` : '')]
+      !maxed && !needsHelper(u) && !needsTool(u) && !spaceOnly(u) && need ? `${fmt(need)} more needed` : '',
+      ...requirementLines(u)]
   };
+}
+// the first sentence only, kept short
+function shortText(t){
+  const first = String(t || '').split(/(?<=[.!?])\s/)[0];
+  return first.length > 70 ? first.slice(0, 67).replace(/\s+\S*$/, '') + '…' : first;
+}
+// the number that matters, without the long explanation
+function shortEffect(u){
+  if (u.id === 'sticks'){
+    const n = own('sticks');
+    return (n ? `Level ${n}: ${supportDesign(n).name}. ` : '') + u.effect + (n < u.max ? `. Next: ${supportDesign(n + 1).name}` : '');
+  }
+  if (u.cps){
+    const n = own(u.id), per = toolPer(u);
+    return `Each ${fmtRate(per)}/s` + (n ? ` · ${n} owned: ${fmtRate(per * n)}/s` : '');
+  }
+  return effectText(u).replace(/\. Your \d+:.*?(?=\. Needs|$)/, '').replace(/\. Needs \d+ owned$/, '');
+}
+// everything this item asks of you, each marked met or not: {text, ok}
+function requirementLines(u){
+  const out = [], req = (text, ok) => out.push({text: 'Needs: ' + text, ok});
+  if (u.id !== 'apprentice' && !u.placeholder && needsHelper(u)) req('a helper first', false);
+  if (u.needs && !own(u.id)) req(`${u.needs[1]} ${U[u.needs[0]].name}${own(u.needs[0]) ? ` (you have ${own(u.needs[0])})` : ''}`, own(u.needs[0]) >= u.needs[1]);
+  if (u.pace && own(u.id) && own(u.id) < u.max) req(`${paceNeed(u)} ${U[u.pace[0]].name} (you have ${own(u.pace[0])})`, !overPace(u));
+  if (u.reqs && own(u.id) < u.max) req(`${u.reqs[own(u.id)]} ${U[u.inline].name} (you have ${own(u.inline)})`, own(u.inline) >= u.reqs[own(u.id)]);
+  if (u.id === 'spacesuit' && !own(u.id)) req('a stack in space (100 km)', !spaceOnly(u));
+  return out;
 }
 // The description now appears as a hover card on the tile (and on keyboard focus).
 function showDetail(u){
