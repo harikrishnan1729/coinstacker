@@ -37,6 +37,10 @@ export default [
     "needs": [
       "apprentice",
       2
+    ],
+    "pace": [
+      "apprentice",
+      0.2
     ]
   },
   {
@@ -47,6 +51,10 @@ export default [
     "needs": [
       "gloves",
       2
+    ],
+    "pace": [
+      "gloves",
+      0.2
     ]
   },
   {
@@ -65,6 +73,10 @@ export default [
     "needs": [
       "sticks",
       2
+    ],
+    "pace": [
+      "sticks",
+      0.2
     ]
   },
   {
@@ -76,6 +88,10 @@ export default [
     "needs": [
       "sticks",
       2
+    ],
+    "pace": [
+      "sticks",
+      0.2
     ]
   },
   {
@@ -87,6 +103,10 @@ export default [
     "needs": [
       "crane",
       2
+    ],
+    "pace": [
+      "crane",
+      0.2
     ]
   },
   {
@@ -98,6 +118,10 @@ export default [
     "needs": [
       "cart",
       2
+    ],
+    "pace": [
+      "cart",
+      0.2
     ]
   },
   {
@@ -109,6 +133,10 @@ export default [
     "needs": [
       "airship",
       2
+    ],
+    "pace": [
+      "airship",
+      0.2
     ]
   },
   {
@@ -120,6 +148,10 @@ export default [
     "needs": [
       "dragon",
       2
+    ],
+    "pace": [
+      "dragon",
+      0.2
     ]
   },
   {
@@ -131,6 +163,10 @@ export default [
     "needs": [
       "spaceship",
       2
+    ],
+    "pace": [
+      "spaceship",
+      0.2
     ]
   },
   {
@@ -520,6 +556,10 @@ export default [
     "needs": [
       "steampress",
       2
+    ],
+    "pace": [
+      "steampress",
+      0.2
     ]
   },
   {

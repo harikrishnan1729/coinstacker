@@ -1348,3 +1348,6 @@ html body #inventory.inventory .slot,html body #inventory.inventory .slot:has(im
 
 .fair-play{width:min(420px,92vw)}
 .fair-play h2{color:#ffb347}
+
+.rank-table tr.bump .sc{animation:rankBump .9s ease-out}
+@keyframes rankBump{0%{color:#7dffa0;text-shadow:0 0 8px #7dffa088}100%{text-shadow:none}}

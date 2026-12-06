@@ -58,6 +58,10 @@ const needsHelper = u => u.id !== 'apprentice' && own('apprentice') < 1;
 const needsTool = u => !!u.needs && !own(u.id) && own(u.needs[0]) < u.needs[1];
 // a tool not bought yet stays secret, so it is only named once you own one
 const needsText = u => `Own ${u.needs[1]} of ${own(u.needs[0]) ? U[u.needs[0]].name : 'the tool before it'} to unlock this tool`;
+// tools advance together: one more of this tool needs the tool before it to be nearly as far along (share of its maximum)
+const paceNeed = u => u.pace ? Math.ceil(((own(u.id) + 1) / u.max - u.pace[1]) * U[u.pace[0]].max - 1e-9) : 0;
+const overPace = u => !!u.pace && own(u.id) > 0 && own(u.pace[0]) < paceNeed(u);
+const paceText = u => `Level up ${U[u.pace[0]].name} to ${paceNeed(u)} first: tools advance together`;
 const stickSteady = () => Math.max(.2, 1 - .08 * own('sticks'));   // wobble left after the support sticks
 const stickBrace = () => Math.max(.5, 1 - .05 * own('sticks'));    // lean left after the support sticks
 // Without upgrades the wobble grows exponentially with height, doubling about every 1.2 m.

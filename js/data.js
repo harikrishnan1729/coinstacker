@@ -201,6 +201,10 @@ const TOOL_NEEDS = {gloves:'apprentice', sticks:'gloves', fairy:'sticks', steamp
   cart:'crane', airship:'cart', dragon:'airship', spaceship:'dragon', foundry:'spaceship'};
 const TOOL_NEEDS_COUNT = 2;
 for (const u of ALL_UPGRADES) if (TOOL_NEEDS[u.id]) u.needs = [TOOL_NEEDS[u.id], TOOL_NEEDS_COUNT];
+// Everything advances together: a tool may only be a fifth of its maximum ahead of the tool before it (as a share of
+// each one's maximum), so no tool races ahead while the others stay low. Helpers set the pace for everything.
+const PACE_AHEAD = .2;
+for (const u of ALL_UPGRADES) if (TOOL_NEEDS[u.id]) u.pace = [TOOL_NEEDS[u.id], PACE_AHEAD];
 // The store sells tools only (with their upgrade arrows). The enhancements and the music box are kept here for later.
 // Tools still waiting for their picture are not sold. Give one an icon in ICON_IMAGES (js/store.js), take it off this
 // list, and it returns to the store, upgrade arrow and all.

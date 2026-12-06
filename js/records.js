@@ -54,7 +54,7 @@ const TROPHIES = {1:['trophy-gold','1st place'], 2:['trophy-silver','2nd place']
 const rankMark = rank => TROPHIES[rank] ? `<img class="trophy" src="assets/icons/${TROPHIES[rank][0]}.webp" alt="${TROPHIES[rank][1]}" title="${TROPHIES[rank][1]}" width="26" height="26">` : rank;
 function rankTable(remote, kind){
   const fmtV = v => kind === 'rating' ? Math.round(v).toLocaleString('en-US') : fmt(v);
-  const row = (r, index) => `<tr class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${rankMark(r.rank)}</td><td class="nm">${esc(r.name)}${r.online ? '<i class="online" title="Online now" role="img" aria-label="Online"></i>' : ''}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="lv">${levelCell(r)}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
+  const row = (r, index) => `<tr data-key="${esc(r.name)}" class="${r.me ? 'me' : ''} ${r.rank <= 3 ? 'top' + r.rank : ''}"><td class="rk">${rankMark(r.rank)}</td><td class="nm">${esc(r.name)}${r.online ? '<i class="online" title="Online now" role="img" aria-label="Online"></i>' : ''}${r.me ? ' <small>you</small>' : ''}</td><td class="cc">${esc(r.country || '')}</td><td class="lv">${levelCell(r)}</td><td class="sc">${fmtV(r.value)}</td><td>${!r.me && r.snapshot && index >= 0 ? '<button class="btn visit-link" type="button" data-visit="' + index + '">Visit</button>' : ''}</td></tr>`;
   const top = remote.top || [];
   const out = remote.you && !top.some(r => r.me) ? `<tr class="gap"><td colspan="6">&middot;&middot;&middot;</td></tr>` + row(remote.you, -1) : '';
   const online = Number.isFinite(remote.online) ? `<span class="rank-online"><i></i>${remote.online.toLocaleString('en-US')} online now</span>` : '';
@@ -169,9 +169,44 @@ setInterval(submitRating,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)submitRating();});
 
 /* Globe button: straight to the Rating tab. First visit asks for a name. */
+
+/* Live board: while the ranking window is open, refetch every 15 seconds and slide the rows to their new places. */
+let rankPage = 1, liveBusy = false;
+function animateRows(host, update){
+  const wrap = host.querySelector('.rank-wrap'), scroll = wrap ? wrap.scrollTop : 0;
+  const before = new Map([...host.querySelectorAll('tr[data-key]')].map(tr => [tr.dataset.key, {top: tr.getBoundingClientRect().top, score: tr.querySelector('.sc')?.textContent, rank: tr.querySelector('.rk')?.textContent}]));
+  update();
+  const after = host.querySelector('.rank-wrap'); if (after) after.scrollTop = scroll;
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const moving = [];
+  for (const tr of host.querySelectorAll('tr[data-key]')){
+    const old = before.get(tr.dataset.key), top = tr.getBoundingClientRect().top;
+    if (!old){ tr.style.opacity = '0'; moving.push([tr, 0, true]); continue; }
+    if (Math.abs(old.top - top) > 1){ tr.style.transform = `translateY(${old.top - top}px)`; tr.style.position = 'relative'; tr.style.zIndex = '2'; moving.push([tr, 0, false]); }
+    if (old.score !== tr.querySelector('.sc')?.textContent){ tr.classList.remove('bump'); void tr.offsetWidth; tr.classList.add('bump'); }
+  }
+  void host.offsetWidth;
+  requestAnimationFrame(() => { for (const [tr,, fresh] of moving){
+    tr.style.transition = 'transform .7s cubic-bezier(.2,.8,.2,1), opacity .5s'; tr.style.transform = ''; if (fresh) tr.style.opacity = '';
+    setTimeout(() => { tr.style.transition = tr.style.position = tr.style.zIndex = ''; }, 800); } });
+}
+async function liveRefresh(){
+  if (liveBusy || document.hidden || !$('rankDlg').open || !$('rankList').querySelector('.rank-table')) return;
+  liveBusy = true;
+  try {
+    const remote = await Cloud.leaderboard('rating', rankPage);
+    if (remote?.top?.length && $('rankDlg').open) animateRows($('rankList'), () => {
+      const pager = $('rankList').querySelector('.rank-pages');
+      showRankTable($('rankList'), remote, 'rating', true);
+      if (pager) $('rankList').appendChild(pager);
+    });
+  } catch {}
+  liveBusy = false;
+}
+setInterval(liveRefresh, 15000);
 let rankRequest = 0;   // only the latest tab click may fill the list
 async function openRanking(page = 1){
-  const request = ++rankRequest;
+  const request = ++rankRequest; rankPage = page;
   $('rankList').innerHTML = '<p>Loading</p>';
   if (!$('rankDlg').open) $('rankDlg').showModal();
   await submitRating();

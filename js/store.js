@@ -151,7 +151,7 @@ function upgradeTip(u){
     meta: u.inline ? `${U[u.inline].name} upgrade · level ${n} of ${u.max}` : `${cat.name} · owned ${n} of ${u.max}`,
     lines: [u.desc, effectText(u),
       maxed ? 'Fully bought' : (u.max === 1 ? `Price ${fmt(p)}` : `${rebuilding(u) ? 'Rebuild price (95% off)' : 'Price'} ${fmt(p)} · next ${fmt(costAt(u, n + 1))}`),
-      needsHelper(u) ? 'Hire a helper first: helpers do the buying' : needsTool(u) ? needsText(u) : spaceOnly(u) ? 'Stack up to space (100 km) to buy these' : (!maxed && need ? `${fmt(need)} more needed` : '')]
+      needsHelper(u) ? 'Hire a helper first: helpers do the buying' : needsTool(u) ? needsText(u) : overPace(u) ? paceText(u) : spaceOnly(u) ? 'Stack up to space (100 km) to buy these' : (!maxed && need ? `${fmt(need)} more needed` : '')]
   };
 }
 // The description now appears as a hover card on the tile (and on keyboard focus).
@@ -202,7 +202,7 @@ function buy(u, upgrade = false){
   if (n >= u.max) return;
   const short = u.reqs && own(u.inline) < u.reqs[n];   // a tool upgrade waits until you own enough of the tool
   const showPurchaseDetail = () => upgrade ? showRepeatUpgrade(u) : showDetail(u);
-  if (needsHelper(u) || short || (u.inline && !own(u.inline)) || (repeatTools.has(u.id) && upgrade !== (n > 0)) || S.coins < p || spaceOnly(u) || needsTool(u)) {
+  if (needsHelper(u) || short || (u.inline && !own(u.inline)) || (repeatTools.has(u.id) && upgrade !== (n > 0)) || S.coins < p || spaceOnly(u) || needsTool(u) || overPace(u)) {
     clink(320, .06, 2.1, .08); showPurchaseDetail(); return;
   }
   const cpsBefore = cps(), clickBefore = clickPower();
