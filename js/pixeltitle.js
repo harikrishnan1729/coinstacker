@@ -1,10 +1,10 @@
 // Titles in the loading screen's lettering: Lobster drawn small, with hard pixel edges, then enlarged without smoothing.
 (() => {
   const SELECTOR = '.brand-title,#storeLabel,#collectionTitle,#toolsTitle,#enhTitle,#recordsLabel,.records h3,dialog h2,#visitTitle';
-  const SCALE = 2;            // each drawn pixel becomes 2 screen pixels
+  const SCALE = 1.5;          // each drawn pixel becomes 1.5 screen pixels: a light pixel texture, not a blocky one
   const busy = new WeakSet(), seen = new WeakMap();
   function draw(el, text){
-    const cs = getComputedStyle(el), size = parseFloat(cs.fontSize) || 24, small = Math.max(8, Math.round(size / SCALE * 1.05));
+    const cs = getComputedStyle(el), size = parseFloat(cs.fontSize) || 24, small = Math.max(8, Math.round(size / SCALE));
     const font = `400 ${small}px Lobster, cursive`;
     const probe = document.createElement('canvas').getContext('2d'); probe.font = font; probe.letterSpacing = '0.6px';
     const w = Math.ceil(probe.measureText(text).width) + 3, h = Math.ceil(small * 1.3) + 1;
@@ -12,8 +12,8 @@
     const g = c.getContext('2d', {willReadFrequently: true}); g.font = font; g.letterSpacing = '0.6px'; g.textBaseline = 'alphabetic';
     const y = Math.round(small * 1.05);
     g.fillStyle = cs.color; g.fillText(text, 0, y);
-    const img = g.getImageData(0, 0, w, h), d = img.data;     // no soft edges: every pixel is in or out
-    for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 120 ? 255 : 0;
+    const img = g.getImageData(0, 0, w, h), d = img.data;     // soft edges kept, in a few steps
+    for (let i = 3; i < d.length; i += 4) d[i] = Math.round(d[i] / 85) * 85;   // four soft steps of edge
     g.putImageData(img, 0, 0);
     c.style.cssText = `width:${w * SCALE}px;height:${h * SCALE}px;image-rendering:pixelated;vertical-align:middle;display:inline-block;margin:-6px 0`;
     c.setAttribute('aria-hidden', 'true');
