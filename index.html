@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Lobster&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=ae03c08a">
+<link rel="stylesheet" href="css/styles.css?v=7ea5f975">
 <link rel="stylesheet" href="css/magic-fx.css?v=e5e10609">
 </head>
 <body>
@@ -203,6 +203,7 @@
         </div>
 
         <div class="quick-balance" aria-live="off"><b id="qBal">0</b> coins · <span id="qCps">0.0</span> per second</div>
+        <button class="btn open-upgrades" type="button" data-pane="store" aria-pressed="false">Upgrades</button>
         <button class="coin quick-coin" id="quickCoin" type="button" aria-label="Strike a coin"><canvas id="quickArt" width="256" height="256" aria-hidden="true"></canvas></button>
         <div class="lean" id="lean">
           <div class="lean-row"><span>Lean</span><span class="num" id="leanNum">0.0°</span></div>
@@ -252,6 +253,7 @@
     <!-- Store -->
     <section class="panel store" aria-labelledby="storeLabel">
       <div class="store-head">
+        <button class="btn back-stack" type="button" data-pane="stack" aria-pressed="false">&larr; Stack</button>
         <h2 id="storeLabel">Upgrades</h2>
         <span class="muted" style="font-size:13px">Arrow keys move between upgrades</span>
       </div>
