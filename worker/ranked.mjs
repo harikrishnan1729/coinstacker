@@ -12,6 +12,7 @@ export const SPACE_COINS = Math.ceil(1e8 / (3500 / (820 * (1 + 123 * 276 / 1740)
 // the barn roof: 820 coins in the painting plus its 123 extra storeys (js/stack.js)
 export const ROOF_COINS = Math.ceil(820 * (1 + 123 * 276 / 1740));
 // Invites: every friend who gets their stack above the roof gives whoever invited them a day of double earnings
+export const SAVE_LIMIT = 200000;
 export const BOOST_MS = 86400000;
 // helpers and tools keep earning while the player is away, for up to this long (matches js/main.js)
 export const AWAY_CAP = 8 * 3600;
@@ -119,6 +120,20 @@ export async function handler(req,store,origin,address,country='',salt=''){
     const place=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode((salt||'coinstacker')+'|'+address))),n=>n.toString(16).padStart(2,'0')).join('');
     if(!await store.feedback?.({at:now,name:String(body.name??'').replace(/[<>&"]/g,'').slice(0,16),version:String(body.version??'').slice(0,20),text,place}))return send(429,{});
     return send(200,{ok:true});
+  }
+  // Saved games, so one account can carry on in another browser. Only the holder of the account key can read or write.
+  if(url.pathname==='/save'&&(req.method==='GET'||req.method==='POST')){
+    if(!key)return send(401,{error:'Device credential required'});
+    if(req.method==='GET'){const saved=await store.getSave(key);return send(200,saved?{version:saved.version,device:saved.device,doc:JSON.parse(saved.doc)}:{version:0});}
+    if(!req.headers.get('content-type')?.startsWith('application/json'))return send(415,{});
+    let body;try{const raw=await req.text();if(raw.length>SAVE_LIMIT)return send(413,{});body=JSON.parse(raw);}catch{return send(400,{});}
+    if(!Number.isSafeInteger(body?.base)||typeof body.device!=='string'||!body.doc?.state||typeof body.doc.state!=='object')return send(400,{});
+    const saved=await store.getSave(key),now=Date.now();
+    if((saved?.version||0)!==body.base)return send(409,{version:saved?.version||0});   // someone else played since: load theirs
+    if(saved&&now-saved.at<5000)return send(429,{});
+    if(!saved&&!await store.admit('save|'+address,now))return send(429,{});
+    if(!await store.putSave(key,JSON.stringify(body.doc),body.device.slice(0,40),body.base,now))return send(409,{version:(await store.getSave(key))?.version||0});
+    return send(200,{version:body.base+1});
   }
   if(req.method!=='POST'||url.pathname!=='/rank/actions')return send(404,{error:'Unknown endpoint'});
   if(!key)return send(401,{error:'Device credential required'});

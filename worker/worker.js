@@ -31,6 +31,12 @@ export default {async fetch(req,env){
     async ban(place,until){
       await db.prepare('INSERT INTO bans(place,until) VALUES(?,?) ON CONFLICT(place) DO UPDATE SET until=MAX(until,excluded.until)').bind(place,until).run();
     },
+    async getSave(id){return db.prepare('SELECT doc,device,version,at FROM saves WHERE id=?').bind(id).first();},
+    async putSave(id,doc,device,base,at){
+      const q=base?db.prepare('UPDATE saves SET doc=?,device=?,version=version+1,at=? WHERE id=? AND version=?').bind(doc,device,at,id,base):
+        db.prepare('INSERT OR IGNORE INTO saves(doc,device,version,at,id) VALUES(?,?,1,?,?)').bind(doc,device,at,id);
+      return (await q.run()).meta.changes===1;
+    },
     async referrals(code){
       return (await db.prepare('SELECT at FROM referrals WHERE inviter=?').bind(code).all()).results.map(r=>r.at);
     },

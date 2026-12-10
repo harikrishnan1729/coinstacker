@@ -1476,3 +1476,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* invite a friend */
 .inv-text{font-size:13px;line-height:1.5;color:var(--t2)}
 .inv-link{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #7d5435;border-radius:3px;background:#2e1e16;color:#ffe7b3;font:inherit;font-size:13px}
+.move{margin:14px 0 4px;font-size:13px;color:var(--t2)}
+.move b{color:var(--t1)}
+.move p{margin:4px 0 8px;line-height:1.45}
+.move .inv-link{margin-top:8px}

@@ -144,7 +144,7 @@ function fairPlay(text){
   if (!$('fairPlay').open && !document.querySelector('dialog[open]')) $('fairPlay').showModal();
 }
 async function submitRating(){
-  if (VISIT_MODE || TEST_MODE || rankedBusy || Date.now() < rankedNext || !Cloud.endpoint || !Cloud.name || !Cloud.credential) return;
+  if (window.leavingAccount || VISIT_MODE || TEST_MODE || rankedBusy || Date.now() < rankedNext || !Cloud.endpoint || !Cloud.name || !Cloud.credential) return;
   if (document.hidden && !rankedPending && !rankedQueue.length) return;   // nothing new to report
   rankedBusy = true;
   try {

@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Lobster&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=c50bf673">
+<link rel="stylesheet" href="css/styles.css?v=db24ad6b">
 <link rel="stylesheet" href="css/magic-fx.css?v=e5e10609">
 </head>
 <body>
@@ -336,7 +336,20 @@
     <label class="opt"><span>Slower topple<small>More clicks per second before the stack leans</small></span><input type="checkbox" class="switch" data-set="slow"></label>
     <label class="opt"><span>Reduce motion<small>No shaking, tilting or flying coins</small></span><input type="checkbox" class="switch" data-set="reduce"></label>
   </div>
+  <div class="move">
+    <b>Play on another browser</b>
+    <p>Copy your account link and open it there. Your game then stays in step on both. Anyone with the link can play as you, so keep it to yourself.</p>
+    <button class="btn" type="button" id="accountCopy">Copy account link</button>
+    <input id="accountLink" class="inv-link" readonly hidden aria-label="Your account link">
+    <p id="accountStatus" class="wn-status" role="status"></p>
+  </div>
   <div class="dlg-actions"><button class="btn" type="button" data-close>Done</button></div>
+</dialog>
+
+<dialog id="account" class="whats-new" aria-labelledby="accountTitle">
+  <h2 id="accountTitle">Continue here?</h2>
+  <p class="inv-text" id="accountText">This loads the game from your account link and replaces the progress in this browser. Only continue if the link is your own.</p>
+  <div class="dlg-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn accent" type="button" id="accountConfirm">Load my game</button></div>
 </dialog>
 
 <dialog id="welcome" aria-labelledby="welcomeTitle">
@@ -434,7 +447,7 @@
 <script src="js/magic.js?v=afa37099"></script>
 <script src="js/aura.js?v=673df9fd"></script>
 <script src="js/store.js?v=4a0068d5"></script>
-<script src="js/records.js?v=c5d7ceef"></script>
+<script src="js/records.js?v=1e3cf562"></script>
 <script src="js/ui.js?v=a276da92"></script>
 <script src="js/invite.js?v=aeba5d45"></script>
 <script src="js/whatsnew.js?v=182526b5"></script>
@@ -452,10 +465,11 @@
 </dialog>
 <script src="js/demo.js?v=f7eb491b"></script>
 <script src="js/atmosphere.js?v=94eff203"></script>
-<script src="js/visit.js?v=b5197b2b"></script>
+<script src="js/visit.js?v=7bd02061"></script>
 <script src="js/progression.js?v=29e43e45"></script>
 <script src="js/magic-fx.js?v=5d2600ba"></script>
 <script src="js/main.js?v=52ede074"></script>
+<script src="js/sync.js?v=42e4112e"></script>
 
 
 </body>

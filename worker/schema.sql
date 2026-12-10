@@ -33,3 +33,6 @@ CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY AUTOINCREMENT,at INTE
 -- Invites: one row per friend who got above the roof (invitee can only ever count once)
 CREATE TABLE IF NOT EXISTS referrals(invitee TEXT PRIMARY KEY,inviter TEXT NOT NULL,at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS referrals_inviter ON referrals(inviter);
+
+-- Saved games for carrying on in another browser (id is the hash of the account key)
+CREATE TABLE IF NOT EXISTS saves(id TEXT PRIMARY KEY,doc TEXT NOT NULL,device TEXT NOT NULL,version INTEGER NOT NULL,at INTEGER NOT NULL);

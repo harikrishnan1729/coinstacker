@@ -188,6 +188,7 @@ function restoreRun(){
     }
   } catch (error) { console.warn('Saved run could not be loaded', error); }
   function saveRun(){
+    if (window.leavingAccount) return;   // another browser's save is about to be loaded over this one
     try { localStorage.setItem(RUN_SAVE_KEY, JSON.stringify({state:S, batches:struckBatches.slice(-1500)})); }
     catch { /* Storage may be unavailable in private mode. */ }
   }
