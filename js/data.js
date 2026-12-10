@@ -176,8 +176,8 @@ const ALL_UPGRADES = [
   {id:'misprint', cat:'chance', name:'Misprint', icon:'dice', base:8000, max:10, effect:'+0.5% chance per click', desc:'A rare flawed coin is worth a minute of output'}
 ];
 // Every price in the store, set price lists included, times this. The one knob for how long the game takes:
-// at 5 a perfect player reaches the skylight in about 11 minutes and the first hand press in about 14.
-const PRICE_SCALE = 5;
+// lowered from 5 to 3 (40% cheaper) because players were quitting.
+const PRICE_SCALE = 3;
 for (const u of ALL_UPGRADES){
   if (u.prices) u.prices = u.prices.map(p => p * PRICE_SCALE);
   u.base *= PRICE_SCALE;
