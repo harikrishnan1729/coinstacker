@@ -1457,3 +1457,18 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .quick-balance small{font-size:10px}
   .open-upgrades{height:50px}
 }
+
+/* player survey */
+.survey{max-height:calc(100dvh - 24px);overflow:auto}
+.survey p{font-size:13px;line-height:1.45;color:var(--t2)}
+.survey textarea{margin-bottom:10px;min-height:48px}
+.sv-q{border:0;margin:0 0 12px;padding:0}
+.sv-q legend{padding:0;margin-bottom:6px;font-size:13px;color:var(--t1)}
+.sv-opts{display:flex;gap:6px}
+.sv-opts label{flex:1;position:relative;cursor:pointer}
+.sv-opts input{position:absolute;opacity:0;pointer-events:none}
+.sv-opts span{display:block;padding:7px 4px;text-align:center;font-size:13px;border:1px solid #7d5435;border-radius:3px;background:#2e1e16;color:#ffe7b3}
+.sv-opts input:checked+span{background:#ffd36b;border-color:#ffd36b;color:#2e1e16}
+.sv-opts input:focus-visible+span{outline:2px solid #fff;outline-offset:1px}
+.sv-ends{display:flex;justify-content:space-between;margin-top:3px;font-size:11px;color:var(--t3)}
+.survey p.sv-hello{margin:0 0 6px;font-size:19px;color:#ffd36b}

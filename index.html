@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Lobster&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=cc6c6bdb">
+<link rel="stylesheet" href="css/styles.css?v=1e92d653">
 <link rel="stylesheet" href="css/magic-fx.css?v=e5e10609">
 </head>
 <body>
@@ -347,6 +347,27 @@
   </form>
 </dialog>
 
+<dialog id="survey" class="whats-new survey" aria-labelledby="surveyTitle">
+  <form id="surveyForm" novalidate>
+    <p id="surveyTitle" class="sv-hello">Hey there, <b id="surveyName">stacker</b>!</p>
+    <p>We see you playing, and the coin realm is really excited! Could you spare a minute to tell us about your experience?</p>
+    <fieldset class="sv-q"><legend>How much do you enjoy the game?</legend>
+      <div class="sv-opts"><label><input type="radio" name="enjoy" value="1"><span>1</span></label><label><input type="radio" name="enjoy" value="2"><span>2</span></label><label><input type="radio" name="enjoy" value="3"><span>3</span></label><label><input type="radio" name="enjoy" value="4"><span>4</span></label><label><input type="radio" name="enjoy" value="5"><span>5</span></label></div>
+      <div class="sv-ends"><span>Not much</span><span>Love it</span></div></fieldset>
+    <fieldset class="sv-q"><legend>How likely are you to bring a new stacker here?</legend>
+      <div class="sv-opts"><label><input type="radio" name="recommend" value="1"><span>1</span></label><label><input type="radio" name="recommend" value="2"><span>2</span></label><label><input type="radio" name="recommend" value="3"><span>3</span></label><label><input type="radio" name="recommend" value="4"><span>4</span></label><label><input type="radio" name="recommend" value="5"><span>5</span></label></div>
+      <div class="sv-ends"><span>Not likely</span><span>Very likely</span></div></fieldset>
+    <fieldset class="sv-q"><legend>How is the speed of the game?</legend>
+      <div class="sv-opts"><label><input type="radio" name="speed" value="slow"><span>Too slow</span></label><label><input type="radio" name="speed" value="good"><span>Good enough</span></label><label><input type="radio" name="speed" value="fast"><span>Too fast</span></label></div></fieldset>
+    <label class="wn-label" for="surveyHard">What difficulties have you had?</label>
+    <textarea id="surveyHard" maxlength="150" rows="2" placeholder="Anything confusing, hard or broken"></textarea>
+    <label class="wn-label" for="surveyText">Your feedback <small>(required)</small></label>
+    <textarea id="surveyText" maxlength="260" rows="3" required placeholder="Tell us what you think" aria-describedby="surveyStatus"></textarea>
+    <p id="surveyStatus" class="wn-status" role="status"></p>
+    <div class="dlg-actions"><button class="btn accent" type="submit" id="surveySend">Send</button></div>
+  </form>
+</dialog>
+
 <dialog id="whatsNew" class="whats-new" aria-labelledby="whatsNewTitle">
   <form id="whatsNewForm" method="dialog">
     <h2 id="whatsNewTitle">What's new?</h2>
@@ -407,6 +428,7 @@
 <script src="js/records.js?v=174d9803"></script>
 <script src="js/ui.js?v=a276da92"></script>
 <script src="js/whatsnew.js?v=182526b5"></script>
+<script src="js/survey.js?v=6f377803"></script>
 <script src="js/pixeltitle.js?v=59066106"></script>
 <script src="js/settings.js?v=fa090ae0"></script>
 <script src="js/shine.js?v=24eb32ab"></script>
