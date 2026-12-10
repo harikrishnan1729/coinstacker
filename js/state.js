@@ -77,7 +77,9 @@ const toolMult = id => upgradeMult(id, own(id + '_up')) * (id === 'apprentice' ?
 const baseCps = () => UPGRADES.reduce((a,u) => a + (u.cps ? u.cps*own(u.id)*toolMult(u.id) : 0), 0);
 // Shining coins: a Gold rush (x7 per second for 77 s) or a Golden touch (x77 per click for 13 s)
 const buffs = {rushUntil: 0, touchUntil: 0, crewUntil: 0};
-const buffMult = () => 1;   // all-output buffs would go here
+const buffMult = () => Date.now() < inviteBoostUntil() ? 2 : 1;   // all-output buffs: the invite boost
+// when the invite boost ends, as last told by the ranking server
+const inviteBoostUntil = () => { try { return TEST_MODE ? 0 : Number(localStorage.getItem('cs.boost')) || 0; } catch (e) { return 0; } };
 const rushMult = () => performance.now() < buffs.rushUntil ? 7 : 1;
 const touchMult = () => performance.now() < buffs.touchUntil ? 77 : 1;
 // coin fairies multiply everything earned per second

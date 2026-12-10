@@ -1472,3 +1472,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .sv-opts input:focus-visible+span{outline:2px solid #fff;outline-offset:1px}
 .sv-ends{display:flex;justify-content:space-between;margin-top:3px;font-size:11px;color:var(--t3)}
 .survey p.sv-hello{margin:0 0 6px;font-size:19px;color:#ffd36b}
+
+/* invite a friend */
+.inv-text{font-size:13px;line-height:1.5;color:var(--t2)}
+.inv-link{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #7d5435;border-radius:3px;background:#2e1e16;color:#ffe7b3;font:inherit;font-size:13px}

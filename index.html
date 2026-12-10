@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Lobster&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=1e92d653">
+<link rel="stylesheet" href="css/styles.css?v=c50bf673">
 <link rel="stylesheet" href="css/magic-fx.css?v=e5e10609">
 </head>
 <body>
@@ -58,6 +58,7 @@
       <label class="test-pick" id="testClimateWrap" hidden>Climate <select id="testClimate" aria-label="Weather to preview"><option value="clear">Clear</option><option value="cloudy">Cloudy</option><option value="rain">Rain</option><option value="storm">Storm</option><option value="snow">Snow</option><option value="fog">Fog</option><option value="dust">Dust storm</option></select></label>
       <button class="btn test-roof" id="testSpaceBtn" type="button" hidden title="Place a practice stack out in space, 100 km up">Test space · 100 km</button>
       <button class="btn icon" id="muteBtn" type="button" aria-pressed="false" aria-label="Mute all sound"></button>
+      <button class="btn icon" id="inviteBtn" type="button" aria-label="Invite a friend" title="Invite a friend"><svg class="i" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6"/></svg></button>
       <button class="btn icon" id="rankBtn" type="button" aria-label="Global ranking" title="Global ranking"><svg class="i globe" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2b1a0d" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM10 3h1v1h-1zM0 4h1v1h-1zM11 4h1v1h-1zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM11 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM10 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM7 11h1v1h-1z"/><path fill="#4aa3e0" d="M4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM2 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM1 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM9 8h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1z"/><path fill="#6fbf5a" d="M4 2h1v1h-1zM5 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM8 8h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1z"/></svg></button>
       <button class="btn" id="recordsBtn" type="button">Records</button>
       <button class="btn icon" id="settingsBtn" type="button" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
@@ -368,6 +369,14 @@
   </form>
 </dialog>
 
+<dialog id="invite" class="whats-new" aria-labelledby="inviteTitle">
+  <h2 id="inviteTitle">Invite a friend</h2>
+  <p class="inv-text">Share your link. When a new stacker joins with it and their stack rises above the barn roof, you earn <b>double coins for 24 hours</b>. Each friend adds another day.</p>
+  <input id="inviteLink" class="inv-link" readonly aria-label="Your invite link">
+  <p id="inviteStatus" class="wn-status" role="status"></p>
+  <div class="dlg-actions"><button class="btn" type="button" data-close>Done</button><button class="btn accent" type="button" id="inviteCopy">Copy link</button></div>
+</dialog>
+
 <dialog id="whatsNew" class="whats-new" aria-labelledby="whatsNewTitle">
   <form id="whatsNewForm" method="dialog">
     <h2 id="whatsNewTitle">What's new?</h2>
@@ -406,7 +415,7 @@
 <script src="js/coin-faces.js?v=c224abbf"></script>
 <script src="js/support-designs.js?v=b04e3355"></script>
 <script src="js/data.js?v=3bcdff14"></script>
-<script src="js/state.js?v=942c6a4b"></script>
+<script src="js/state.js?v=beba37ea"></script>
 <script src="js/audio.js?v=5f877922"></script>
 <script src="js/minted-coins.js?v=dad4ed73"></script>
 <script src="js/coins.js?v=994a5acf"></script>
@@ -425,13 +434,14 @@
 <script src="js/magic.js?v=afa37099"></script>
 <script src="js/aura.js?v=673df9fd"></script>
 <script src="js/store.js?v=4a0068d5"></script>
-<script src="js/records.js?v=174d9803"></script>
+<script src="js/records.js?v=c5d7ceef"></script>
 <script src="js/ui.js?v=a276da92"></script>
+<script src="js/invite.js?v=aeba5d45"></script>
 <script src="js/whatsnew.js?v=182526b5"></script>
 <script src="js/survey.js?v=6f377803"></script>
 <script src="js/pixeltitle.js?v=59066106"></script>
 <script src="js/settings.js?v=fa090ae0"></script>
-<script src="js/shine.js?v=24eb32ab"></script>
+<script src="js/shine.js?v=eca63a92"></script>
 <script src="js/hang.js?v=c79e0289"></script>
 <script src="js/fireflies.js?v=b5d8d10a"></script>
 <dialog id="stackVisit" aria-labelledby="visitTitle">

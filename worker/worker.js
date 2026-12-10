@@ -31,6 +31,12 @@ export default {async fetch(req,env){
     async ban(place,until){
       await db.prepare('INSERT INTO bans(place,until) VALUES(?,?) ON CONFLICT(place) DO UPDATE SET until=MAX(until,excluded.until)').bind(place,until).run();
     },
+    async referrals(code){
+      return (await db.prepare('SELECT at FROM referrals WHERE inviter=?').bind(code).all()).results.map(r=>r.at);
+    },
+    async refer(invitee,inviter,at){
+      await db.prepare('INSERT OR IGNORE INTO referrals(invitee,inviter,at) VALUES(?,?,?)').bind(invitee,inviter,at).run();
+    },
     // At most three notes an hour from one place
     async feedback(f){
       const n=(await db.prepare('SELECT COUNT(*) n FROM feedback WHERE place=? AND at>?').bind(f.place,f.at-3600000).first()).n;

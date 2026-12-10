@@ -29,3 +29,7 @@ CREATE TABLE IF NOT EXISTS rank_admission(ip TEXT NOT NULL,bucket INTEGER NOT NU
 
 -- Player feedback from the What's new window (the address is kept only as a salted hash, to limit how often one place can write)
 CREATE TABLE IF NOT EXISTS feedback(id INTEGER PRIMARY KEY AUTOINCREMENT,at INTEGER NOT NULL,name TEXT NOT NULL,version TEXT NOT NULL,text TEXT NOT NULL,place TEXT NOT NULL);
+
+-- Invites: one row per friend who got above the roof (invitee can only ever count once)
+CREATE TABLE IF NOT EXISTS referrals(invitee TEXT PRIMARY KEY,inviter TEXT NOT NULL,at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS referrals_inviter ON referrals(inviter);

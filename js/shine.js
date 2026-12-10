@@ -60,6 +60,8 @@ function buffText(){
   const now = performance.now(), parts = [];
   if (now < buffs.rushUntil) parts.push(`Gold rush ×7 · ${Math.ceil((buffs.rushUntil - now) / 1000)} s`);
   if (now < buffs.touchUntil) parts.push(`Golden touch ×77 · ${Math.ceil((buffs.touchUntil - now) / 1000)} s`);
+  const invite = inviteBoostUntil() - Date.now();
+  if (invite > 0) parts.push(`Friend boost ×2 · ${invite > 3600000 ? Math.ceil(invite / 3600000) + ' h' : Math.ceil(invite / 60000) + ' min'}`);
   return parts.join(' · ');
 }
 if (!VISIT_MODE) setInterval(() => {

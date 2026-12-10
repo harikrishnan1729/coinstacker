@@ -9,13 +9,18 @@ export const BOT_CLICKS_PER_SECOND = 15;
 export const STRIKES_TO_BAN = 3, STRIKE_FORGIVE_MS = 3600000, BAN_MS = 7*86400000;
 // coins in a 100 km stack, the same formula as js/scale.js with the real barn (123 storeys)
 export const SPACE_COINS = Math.ceil(1e8 / (3500 / (820 * (1 + 123 * 276 / 1740))));
+// the barn roof: 820 coins in the painting plus its 123 extra storeys (js/stack.js)
+export const ROOF_COINS = Math.ceil(820 * (1 + 123 * 276 / 1740));
+// Invites: every friend who gets their stack above the roof gives whoever invited them a day of double earnings
+export const BOOST_MS = 86400000;
+export const boostUntil = times => [...times].sort((a,b) => a-b).reduce((until,at) => Math.max(until,at) + BOOST_MS, 0);
 export const REMOVED = new Set(['wager','gravity','blackhole','storm','cast:blackhole']);
 // must match roundPrice in js/data.js
 export const roundPrice = p => p < 1000 ? Math.max(50, Math.round(p/50)*50) : Math.round(p/100)*100;
 // must match upgradeMult in js/data.js
 export const upgradeMult = level => 2**Math.min(level,4) * 1.12**Math.max(0,level-4);
 export const fresh = now => ({coins:0,best:0,rating:0,seconds:0,at:now,revision:0,last:'',budget:0,face:0,collection:{},batches:[],stack:0,balance:0,earnedRun:0,ingots:0,owned:{}});
-export function advance(old, input, now){
+export function advance(old, input, now, boosted=0){
   if (!input || !Number.isSafeInteger(input.revision) || typeof input.batch !== 'string' || !/^[a-f0-9-]{36}$/.test(input.batch || '') ||
       !Array.isArray(input.actions) || input.actions.length > 128 || typeof input.name !== 'string') return {code:400};
   const name = input.name.replace(/[<>&"\x00-\x1f]/g,'').trim().slice(0,16);
@@ -25,11 +30,15 @@ export function advance(old, input, now){
   if (old.revision && now-old.at < MIN_WRITE_MS) return {code:429};   // each accepted batch is a database write
   const s=structuredClone(old), dt=Math.min(60,Math.max(0,(now-old.at)/1000));
   const count=id=>s.owned[id]||0;
-  const bonus=()=> (1+.1*s.ingots)*(1+.06*Math.log2(1+s.stack/10));
+  // seconds earn double for as much of them as fell inside an invite boost; clicks double while it runs
+  const boostPart=dt?Math.max(0,Math.min(now,boosted)-(now-dt*1000))/(dt*1000):0;
+  let boost=1+boostPart;
+  const bonus=()=> (1+.1*s.ingots)*(1+.06*Math.log2(1+s.stack/10))*boost;
   function earn(n){const gain=Math.min(n,Math.max(0,1e21-s.coins));s.coins+=gain;s.balance+=gain;s.stack+=gain;s.earnedRun+=gain;s.best=Math.max(s.best,s.stack);}
   const cps=catalog.reduce((sum,t)=>sum+(t.cps||0)*count(t.id)*upgradeMult(count(t.id+'_up'))*(t.id==='apprentice'?1.5**count('helperup')*(count('mighty')?2:1)*(count('spacesuit')?1.5:1):1),0);
   earn(dt*cps*1.5**count('fairy')*bonus());
   s.seconds+=dt;
+  boost=boosted>now?2:1;
   s.budget=Math.min(240,s.budget+dt*4+(old.revision?0:1));
   const claimed=input.actions.reduce((n,a)=>n+(Number.isInteger(a)&&a>0?a:0),0);
   for(const action of input.actions){
@@ -123,10 +132,14 @@ export async function handler(req,store,origin,address,country='',salt=''){
   if(blocked)return send(403,{banned:true,until:blocked});
   const existing=await store.get(key);
   if(existing?.banned>now)return send(403,{banned:true,until:existing.banned});
-  const result=advance(existing||fresh(now),input,now);
+  const code=key.slice(0,16);   // what an invite link carries
+  const until=boostUntil(await store.referrals?.(code)||[]);
+  const result=advance(existing||fresh(now),input,now,until);
   if(result.state){
     if(!existing && !await store.admit(address,now))return send(429,{});
     result.state.country=country||existing?.country||'';
+    // an invite only counts for a brand new stacker, and never for your own link
+    if(!existing&&/^[a-f0-9]{16}$/.test(input.ref||'')&&input.ref!==code)result.state.ref=input.ref;
     let warning=null;
     if(result.flagged&&result.state.strikes>=STRIKES_TO_BAN){
       result.state.banned=now+BAN_MS;
@@ -134,7 +147,8 @@ export async function handler(req,store,origin,address,country='',salt=''){
     } else if(result.flagged) warning='Automated clicking detected. Play fair, or ranking is suspended for 7 days.';
     if(!await store.put(key,result.state,existing?.revision||0))return send(409,{revision:(await store.get(key))?.revision||0});
     if(result.state.banned)return send(403,{banned:true,until:result.state.banned});
-    return send(result.code,warning?{revision:result.revision,warning}:{revision:result.revision});
+    if(result.state.ref&&result.state.best>=ROOF_COINS)await store.refer?.(key,result.state.ref,now);   // counted once per friend
+    return send(result.code,{revision:result.revision,boostLeft:Math.max(0,until-now),...(warning&&{warning})});
   }
   return send(result.code,{revision:result.revision});
 }

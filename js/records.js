@@ -149,7 +149,7 @@ async function submitRating(){
   rankedBusy = true;
   try {
     if (!rankedPending) rankedPending = {revision:Number(localStorage.getItem('cs.rank.rev')) || 0,
-      batch:crypto.randomUUID(), name:Cloud.name, actions:rankedQueue.splice(0,128)};
+      batch:crypto.randomUUID(), name:Cloud.name, actions:rankedQueue.splice(0,128), ref:localStorage.getItem('cs.ref') || undefined};
     const response = await fetch(Cloud.endpoint+'/rank/actions',{method:'POST',headers:{
       Authorization:'Bearer '+Cloud.credential,'Content-Type':'application/json'},body:JSON.stringify(rankedPending)});
     // the server takes one batch every 25 s; after errors wait longer each time, up to 5 minutes
@@ -166,6 +166,7 @@ async function submitRating(){
     if (response.ok || response.status === 409){
       const ack = await response.json();
       if (typeof ack.warning === 'string') fairPlay(ack.warning);
+      if (Number.isFinite(ack.boostLeft)) localStorage.setItem('cs.boost', ack.boostLeft ? Date.now() + ack.boostLeft : 0);
       if (Number.isSafeInteger(ack.revision)){
         localStorage.setItem('cs.rank.rev',String(ack.revision));
         rankedPending = null; // A concurrent session may already have advanced past this batch.
