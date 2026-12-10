@@ -13,6 +13,8 @@ export const SPACE_COINS = Math.ceil(1e8 / (3500 / (820 * (1 + 123 * 276 / 1740)
 export const ROOF_COINS = Math.ceil(820 * (1 + 123 * 276 / 1740));
 // Invites: every friend who gets their stack above the roof gives whoever invited them a day of double earnings
 export const BOOST_MS = 86400000;
+// helpers and tools keep earning while the player is away, for up to this long (matches js/main.js)
+export const AWAY_CAP = 8 * 3600;
 export const boostUntil = times => [...times].sort((a,b) => a-b).reduce((until,at) => Math.max(until,at) + BOOST_MS, 0);
 export const REMOVED = new Set(['wager','gravity','blackhole','storm','cast:blackhole']);
 // must match roundPrice in js/data.js
@@ -28,7 +30,7 @@ export function advance(old, input, now, boosted=0){
   if (old.last === input.batch) return {code:200,revision:old.revision};
   if (input.revision !== old.revision) return {code:409,revision:old.revision};
   if (old.revision && now-old.at < MIN_WRITE_MS) return {code:429};   // each accepted batch is a database write
-  const s=structuredClone(old), dt=Math.min(60,Math.max(0,(now-old.at)/1000));
+  const s=structuredClone(old), dt=Math.min(AWAY_CAP,Math.max(0,(now-old.at)/1000));
   const count=id=>s.owned[id]||0;
   // seconds earn double for as much of them as fell inside an invite boost; clicks double while it runs
   const boostPart=dt?Math.max(0,Math.min(now,boosted)-(now-dt*1000))/(dt*1000):0;

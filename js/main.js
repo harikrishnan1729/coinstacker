@@ -1,6 +1,33 @@
 'use strict';
 /* Main loop and start-up */
 
+/* ---------- away earnings ---------- */
+// A hidden or closed tab runs nothing, so the time missed is paid on return (the ranking server does the same).
+// S.savedAt is how far earnings are paid up to. Spells and shining-coin rushes are not counted while away.
+const AWAY_CAP = 8 * 3600;   // seconds; must match AWAY_CAP in worker/ranked.mjs
+function payAway(){
+  if (TEST_MODE) return;
+  const now = Date.now(), since = S.savedAt;
+  S.savedAt = now;
+  const gap = Math.min(AWAY_CAP, (now - since) / 1000);
+  if (!since || gap < 5) return;
+  const boosted = Math.max(0, Math.min(now, inviteBoostUntil()) - (now - gap * 1000)) / 1000;   // seconds inside an invite boost
+  const g = baseCps() * (globalMult() / buffMult()) * stackBonus() * fairyMult() * (gap + boosted);
+  if (!(g > 0)) return;
+  S.coins += g; S.earnedRun += g; S.earnedAll += g; S.stack += g;
+  if (S.stack > S.bestStack) S.bestStack = S.stack;
+  prevStackSeen = S.stack;
+  if (gap >= 60){
+    const label = `While you were away +${fmt(g)}`;
+    const show = () => {   // after the loading splash has gone
+      if (document.getElementById('loader')) return setTimeout(show, 500);
+      floatText(innerWidth / 2, innerHeight / 2, label, 'away');
+      announce(label);
+    };
+    show();
+  }
+}
+
 /* ---------- loop ---------- */
 let last = performance.now(), uiAcc = 0, fullAcc = 0;
 function frame(now){
@@ -11,6 +38,7 @@ function frame(now){
     requestAnimationFrame(frame);
     return;
   }
+  payAway();
   const c = cps();
   if (c > 0) {
     const g = c*dt;
