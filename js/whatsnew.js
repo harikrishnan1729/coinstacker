@@ -1,14 +1,11 @@
 // "What's new?": shown once after each update, with an optional note to the makers.
 // To announce an update: change WHATS_NEW.id to a new value, then list the changes.
 const WHATS_NEW = {
-  id: '2026-12-06',
-  date: 'December 6, 2026',
+  id: '2026-12-10',
+  date: 'December 10, 2026',
   changes: [
-    '<b>Tools advance together.</b> Each tool can only run a little ahead of the one before it, so level them up side by side.',
-    '<b>Tools unlock in order.</b> Own 2 of one tool to open the next. Tools and upgrades are cheaper, with tidier prices.',
-    '<b>Live leaderboard.</b> The ranking refreshes by itself and rows slide to their new places as players overtake each other.',
-    '<b>Trophies</b> for first and second place.',
-    '<b>Visiting stacks</b> loads more reliably, with a cancel button if it takes too long.'
+    '<b>Prices are 40% lower.</b> Helpers, tools, upgrades and enchantments all cost less.',
+    '<b>Your progress is safe.</b> Your coins, stack and everything you own stay as they are.'
   ]
 };
 (() => {
